@@ -84,6 +84,12 @@ func _run() -> void:
 	await _shot("5_deploy")
 	await _click(b.hud._buttons["start"])
 	await _shot("6_day13")
+	for id: String in ["grid", "names", "guns"]:
+		await _click(b.hud._buttons[id])
+	_expect(not b.over.show_grid and not b.hud._buttons["grid"].button_pressed and not b.over.show_names and not b.hud._buttons["names"].button_pressed, "日期卡片开着时按“六角格”“地名”，按钮和地图一致")
+	_expect(b._mode == "" and not b.hud._buttons["guns"].button_pressed, "日期卡片开着时按“重炮”，按钮不会一直亮着")
+	for id: String in ["grid", "names"]:
+		await _click(b.hud._buttons[id])
 	await _click(b.hud._buttons["card_ok"])
 	_expect(b.hud._buttons["guns"].disabled, "13日重炮不能开火")
 	b.settings.speed = 2

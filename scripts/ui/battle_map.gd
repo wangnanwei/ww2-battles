@@ -327,7 +327,17 @@ func _on_button(what: String) -> void:
 	if what == "end" and state.phase == BattleState.Phase.ENEMY:
 		show_.skip = true
 		return
+	if what == "grid":              # these two only change the view, so they always work and never disagree with the map
+		over.show_grid = not over.show_grid
+		over.queue_redraw()
+		return
+	if what == "names":
+		over.show_names = not over.show_names
+		over.queue_redraw()
+		return
 	if _busy or (hud.card_open() and not what in ["card_ok", "settings_ok"]):
+		if not _busy:
+			hud.update(_selected(), _mode == "guns")      # a refused press must not leave the button down
 		return
 	if not what in ["ask_yes", "ask_no"]:
 		_forget()
@@ -391,12 +401,6 @@ func _on_button(what: String) -> void:
 			_load("manual", "还没有保存过")
 		"load_auto":
 			_load("auto", "还没有自动存档")
-		"grid":
-			over.show_grid = not over.show_grid
-			over.queue_redraw()
-		"names":
-			over.show_names = not over.show_names
-			over.queue_redraw()
 		"all":
 			cam.fly_to(map.size * 0.5, cam.limits().x)
 
