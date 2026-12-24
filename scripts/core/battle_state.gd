@@ -209,6 +209,11 @@ func fort_for(c: Vector2i, side: String) -> Dictionary:
 	return f if not f.is_empty() and f["hp"] > 0 and f["side"] == side else {}
 
 
+## Who holds the works on a cell, broken or not; "" if there are none.
+func fort_side(c: Vector2i) -> String:
+	return forts[c]["side"] if forts.has(c) else ""
+
+
 func enter_cost(c: Vector2i, u: BattleUnit) -> int:
 	var cost: int = terrain(c)["vehicle" if u.is_vehicle() else "infantry"]
 	var f: Dictionary = forts.get(c, {})
@@ -330,7 +335,8 @@ func move(u: BattleUnit, to: Vector2i) -> Dictionary:
 	if not can_stop(r, to):
 		return {}
 	var want := path(u, r, to)
-	var before := {"unit": u.id, "cell": u.cell, "left": u.left, "moved": u.moved, "owners": owners.duplicate(), "hq": hq_taken, "log": log.size()}
+	var before := {"unit": u.id, "cell": u.cell, "left": u.left, "moved": u.moved, "owners": owners.duplicate(), "hq": hq_taken, "log": log.size(),
+		"at": to, "works": fort_side(to)}
 	var e := {"k": "move", "id": u.id, "path": [u.cell] as Array[Vector2i], "mine": false, "hit": 0, "dead": false, "found": [] as Array[Vector2i], "took": ""}
 	var walked: Array[Vector2i] = e["path"]
 	_by_cell.erase(u.cell)
@@ -387,6 +393,8 @@ func undo() -> BattleUnit:
 	u.moved = d["moved"]
 	hq_taken = d["hq"]
 	log.resize(d["log"])
+	if d["works"] != "":            # works on the cell go back to whoever held them
+		forts[d["at"]]["side"] = d["works"]
 	_by_cell[u.cell] = u
 	owners.assign(d["owners"])
 	return u

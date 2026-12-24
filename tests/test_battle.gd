@@ -227,6 +227,14 @@ func _fighting() -> void:
 	var lane := Vector2i(10, 17)
 	s.shelled[lane] = 3
 	check(s.is_ruin(lane) and s.terrain(lane)["cover"] == 40 and not s.can_enter(lane, s.unit("t1")), "废墟：减伤40%，战车不能进")
+	# taking a Japanese barricade and going back must not leave it in Chinese hands
+	s = _bare()
+	a = _put(s, "c523", Vector2i(12, 15))
+	s.forts[Vector2i(12, 16)] = {"hp": 2, "max": 2, "side": "JP", "kind": "barricade", "name": "x"}
+	var was := s.to_dict()
+	check(not s.move(a, Vector2i(12, 16)).is_empty() and s.fort_side(a.cell) == "CN", "走进街垒就占为己有")
+	s.undo()
+	check(s.to_dict() == was and s.fort_side(Vector2i(12, 16)) == "JP", "撤销以后街垒还给日军")
 	# barricade
 	s = _bare()
 	a = _put(s, "c527", Vector2i(3, 16))
