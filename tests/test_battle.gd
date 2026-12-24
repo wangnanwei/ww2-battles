@@ -305,7 +305,7 @@ func _fighting() -> void:
 	s.owners["north"] = "JP"
 	s._check_end()
 	check(s.result == "defeat", "丢失北站就失败")
-	for k: Array in [[[], "defeat"], [["bazi"], "near"], [["bazi", "hujiang", "aiguo", "chizhi"], "partial"], [["bazi", "hujiang", "gongda"], "near"]]:
+	for k: Array in [[[], "defeat"], [["bazi"], "near"], [["bazi", "hujiang", "aiguo", "chizhi"], "partial"], [["bazi", "hujiang", "gongda"], "near"], [["huishan"], "near"], [["huishan", "bazi"], "near"]]:
 		s = _bare()
 		for id: String in k[0]:
 			s.owners[id] = "CN"
@@ -313,6 +313,7 @@ func _fighting() -> void:
 		s.end_turn()
 		s.finish_enemy()
 		check(s.result == k[1], "结算 %s 应为 %s，得到 %s" % [k[0], k[1], s.result])
+		check(not ("huishan" in k[0] and s.reason.contains("没有拿下")), "码头在手里，不能说没有拿下：" + s.reason)
 	s = _bare()
 	s.owners["huishan"] = "CN"
 	for i in 2:

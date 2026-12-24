@@ -817,14 +817,18 @@ func _finish() -> void:
 		return
 	var v: Dictionary = _rules["victory"]
 	var m := minor_held()
+	var wharf := owners[v["wharf"]] == PLAYER      # taken, but not long enough to count as cut off
+	var but := "汇山码头也在手里，但没有守满%d个回合。" % int(v["hold"]) if wharf else "但没有拿下司令部和码头。"
 	if cut:
 		_end("campaign", "占领并守住汇山码头，切断了虹口和杨树浦。")
 	elif hq_taken:
 		_end("campaign", "攻下了陆战队司令部。")
 	elif m[0] >= int(v["minor_need"]) and m[1] >= int(v["minor_enemy_need"]):
-		_end("partial", "占领了%d处要点，但没有拿下司令部和码头。" % m[0])
+		_end("partial", "占领了%d处要点，%s" % [m[0], but])
 	elif m[0] > 0:
-		_end("near", "占领了%d处要点，但没有拿下司令部和码头。" % m[0])
+		_end("near", "占领了%d处要点，%s" % [m[0], but])
+	elif wharf:
+		_end("near", "占领了汇山码头，但没有守满%d个回合。" % int(v["hold"]))
 	else:
 		_end("defeat", "没有占领任何一处要点。")
 
