@@ -4,6 +4,7 @@ extends Node2D
 ## No single action lasts more than three seconds.
 
 const S := UnitLayer.SCALE     ## effects are drawn at the size they have in the sample
+const ROOM := {"small": 8, "engine": 1, "heavy": 4}        ## sounds of each kind that are heard at the same time
 
 var state: BattleState
 var layer: UnitLayer
@@ -25,7 +26,8 @@ func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_setting
 	fx.set_meta("font", font)
 	fx.child_entered_tree.connect(func(n: Node) -> void:
 		if n is AudioStreamPlayer:
-			n.bus = "Fx")
+			n.bus = "Fx"
+			_make_room(n))
 	losses = LossText.new(over)
 	fx.scale = Vector2(S, S)
 	add_child(fx)
@@ -57,6 +59,28 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 
+## Keeps the sounds from piling up, above all when the fights are shown faster: the oldest ones, by then only
+## an echo, are faded out.
+func _make_room(p: AudioStreamPlayer) -> void:
+	var kind := _kind(p)
+	var most: int = ROOM[kind]
+	var others: Array[AudioStreamPlayer] = []
+	for c in fx.get_children():
+		if c is AudioStreamPlayer and c != p and not c.has_meta("leaving") and _kind(c) == kind:
+			others.append(c)
+	while others.size() >= most:
+		var old: AudioStreamPlayer = others.pop_front()
+		old.set_meta("leaving", true)
+		var t := old.create_tween().set_ignore_time_scale()
+		t.tween_property(old, "volume_db", old.volume_db - 40.0, 0.12)
+		t.tween_callback(old.queue_free)
+
+
+func _kind(p: AudioStreamPlayer) -> String:
+	var s := p.stream.resource_path.get_file().get_basename()
+	return "small" if s in ["rifle1", "rifle2", "mg", "ping"] else "engine" if s == "engine" else "heavy"
+
+
 ## Brings the place into view during the enemy's turn.
 func _look(c: Vector2i) -> void:
 	var at := state.map.center(c)
@@ -82,8 +106,10 @@ func play(e: Dictionary, follow := false) -> void:
 		"move":
 			await _walk(e)
 		"attack":
+			SoundDesk.of(get_tree()).hush()
 			await _fight(e)
 		"guns", "ships":
+			SoundDesk.of(get_tree()).hush()
 			await _shells(e)
 		"build", "lay", "sweep":
 			fx.puff(layer.spot(e["at"]) / S, Vector2(0, -20), 10, 46, 0.9, Color(0.5, 0.45, 0.36, 0.6))
@@ -137,9 +163,10 @@ func _walk(e: Dictionary) -> void:
 	if path.size() > 1:
 		_face(p, layer.spot(path[-1]))
 		if u.is_vehicle():
-			fx.sound("engine", -9)
+			fx.sound("engine", 1)
 		await layer.walk(u.id, path, redraw).finished
 	if e["mine"]:
+		SoundDesk.of(get_tree()).hush()
 		var at := p.position / S
 		fx.explosion(at + Vector2(0, -6), 78)
 		fx.sound("explosion", 0)
@@ -182,7 +209,7 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece) -> void:
 		var hit := to + Vector2(-20 * p.facing, -48)
 		if u.kind == "tank":
 			fx.muzzle(m, (hit - m).normalized(), 78, 8)
-			fx.sound("tank", -3)
+			fx.sound("tank", -2)
 			fx.shake.emit(6.0)
 			p.kick(0, 15, 11)
 			fx.shell(m, hit, 0.2, 0.0, 6, func() -> void:
@@ -194,7 +221,7 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece) -> void:
 				var b := hit + Vector2(fx.rng.randf_range(-30, 30), fx.rng.randf_range(-26, 30))
 				fx.muzzle(m, (b - m).normalized(), 24, 1)
 				fx.tracer(m, b)
-				fx.sound("mg", -10)
+				fx.sound("mg", -8)
 				p.kick(0, 4, 1)
 				await _wait(0.085)
 		return
@@ -205,7 +232,7 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece) -> void:
 		var b := to + Vector2(fx.rng.randf_range(-60, 60), fx.rng.randf_range(-70, 12))
 		fx.muzzle(s, (b - s).normalized(), 24, 2)
 		fx.tracer(s, b, 1.0, armor)
-		fx.sound("rifle1" if i % 2 == 0 else "rifle2", -9)
+		fx.sound("rifle1" if i % 2 == 0 else "rifle2", -7)
 		p.kick(-1, 0, 2.5)
 		await _wait(0.12 * fx.rng.randf_range(0.7, 1.3))
 
@@ -225,11 +252,11 @@ func _shells(e: Dictionary) -> void:
 				fx.sound("naval", -4)
 		elif i == 0:
 			fx.sound("howitzer", -8)
-			fx.sound("whistle", -7)
+			fx.sound("whistle", -4)
 		var hit := to + Vector2(fx.rng.randf_range(-60, 60), fx.rng.randf_range(-70, 20))
 		fx.shell(from, hit, 1.1, 300, 10, func() -> void:
 			fx.explosion(hit, 92)
-			fx.sound("explosion", -2, 0.95))
+			fx.sound("explosion", -3, 0.95))
 		await _wait(0.14)
 	await _wait(1.05)
 	_let_go()
