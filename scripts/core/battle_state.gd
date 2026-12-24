@@ -859,14 +859,65 @@ func to_dict() -> Dictionary:
 		"numbers": [mines_left, guns_left, ships_left, hold, int(cut), int(hq_taken)], "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state)}
 
 
+## Can this be a position of this battle? Files may be damaged or changed by hand, and a bad one must leave everything as it is.
+func _fits(d: Dictionary) -> bool:
+	for k: String in ["version", "turn", "phase", "level"]:
+		if not _row([d.get(k)], "n"):
+			return false
+	for k: String in ["result", "reason", "seed", "rng"]:
+		if not d.get(k) is String:
+			return false
+	var course: Variant = d.get("variant", "history")
+	var plan: Array = (_rules["variants"] as Array).filter(func(v: Dictionary) -> bool: return course is String and v["id"] == course)
+	if int(d["version"]) != 2 or plan.is_empty() or int(d["turn"]) < 1 or int(d["turn"]) > int(plan[0]["turns"]):
+		return false
+	if not int(d["phase"]) in [Phase.DEPLOY, Phase.PLAY, Phase.OVER] or not int(d["level"]) in Level.values():
+		return false
+	if int(d["phase"]) == Phase.OVER and not d["result"] in ["decisive", "campaign", "partial", "near", "defeat"]:
+		return false
+	if not d.get("units") is Dictionary or not d.get("owners") is Dictionary or not _row(d.get("numbers"), "nnnnnn"):
+		return false
+	var seen: Array[Vector2i] = []
+	for u in units:
+		var v: Variant = d["units"].get(u.id)
+		if not _row(v, "nnnnnnnnn"):
+			return false
+		var c := _cell(v)
+		if c != HexMap.NONE and (c in seen or not map.can_enter(c, HexMap.Mover.INFANTRY) or int(v[2]) < 1):
+			return false
+		seen.append(c)
+	for id: String in owners:
+		if not d["owners"].get(id) in [PLAYER, ENEMY, ""]:
+			return false
+	for k: Array in [["forts", "nnnnsss"], ["mines", "nnsn"], ["shelled", "nnn"]]:
+		if not d.get(k[0]) is Array:
+			return false
+		for r: Variant in d[k[0]]:
+			if not _row(r, k[1]) or not map.has_cell(_cell(r)):
+				return false
+	if not d.get("log", []) is Array:
+		return false
+	for e: Variant in d.get("log", []):
+		if not e is Dictionary or not _row([e.get("turn"), e.get("k"), e.get("id"), e.get("side")], "nsss"):
+			return false
+		if not e["side"] in [PLAYER, ENEMY] or not (owners.has(e["id"]) if e["k"] == "take" else unit(e["id"]) != null):
+			return false
+	return true
+
+
+## Is this a list with a number for every "n" and a text for every "s"?
+static func _row(a: Variant, kinds: String) -> bool:
+	if not a is Array or a.size() != kinds.length():
+		return false
+	for i in kinds.length():
+		if not (a[i] is String if kinds[i] == "s" else a[i] is int or a[i] is float):
+			return false
+	return true
+
+
 ## Reads a position made by to_dict (also after a trip through JSON). False if it does not fit this battle.
 func from_dict(d: Dictionary) -> bool:
-	if int(d.get("version", 0)) != 2 or not d.get("units") is Dictionary:
-		return false
-	for u in units:
-		if not d["units"].has(u.id):
-			return false
-	if not use_variant(d.get("variant", "history")):     # games saved before there was a choice are historical
+	if not _fits(d) or not use_variant(d.get("variant", "history")):     # games saved before there was a choice are historical
 		return false
 	for e: Dictionary in d.get("log", []):
 		log.append({"turn": int(e["turn"]), "k": e["k"], "id": e["id"], "side": e["side"]})

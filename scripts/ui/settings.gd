@@ -17,12 +17,12 @@ var seen_opening := false
 func _init() -> void:
 	var c := ConfigFile.new()
 	if c.load(FILE) == OK:
-		speed = clampi(c.get_value("show", "speed", 0), 0, 2)
-		shake = c.get_value("show", "shake", true)
-		flashes = c.get_value("show", "flashes", true)
-		sound = c.get_value("show", "sound", true)
-		music = clampi(c.get_value("show", "music", 2), 0, 2)
-		seen_opening = c.get_value("show", "seen_opening", false)
+		for k: String in ["speed", "shake", "flashes", "sound", "music", "seen_opening"]:
+			var v: Variant = c.get_value("show", k, get(k))
+			if typeof(v) == typeof(get(k)):        # the file may have been changed by hand
+				set(k, v)
+		speed = clampi(speed, 0, 2)
+		music = clampi(music, 0, 2)
 
 
 func save() -> void:

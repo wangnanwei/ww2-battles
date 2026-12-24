@@ -526,7 +526,7 @@ func _autosave() -> void:
 
 func _load(slot: String, none: String) -> void:
 	var d := SaveFile.read(slot)
-	if d.is_empty():
+	if not SaveFile.exists(slot):
 		hud.toast(none)
 	elif state.from_dict(d):
 		if _result:
@@ -536,7 +536,7 @@ func _load(slot: String, none: String) -> void:
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))
 	else:
-		hud.toast("这个存档来自旧版本，不能用了")
+		hud.toast("这个存档读不出来：来自旧版本，或者已经损坏")
 
 
 func _go(p: Dictionary) -> void:
