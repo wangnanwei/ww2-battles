@@ -21,6 +21,7 @@ for q in G['hand']+[q for q,_ in G['main']]: cv2.polylines(main,[np.round(np.arr
 COLS,ROWS=31,29;S=320;R=S/math.sqrt(3);X0,Y0=0,R*.55
 def center(c,r): return X0+S*(c+.5*(r&1))+S*.25,Y0+r*R*1.5
 yy,xx=np.mgrid[0:h4,0:w4];px,py=xx*4,yy*4
+ISL={(4,26),(6,26),(7,26),(8,26),(9,26),(9,27),(10,26),(10,27),(11,26),(11,27),(12,26)}   # sandbank in the river
 rows=[];cnt={}
 FORCE={(0,23):'X',(10,21):'L'}
 def cell(x,y):
@@ -50,6 +51,7 @@ for r in range(ROWS):
         elif f(parks)>.4:t='O'
         elif mr:t='R'
         else:t='A'
+        if 4<=r<=13 and c>=26 and t not in 'WX': t='N' if c<=28 and t!='W' and cx<8900 and (r,c) in ISL else t
         s+=t;cnt[t]=cnt.get(t,0)+1
     rows.append(s)
 print(cnt);print('\n'.join(rows))

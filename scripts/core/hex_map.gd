@@ -12,6 +12,7 @@ const TERRAIN := {
 	"L": {"name": "里弄街区", "infantry": 2, "vehicle": 2, "cover": 30, "shell": true},
 	"F": {"name": "厂房和水泥大楼", "infantry": 2, "vehicle": 0, "cover": 50, "shell": true},
 	"W": {"name": "江河", "infantry": 0, "vehicle": 0, "cover": 0, "shell": true},
+	"N": {"name": "江中沙洲", "infantry": 0, "vehicle": 0, "cover": 0, "shell": true},
 	"X": {"name": "英美防区、法租界", "infantry": 0, "vehicle": 0, "cover": 0, "shell": false},
 }
 const NONE := Vector2i(-1, -1)

@@ -1,0 +1,523 @@
+{
+ "turns": 18,
+ "first_day": 14,
+ "month": 8,
+ "units": [
+  {
+   "id": "c523",
+   "side": "CN",
+   "name": "523团",
+   "full": "第88师262旅 第523团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    3,
+    15
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第262旅在闸北、八字桥方向进攻。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c524",
+   "side": "CN",
+   "name": "524团",
+   "full": "第88师262旅 第524团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    5,
+    19
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "驻守北站一带。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c527",
+   "side": "CN",
+   "name": "527团",
+   "full": "第88师264旅 第527团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    6,
+    9
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第264旅从水电路出发，攻向江湾路。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c528",
+   "side": "CN",
+   "name": "528团",
+   "full": "第88师264旅 第528团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    5,
+    9
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "8月14日凌晨占领水电路上的持志大学新址。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c517",
+   "side": "CN",
+   "name": "517团",
+   "full": "第87师259旅 第517团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    17,
+    9
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第87师在杨树浦以北展开。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c518",
+   "side": "CN",
+   "name": "518团",
+   "full": "第87师259旅 第518团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    20,
+    9
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第87师在杨树浦以北展开。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c521",
+   "side": "CN",
+   "name": "521团",
+   "full": "第87师261旅 第521团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    23,
+    8
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "攻向公大纱厂一带。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "c522",
+   "side": "CN",
+   "name": "522团",
+   "full": "第87师261旅 第522团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    24,
+    4
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第87师8月14日进占沪江大学。番号有来源；开局位置是推定的。"
+  },
+  {
+   "id": "t1",
+   "side": "CN",
+   "name": "战车第1连",
+   "full": "装甲兵团 战车第1连",
+   "kind": "tank",
+   "strength": 10,
+   "cell": [
+    7,
+    3
+   ],
+   "turn": 3,
+   "tag": "推定",
+   "note": "8月15日到达江湾。"
+  },
+  {
+   "id": "c98",
+   "side": "CN",
+   "name": "98师一部",
+   "full": "第98师 一个旅，约2500人",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    18,
+    10
+   ],
+   "turn": 7,
+   "tag": "待核实",
+   "note": "8月17日前后配属第87师。旅的番号和准确日期还没查到。"
+  },
+  {
+   "id": "c215",
+   "side": "CN",
+   "name": "215团",
+   "full": "第36师108旅 第215团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    11,
+    11
+   ],
+   "turn": 8,
+   "tag": "推定",
+   "note": "第36师到达日期有16日、17日夜、18日几种说法，游戏采用17日夜。"
+  },
+  {
+   "id": "c216",
+   "side": "CN",
+   "name": "216团",
+   "full": "第36师108旅 第216团",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    12,
+    12
+   ],
+   "turn": 8,
+   "tag": "推定",
+   "note": "团长胡家骥。历史上在20日深夜攻向汇山码头。"
+  },
+  {
+   "id": "t2",
+   "side": "CN",
+   "name": "战车第2连",
+   "full": "装甲兵团 战车第2连",
+   "kind": "tank",
+   "strength": 10,
+   "cell": [
+    12,
+    11
+   ],
+   "turn": 13,
+   "tag": "推定",
+   "note": "8月19日到达南翔，20日进入战场。"
+  },
+  {
+   "id": "j1",
+   "side": "JP",
+   "name": "陆战第1大队",
+   "full": "上海特别陆战队 第1大队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    7,
+    12
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "指挥部在持志大学旧址，日军称“第一海军用地”。"
+  },
+  {
+   "id": "j3",
+   "side": "JP",
+   "name": "陆战第3大队",
+   "full": "上海特别陆战队 第3大队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    5,
+    13
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "指挥部在六三园，面对第262旅。"
+  },
+  {
+   "id": "j10",
+   "side": "JP",
+   "name": "陆战第10大队",
+   "full": "上海特别陆战队 第10大队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    6,
+    15
+   ],
+   "turn": 1,
+   "tag": "待核实",
+   "note": "番号有来源，驻守司令部是暂定的。"
+  },
+  {
+   "id": "j2",
+   "side": "JP",
+   "name": "陆战第2大队",
+   "full": "上海特别陆战队 第2大队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    10,
+    17
+   ],
+   "turn": 1,
+   "tag": "待核实",
+   "note": "番号有来源，位置是暂定的。"
+  },
+  {
+   "id": "j9",
+   "side": "JP",
+   "name": "陆战第9大队",
+   "full": "上海特别陆战队 第9大队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    14,
+    20
+   ],
+   "turn": 1,
+   "tag": "待核实",
+   "note": "番号有来源，位置是暂定的。"
+  },
+  {
+   "id": "j6",
+   "side": "JP",
+   "name": "陆战第6大队",
+   "full": "吴镇守府第2特别陆战队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    20,
+    15
+   ],
+   "turn": 1,
+   "tag": "待核实",
+   "note": "一说8月11日前后就已到上海，一说18日才到。游戏采用前者。"
+  },
+  {
+   "id": "j5",
+   "side": "JP",
+   "name": "陆战第5大队",
+   "full": "佐世保镇守府第1特别陆战队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    25,
+    11
+   ],
+   "turn": 1,
+   "tag": "待核实",
+   "note": "一说8月11日前后就已到上海，一说18日才到。游戏采用前者。"
+  },
+  {
+   "id": "ja",
+   "side": "JP",
+   "name": "装甲车一队",
+   "full": "上海特别陆战队 装甲车和战车分队",
+   "kind": "car",
+   "strength": 10,
+   "cell": [
+    8,
+    17
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "守在虹口的主要路口。史料只说有装甲车和战车，分成两队是玩法设计。"
+  },
+  {
+   "id": "jt",
+   "side": "JP",
+   "name": "装甲车二队",
+   "full": "上海特别陆战队 装甲车和战车分队",
+   "kind": "car",
+   "strength": 10,
+   "cell": [
+    11,
+    16
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "守在虹口的主要路口。史料只说有装甲车和战车，分成两队是玩法设计。"
+  },
+  {
+   "id": "j7",
+   "side": "JP",
+   "name": "陆战第7大队",
+   "full": "8月18日增援（吴第1特别陆战队）",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    14,
+    20
+   ],
+   "turn": 9,
+   "tag": "推定",
+   "note": "8月18日约1400人到达，番号按英文维基百科。"
+  },
+  {
+   "id": "j8",
+   "side": "JP",
+   "name": "陆战第8大队",
+   "full": "8月18日增援（横须贺第1特别陆战队）",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    14,
+    20
+   ],
+   "turn": 9,
+   "tag": "推定",
+   "note": "8月18日约1400人到达，番号按英文维基百科。"
+  },
+  {
+   "id": "jr1",
+   "side": "JP",
+   "name": "增援陆战队甲",
+   "full": "8月21日增援",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    14,
+    20
+   ],
+   "turn": 15,
+   "tag": "待核实",
+   "note": "8月21日约1000人到达。番号没有查到。",
+   "need": "huishan"
+  },
+  {
+   "id": "jr2",
+   "side": "JP",
+   "name": "增援陆战队乙",
+   "full": "8月21日增援",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    14,
+    20
+   ],
+   "turn": 15,
+   "tag": "待核实",
+   "note": "8月21日约1000人到达。番号没有查到。",
+   "need": "huishan"
+  }
+ ],
+ "zones": [
+  "CCCCCCCCCCCCCCCCCCCCCCCCCCC....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCCC....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCC.C...",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCJ.....",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCJ.....",
+  "CCCCCCJJCCCCCCCCCCCCCCCJJJ.....",
+  "CCCCCCJJJCCCCCCCCCCCCCJJJJ.....",
+  "CCCCCJJJJCCCCCCCCCCCJJJJJJ.....",
+  "CCCCCCJJJJCCCCCJJJJJJJJJJJ.....",
+  "CCCCCCJJJJCCCCJJJJJJJJJJJ......",
+  "CCCCCCCJJJJJJJJJJJJJJJJJ.......",
+  "CCCCCCJJJJJJJJJJJJJJJJJ........",
+  "CCCCCCCJJJJJJJJJJJJJJJ.........",
+  "CCCCCCJJJJJJJJJJJJJJ...........",
+  "CCCCCCJJJJJJJJJJJJJ............",
+  "CCCCC.JJJJJ....................",
+  "CCCCC..........................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "..............................."
+ ],
+ "support": [
+  {
+   "side": "CN",
+   "name": "重炮兵第10团、第8团",
+   "note": "150毫米榴弹炮，在大场、真如方向，地图以外。第三步加入开火。"
+  }
+ ],
+ "ships": [
+  {
+   "id": "izumo",
+   "side": "JP",
+   "name": "出云号",
+   "full": "第3舰队旗舰 出云号",
+   "place": "izumo",
+   "note": "装甲巡洋舰。第三步加入舰炮。"
+  }
+ ],
+ "owners": {
+  "hq": "JP",
+  "huishan": "JP",
+  "gongda": "JP",
+  "chizhi": "JP",
+  "aiguo": "JP",
+  "north": "CN",
+  "bazi": "",
+  "hujiang": ""
+ },
+ "objectives": [
+  "hq",
+  "huishan",
+  "north",
+  "bazi",
+  "chizhi",
+  "aiguo",
+  "gongda",
+  "hujiang"
+ ],
+ "days": [
+  {
+   "day": 14,
+   "text": "中国军队发动总攻。第88师264旅争夺持志大学旧址和爱国女校，旅长黄梅兴阵亡。第87师进占沪江大学。",
+   "weather": "",
+   "source": "梅州日报；上海淞沪抗战纪念馆大事记"
+  },
+  {
+   "day": 15,
+   "text": "台风经过上海，中国军队的攻势暂停。",
+   "weather": "台风",
+   "source": "西点军校现代战争研究所"
+  },
+  {
+   "day": 16,
+   "text": "攻势仍受台风影响。日军形势紧张，海军第3舰队司令长谷川清一天三次发电求援。",
+   "weather": "台风",
+   "source": "西点军校现代战争研究所；weaponsandwarfare.com"
+  },
+  {
+   "day": 17,
+   "text": "“铁拳”行动：突击队沿虬江路进攻，被街垒和装甲车挡住。第87师攻占日本海军俱乐部。",
+   "weather": "",
+   "source": "机核网；上海淞沪抗战纪念馆大事记"
+  },
+  {
+   "day": 18,
+   "text": "日军约1400名陆战队员到达。第36师投入战斗。",
+   "weather": "",
+   "source": "西点军校现代战争研究所"
+  },
+  {
+   "day": 19,
+   "text": "第36师的两个团从杨树浦方向进攻。",
+   "weather": "",
+   "source": "西点军校现代战争研究所"
+  },
+  {
+   "day": 20,
+   "text": "深夜，第216团向汇山码头进攻，沿唐山路、东熙华德路逐屋争夺。",
+   "weather": "",
+   "source": "三联生活周刊"
+  },
+  {
+   "day": 21,
+   "text": "第36师攻到汇山码头，因日舰炮击退回。日军约1000名陆战队员到达。",
+   "weather": "",
+   "source": "上海淞沪抗战纪念馆大事记；西点军校现代战争研究所"
+  },
+  {
+   "day": 22,
+   "text": "第87师在杨树浦取得突破，但没能完成。第二天，日军两个师团在吴淞、川沙登陆。",
+   "weather": "",
+   "source": "英文维基百科"
+  }
+ ]
+}

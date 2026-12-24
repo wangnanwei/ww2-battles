@@ -13,6 +13,12 @@ var show_grid := true
 var show_names := true
 var hover := HexMap.NONE
 var picked := HexMap.NONE
+var state: BattleState
+var layer: UnitLayer
+var selected := ""                                     ## unit id
+var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there) or "place"
+var route: Array[Vector2i] = []
+var _flags: Dictionary[String, Texture2D] = {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
 func _ready() -> void:
@@ -29,13 +35,19 @@ func _draw() -> void:
 	_forbidden(xf, view, z)
 	if show_grid:
 		_grid(xf, view, z)
+	_marks(xf, view, z)
+	if show_names:
+		_roads(xf, view, z)
+		_areas(xf, view, z)
 	if hover != HexMap.NONE:
 		_outline(xf, hover, Color(0.95, 0.9, 0.75, 0.7), 2.0)
 	if picked != HexMap.NONE:
 		_outline(xf, picked, Color("f0d890"), 4.0)
+	_route(xf, z)
+	var used: Array[Rect2] = []
+	_units(xf, view, z, used)
 	if show_names:
-		_roads(xf, view, z)
-		_places(xf, view, z)
+		_places(xf, view, z, used)
 
 
 func _outline(xf: Transform2D, c: Vector2i, col: Color, w: float) -> void:
@@ -112,25 +124,31 @@ func _roads(xf: Transform2D, view: Rect2, z: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-func _places(xf: Transform2D, view: Rect2, z: float) -> void:
-	var used: Array[Rect2] = []
-	for level: int in [1, 0, 2]:
+## Big names of rivers and districts, under the counters.
+func _areas(xf: Transform2D, view: Rect2, z: float) -> void:
+	var fs := 30 if z < 0.3 else 38
+	for p in map.places:
+		if p["level"] == 0 and view.grow(300).has_point(p["pos"]):
+			var tw := font.get_string_size(p["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var at: Vector2 = xf * (p["pos"] as Vector2) + Vector2(-tw * 0.5, fs * 0.36)
+			_halo(at, p["name"], fs, Color("d5e4e4") if p["kind"] == "江河" else Color("efe6cd"), Color(0.08, 0.1, 0.11, 0.6), 8)
+
+
+func _places(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
+	for level: int in [1, 2]:
 		if level == 2 and z < 0.27:
 			continue
 		for p in map.places:
 			if p["level"] != level or not view.grow(300).has_point(p["pos"]):
 				continue
 			var at: Vector2 = xf * (p["pos"] as Vector2)
-			if level == 0:
-				var fs := 30 if z < 0.3 else 38
-				var tw := font.get_string_size(p["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				var water: bool = p["kind"] == "江河"
-				_halo(at + Vector2(-tw * 0.5, fs * 0.36), p["name"], fs, Color("d5e4e4") if water else Color("efe6cd"), Color(0.08, 0.1, 0.11, 0.6), 8)
-				continue
-			_plate(p, at, z, used)
+			var taken := state != null and state.unit_at(p["cell"]) != null
+			if taken:
+				at = xf * (map.center(p["cell"]) + Vector2(0, -map.radius * (0.80 if z > 0.3 else 0.62)))
+			_plate(p, at, z, used, taken)
 
 
-func _plate(p: Dictionary, at: Vector2, z: float, used: Array[Rect2]) -> void:
+func _plate(p: Dictionary, at: Vector2, z: float, used: Array[Rect2], taken := false) -> void:
 	var big: bool = p["level"] == 1
 	var fs := (20 if z > 0.3 else 17) if big else 16
 	var text: String = p["name"] + ("【待核实】" if p["tag"] == "待核实" else "")
@@ -140,17 +158,31 @@ func _plate(p: Dictionary, at: Vector2, z: float, used: Array[Rect2]) -> void:
 	# try below, above, right, left, so that plates do not cover one another
 	var gap := 14.0
 	var wid := tw + hgt + 12.0
-	for o: Vector2 in [Vector2(-wid * 0.5, gap), Vector2(-wid * 0.5, -gap - hgt), Vector2(gap, -hgt * 0.5), Vector2(-gap - wid, -hgt * 0.5), Vector2(-wid * 0.5, gap + hgt + 4), Vector2(-wid * 0.5, -gap - hgt * 2 - 4)]:
-		box = Rect2(at + o, Vector2(wid, hgt))
-		if not used.any(func(u: Rect2) -> bool: return u.intersects(box)):
+	var owned := state != null and state.owners.has(p["id"])
+	var ext := hgt * 1.25 + 1.0 if owned else 0.0      # room for the holder's flag
+	var tries: Array[Vector2] = [Vector2(-wid * 0.5, gap), Vector2(-wid * 0.5, -gap - hgt), Vector2(gap, -hgt * 0.5), Vector2(-gap - wid, -hgt * 0.5), Vector2(-wid * 0.5, gap + hgt + 4), Vector2(-wid * 0.5, -gap - hgt * 2 - 4)]
+	if taken:
+		tries = [Vector2(-wid * 0.5, -hgt), Vector2(-wid * 0.5, -hgt * 2 - 4), Vector2(-wid - 8, -hgt), Vector2(8, -hgt), Vector2(-wid - 8, -hgt * 2 - 4), Vector2(8, -hgt * 2 - 4)]
+	for o in tries:
+		box = Rect2(at + o - Vector2(ext * 0.5, 0), Vector2(wid, hgt))
+		if not used.any(func(u: Rect2) -> bool: return u.intersects(box.grow_side(SIDE_RIGHT, ext))):
 			break
-	used.append(box.grow(2))
+	used.append(box.grow_side(SIDE_RIGHT, ext).grow(2))
 	var edge: Color = KIND_COLOR.get(p["kind"], Color("8f7b45"))
-	draw_circle(at, 6.5, DARK, true, -1, true)
-	draw_circle(at, 4.0, Color("e8dcb8"), true, -1, true)
+	if not taken:
+		draw_circle(at, 6.5, DARK, true, -1, true)
+		draw_circle(at, 4.0, Color("e8dcb8"), true, -1, true)
 	draw_rect(box, DARK if big else Color(0.1, 0.095, 0.085, 0.75))
 	draw_rect(box, edge.lightened(0.15), false, 2.0 if big else 1.0)
 	draw_rect(Rect2(box.position, Vector2(hgt, hgt)), Color(edge, 0.9))
+	if owned:   # who holds this objective
+		var o := box.position + Vector2(box.size.x + 1, 0)
+		var ow := state.owners[p["id"]]
+		draw_rect(Rect2(o, Vector2(hgt * 1.25, hgt)), DARK)
+		if ow == "":
+			draw_string(font, o + Vector2(0, fs * 0.36 + hgt * 0.5), "争", HORIZONTAL_ALIGNMENT_CENTER, hgt * 1.25, fs - 2, Color("c9a24a"))
+		else:
+			draw_texture_rect(_flags[ow], Rect2(o + Vector2(3, hgt * 0.16), Vector2(hgt * 1.25 - 6, hgt * 0.68)), false)
 	_icon(p["kind"], box.position + Vector2(hgt, hgt) * 0.5, hgt * 0.30)
 	draw_string(font, box.position + Vector2(hgt + 6, fs * 0.36 + hgt * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PAPER)
 
@@ -184,3 +216,132 @@ func _icon(kind: String, o: Vector2, r: float) -> void:
 			draw_line(o, o + Vector2(0, r), c, 2.4)
 		_:
 			draw_rect(Rect2(o - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), c)
+
+
+## Where the chosen unit may go. Dots and bars repeat what the colour says.
+func _marks(xf: Transform2D, view: Rect2, z: float) -> void:
+	var box := view.grow(map.radius)
+	for c in marks:
+		var o := map.center(c)
+		if not box.has_point(o):
+			continue
+		var stop := marks[c] == "stop"
+		var col := Color("d9a441") if stop else Color("8fb7d6")
+		var k := xf * map.corners(c)
+		var m := xf * o
+		var inner := PackedVector2Array()
+		for q in k:
+			inner.append(m + (q - m) * 0.94)
+		draw_colored_polygon(inner, Color(col, 0.13 if marks[c] == "place" else 0.24))
+		inner.append(inner[0])
+		draw_polyline(inner, Color(col, 0.35 if marks[c] == "place" else 0.8), 1.5, true)
+		if marks[c] != "place" or z > 0.3:
+			var r := clampf(z * 14.0, 2.5, 6.0)
+			if stop:
+				draw_rect(Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), DARK)
+				draw_rect(Rect2(m - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), col)
+			else:
+				draw_circle(m, r, DARK, true, -1, true)
+				draw_circle(m, r * 0.7, col, true, -1, true)
+
+
+func _route(xf: Transform2D, z: float) -> void:
+	if route.size() < 2:
+		return
+	var p := PackedVector2Array()
+	for c in route:
+		p.append(xf * map.center(c))
+	var d := (p[-1] - p[-2]).normalized()
+	var w := clampf(z * 14.0, 3.0, 8.0)
+	var tip := p[-1]
+	p[-1] -= d * w * 1.8
+	draw_polyline(p, Color(0, 0, 0, 0.55), w + 4.0, true)
+	draw_polyline(p, Color("cfe0ec"), w, true)
+	var n := d.orthogonal() * w * 1.5
+	draw_colored_polygon(PackedVector2Array([tip, p[-1] + n, p[-1] - n]), Color("cfe0ec"))
+
+
+func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
+	if state == null:
+		return
+	var small := not layer.visible
+	for u in state.units:
+		if not u.on_map() or not view.grow(200).has_point(map.center(u.cell)):
+			continue
+		var foot := layer.piece(u.id).position
+		var idle: bool = u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY and u.left == 0
+		if small:
+			used.append(_counter(u, xf * (foot - Vector2(0, 42)), z, idle))
+		else:
+			_tag(u, xf * (foot + Vector2(0, 62)), z, idle, used)
+			var body := Rect2(xf * (foot + Vector2(-120, -130)), Vector2(240, 190) * z)
+			used.append(body)
+	for s in state.ships:
+		var at: Vector2 = s["at"]
+		if view.grow(300).has_point(at):
+			if small:
+				used.append(_symbol(xf * at, z, "JP", "ship", ""))
+			else:
+				used.append(Rect2(xf * (at + Vector2(-260, -120)), Vector2(520, 140) * z))
+
+
+## Flag, name and strength under a counter, as in the sample.
+func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) -> void:
+	var fs := 15 if z < 0.5 else 18
+	var side := Piece.CN if u.side == "CN" else Piece.JP
+	var tw := font.get_string_size(u.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var h := fs + 9.0
+	var fw := h * 0.95
+	var full := tw + fw + h + 18.0
+	var o := at - Vector2(full * 0.5, 0)
+	var box := Rect2(o, Vector2(full, h))
+	draw_rect(box, Color(0.1, 0.095, 0.085, 0.94))
+	draw_texture_rect(_flags[u.side], Rect2(o + Vector2(5, h * 0.18), Vector2(fw, h * 0.64)), false)
+	draw_string(font, o + Vector2(fw + 10, h * 0.5 + fs * 0.36), u.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("8f866f") if idle else PAPER)
+	draw_rect(Rect2(o + Vector2(full - h - 2, 0), Vector2(h + 2, h)), side)
+	draw_string(font, o + Vector2(full - h - 2, h * 0.5 + fs * 0.36), str(u.strength), HORIZONTAL_ALIGNMENT_CENTER, h + 2, fs, Color("f1ebdc"))
+	var on := u.id == selected
+	draw_rect(box, Color("f0d890") if on else side.lightened(0.12), false, 3.0 if on else 2.0)
+	used.append(box)
+
+
+func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> Rect2:
+	var r := _symbol(at, z, u.side, u.kind, str(u.strength), idle)
+	if u.id == selected:
+		draw_rect(r.grow(2), Color("f0d890"), false, 3.0)
+	return r
+
+
+## Small sign used when the view is too far away for the models.
+func _symbol(at: Vector2, z: float, side: String, kind: String, num: String, idle := false) -> Rect2:
+	var w := clampf(map.hex * z * 0.86, 34.0, 62.0)
+	var h := w * 0.66
+	var r := Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h))
+	var col := Piece.CN if side == "CN" else Piece.JP
+	draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.45))
+	draw_rect(r, col.darkened(0.35) if idle else col)
+	draw_texture_rect(_flags[side], Rect2(r.position + Vector2(2, 2), Vector2(w * 0.38, w * 0.26)), false)
+	_arm(kind, r.position + Vector2(w * 0.24, h * 0.72), w * 0.13)
+	if num != "":
+		draw_string(font, r.position + Vector2(w * 0.42, h * 0.5 + w * 0.15), num, HORIZONTAL_ALIGNMENT_CENTER, w * 0.56, int(w * 0.40), Color("f1ebdc"))
+	draw_rect(r, col.lightened(0.45), false, 1.5)
+	return r
+
+
+func _arm(kind: String, o: Vector2, r: float) -> void:
+	var c := Color("f1ebdc")
+	match kind:
+		"infantry":
+			draw_circle(o + Vector2(0, -r * 0.75), r * 0.42, c, true, -1, true)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(-r * 0.6, r), o + Vector2(-r * 0.35, -r * 0.2), o + Vector2(r * 0.35, -r * 0.2), o + Vector2(r * 0.6, r)]), c)
+			draw_line(o + Vector2(-r * 1.1, r * 0.55), o + Vector2(r * 1.2, -r * 0.7), c, 1.6, true)
+		"tank":
+			draw_rect(Rect2(o + Vector2(-r * 1.3, 0), Vector2(r * 2.6, r * 0.8)), c)
+			draw_rect(Rect2(o + Vector2(-r * 0.6, -r * 0.65), Vector2(r * 1.1, r * 0.65)), c)
+			draw_line(o + Vector2(r * 0.4, -r * 0.35), o + Vector2(r * 1.6, -r * 0.35), c, 2.0)
+		"car":
+			draw_rect(Rect2(o + Vector2(-r * 1.2, -r * 0.4), Vector2(r * 2.4, r * 0.8)), c)
+			for s: float in [-0.7, 0.7]:
+				draw_circle(o + Vector2(r * s, r * 0.6), r * 0.38, c, true, -1, true)
+		"ship":
+			_icon("军舰", o, r * 1.1)

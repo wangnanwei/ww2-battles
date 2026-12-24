@@ -4,6 +4,7 @@ extends Camera2D
 
 signal view_changed
 signal clicked(at: Vector2)
+signal cancelled               ## right click without dragging
 
 const MAX_ZOOM := 0.8          ## a cell is then as large as in the approved sample
 const MAX_STRETCH := 1.5       ## one picture pixel never covers more screen pixels than this
@@ -73,6 +74,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.pressed:
 				_stop()
 				_moved = 0.0
+			elif _pressed and _moved < 6.0 and e.button_index == MOUSE_BUTTON_RIGHT:
+				cancelled.emit()
 			elif _pressed and _moved < 6.0 and e.button_index == MOUSE_BUTTON_LEFT:
 				clicked.emit(visible_rect().position + e.position / zoom.x)
 			_pressed = e.pressed

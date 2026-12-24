@@ -19,15 +19,15 @@
   "AAAARAAAAAAAAARRRRAARARAAAWWAAA",
   "AAAAAARAAAOOAAAOORRRRRRRRRAWAAA",
   "AAAAAARLAAOOAAARRRRAAARAARWWAAA",
-  "ARRRRRRRARRRAAARRARARORAAAAWAAA",
+  "ARRRRRRRARRRAAARRARARORAAANWAAA",
   "AAAAAAARRRARRRAAAAAROAAAARWWAAA",
-  "AAAAAAARARRAAAAARAAARAARAFAWWAA",
-  "AAAAARRARRAAAAAARAAARAAARRAWWAA",
-  "AARRRARRRRAAAAAAAAAARAAAARAAWAA",
-  "AARAAFARFAAAAAAARAARAAAAARRWWRA",
-  "AARAAARRRAAAAAAAARARRAAAAAARWAR",
-  "RARAARRRAAAARAAAARAAAAAAAFRWWRA",
-  "AORRARLAAAARRAAAAARAAALLLLRWWAR",
+  "AAAAAAARARRAAAAARAAARAARAFNWWAA",
+  "AAAAARRARRAAAAAARAAARAAARRNWWAA",
+  "AARRRARRRRAAAAAAAAAARAAAARNAWAA",
+  "AARAAFARRAAAAAAARAARAAAAARNWWRA",
+  "AARAAARRRAAAAAAAARARRAAAAANNWAR",
+  "RARAARFRAAAARAAAARAAAAAAAFNWWRA",
+  "AORRARLFAAARRAAAAARAAALLLLNWWAR",
   "ARARLLOOAARAAAAAAAAALLLLLFWWARA",
   "RRALLLLOAARAAAAALAALLLLLLLWWARA",
   "LLLLLLFLLRAAAALLLLLLLLLLFWWARAA",
@@ -96,18 +96,18 @@
   },
   {
    "id": "chizhi",
-   "name": "持志大学",
+   "name": "持志大学旧址",
    "kind": "学校",
    "level": 1,
    "tag": "史实",
-   "note": "争夺要点。位置见底图所印“持志大学”，在水电路旁。",
+   "note": "日军称“第一海军用地”，陆战队第1大队驻守。8月14日第264旅争夺的就是这里。位置按今上海外国语大学虹口校区推算。",
    "pos": [
-    1889.7,
-    2683.1
+    2331.7,
+    3350.2
    ],
    "cell": [
-    5,
-    9
+    7,
+    12
    ]
   },
   {
@@ -115,15 +115,15 @@
    "name": "爱国女校",
    "kind": "学校",
    "level": 1,
-   "tag": "待核实",
-   "note": "争夺要点。底图上没有找到校名，暂放在江湾路旁，准确位置要再查。",
+   "tag": "推定",
+   "note": "在江湾路，与持志大学旧址隔着淞沪铁路。8月14日反复争夺，第264旅旅长黄梅兴在附近阵亡。底图没有标出，位置按当年广告里的方位推定。",
    "pos": [
-    2714.7,
-    2655.7
+    2058.1,
+    3181.8
    ],
    "cell": [
-    8,
-    9
+    6,
+    11
    ]
   },
   {
@@ -422,12 +422,12 @@
    "tag": "史实",
    "note": "公共租界的一部分，由日军防守，可以作战。",
    "pos": [
-    6586.7,
-    4187.7
+    7197.0,
+    3998.3
    ],
    "cell": [
-    20,
-    15
+    22,
+    14
    ]
   },
   {
@@ -444,6 +444,38 @@
    "cell": [
     18,
     24
+   ]
+  },
+  {
+   "id": "chizhi2",
+   "name": "持志大学新址",
+   "kind": "学校",
+   "level": 2,
+   "tag": "史实",
+   "note": "1931年建在水电路旁，位置见底图。8月14日凌晨被第264旅占领。",
+   "pos": [
+    1889.7,
+    2683.1
+   ],
+   "cell": [
+    5,
+    9
+   ]
+  },
+  {
+   "id": "liusan",
+   "name": "六三园",
+   "kind": "公园",
+   "level": 2,
+   "tag": "史实",
+   "note": "日侨花园，陆战队第3大队的指挥部。位置见底图。",
+   "pos": [
+    1957.1,
+    3699.5
+   ],
+   "cell": [
+    5,
+    13
    ]
   }
  ],
