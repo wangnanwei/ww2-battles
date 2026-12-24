@@ -208,6 +208,7 @@ func _course_card(v: Dictionary) -> Control:
 	var b := Look.main(Look.button("选择" + v["name"], 54))
 	b.pressed.connect(func() -> void:
 		Session.course = v["id"]
+		Session.level = BattleState.Level.NORMAL
 		Session.slot = ""
 		get_tree().change_scene_to_file(Session.FIGHT))
 	_buttons["course_" + v["id"]] = b

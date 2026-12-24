@@ -466,7 +466,8 @@ func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 		return
 	var small := not layer.visible
 	for u in state.units:
-		if not u.on_map() or not view.grow(200).has_point(map.center(u.cell)):
+		# a unit that has just been wiped out keeps its label until the shots have landed
+		if not (u.on_map() or held.has(u.id)) or not view.grow(200).has_point(layer.piece(u.id).position):
 			continue
 		var foot := layer.piece(u.id).position
 		var idle: bool = u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY and (u.acted or (u.left == 0 and state.targets(u).is_empty()))

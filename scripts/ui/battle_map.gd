@@ -25,6 +25,7 @@ var _busy := false
 var _mode := ""                 ## "" normal, "guns" choosing a gun target, "lay" / "sweep" choosing a cell
 var _calm := 0                  ## until this moment (ms) "end turn" is deaf: the click was still meant for "skip"
 var _result: ResultPage
+var _stop_until := 0            ## a second click before this time ends the battle
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
 
@@ -32,6 +33,7 @@ var _asked_cell := HexMap.NONE
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	state = BattleState.load_battle(BATTLE, 0, Session.course)
+	state.level = Session.level as BattleState.Level
 	map = state.map
 	ai = BattleAI.new(state)
 	add_child(_world)
@@ -324,7 +326,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE:
-				_cancel()
+				if hud.card_open() and not (_result and _result.visible):
+					hud.hide_card()
+					hud.show_settings(false)
+				else:
+					_cancel()
 			KEY_N, KEY_TAB:
 				_on_button("next")
 			KEY_Z:
@@ -401,6 +407,11 @@ func _on_button(what: String) -> void:
 			elif Time.get_ticks_msec() >= _calm:
 				_end_turn()
 		"stop":
+			if Time.get_ticks_msec() > _stop_until:      # it ends the battle, so it takes two clicks
+				_stop_until = Time.get_ticks_msec() + 4000
+				hud.toast("再点一次“到此收兵”，战役就结束并结算", 3.5)
+				return
+			_stop_until = 0
 			state.stop_here()
 			select(null)
 			_refresh()
@@ -465,8 +476,8 @@ func _end_turn() -> void:
 				hud.update(null, false)
 	var cut := state.cut
 	var come := state.finish_enemy()
-	if show_.skip:
-		_calm = Time.get_ticks_msec() + 800
+	if show_.off():       # skipped, or animations switched off: a hurried second click must not end the next turn too
+		_calm = Time.get_ticks_msec() + (800 if show_.skip else 400)
 	show_.skip = false
 	_busy = false
 	select(null)
@@ -521,9 +532,16 @@ func _on_result(what: String) -> void:
 			hud.cover(false)
 		"again":
 			Session.course = state.variant["id"]
+			Session.level = state.level
 			get_tree().reload_current_scene()
 		"menu":
 			get_tree().change_scene_to_file(Session.MENU)
+
+
+## Closing the window keeps the moves made so far in this turn.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and state and state.phase == BattleState.Phase.PLAY and not _busy:
+		_save("auto")
 
 
 ## Back to the title. The battle can be taken up again where it was left.
@@ -577,7 +595,7 @@ func _hint() -> String:
 		BattleState.Phase.DEPLOY:
 			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
 				return "[color=#b8aa84]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
-			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % ("部队参照14日的位置摆放。" if state.is_hypothesis() else "现在是历史上的位置。")
+			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % ("部队参照14日的位置摆放。" if state.is_hypothesis() else "现在是参照史料推定的位置。")
 		BattleState.Phase.ENEMY:
 			return "[color=#b8aa84]日军正在行动。[/color]"
 		BattleState.Phase.OVER:

@@ -12,8 +12,10 @@ static func write(slot: String, data: Dictionary) -> bool:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(data))
+	var good := f.store_string(JSON.stringify(data))
 	f.close()
+	if not good or read_file(tmp).is_empty():      # a full disk must not cost the player the old file
+		return false
 	return DirAccess.rename_absolute(tmp, "%s/%s.json" % [DIR, slot]) == OK
 
 
@@ -34,8 +36,11 @@ static func newest() -> String:
 
 
 static func read(slot: String) -> Dictionary:
-	var p := "%s/%s.json" % [DIR, slot]
-	if not exists(slot):
+	return read_file("%s/%s.json" % [DIR, slot])
+
+
+static func read_file(p: String) -> Dictionary:
+	if not FileAccess.file_exists(p):
 		return {}
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return d if d is Dictionary else {}
