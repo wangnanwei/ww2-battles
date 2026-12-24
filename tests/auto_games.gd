@@ -8,7 +8,7 @@ func _init() -> void:
 	var n := int(a[0]) if a.size() > 0 else 200
 	var t0 := Time.get_ticks_msec()
 	for lv: int in ([1] if a.size() > 1 else [0, 1, 2]):
-		for st: Array in [["history", ""], ["careful", "minor"], ["careful", "hq"], ["careful", "wharf"]]:
+		for st: Array in [["history", ""], ["dated", ""], ["careful", "minor"], ["careful", "hq"], ["careful", "wharf"]]:
 			var count := {}
 			var why := {}
 			var cn := 0
