@@ -380,6 +380,7 @@ func _enemy_log(s: BattleState) -> Array[Dictionary]:
 		var e := ai.next()
 		if e.is_empty():
 			return out
+		check(e.size() == 1, "日军先走再打要分成两步，否则还没开打，被打的部队就从画面上消失")
 		out.append_array(e)
 	return out
 
