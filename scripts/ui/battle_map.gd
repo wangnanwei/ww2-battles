@@ -278,7 +278,7 @@ func _news(e: Dictionary) -> void:
 		"move":
 			var u := state.unit(e["id"])
 			if e["mine"]:
-				t.append("%s 踩到地雷，损失 %d" % [u.name, e["hit"]])
+				t.append("%s 踩到地雷，损失 %d%s" % [u.name, e["hit"], "，被消灭" if e["dead"] else ""])
 			if not (e["found"] as Array).is_empty():
 				t.append("%s 发现了日军地雷" % u.name)
 			if e["took"] != "":
@@ -464,15 +464,19 @@ func _end_turn() -> void:
 	if state.phase == BattleState.Phase.OVER:
 		_show_result()
 		return
-	_autosave()
+	var said: Array[String] = []        # all in one message: a second one would hide the first
+	if not _save("auto"):
+		said.append("自动保存失败，磁盘可能写不进去")
 	if state.day() != state.day(last) or not come.is_empty():
 		_show_day(come)
-	else:
-		hud.toast(state.date_text() + "　" + ("移动力减1，重炮不能开火" if state.is_night() else ""))
+	if state.is_night():
+		said.append(state.date_text() + "　移动力减1，重炮不能开火")
 	if not lost.is_empty():
-		hud.toast("被消灭：" + "、".join(lost), 4.0)
+		said.append("被消灭：" + "、".join(lost))
 	if state.cut and not cut:
-		hud.toast("守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算", 5.0)
+		said.append("守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算")
+	if not said.is_empty():
+		hud.toast("\n".join(said), 5.0 if said.size() > 1 or state.cut != cut else 2.6)
 
 
 func _show_day(come: Array[BattleUnit]) -> void:

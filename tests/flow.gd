@@ -143,6 +143,16 @@ func _run() -> void:
 	_expect(b._hq.texture.resource_path.ends_with("hq_hit.png"), "在攻下的司令部修街垒，大楼仍是破损的样子")
 	await _click(b.hud._buttons["load"])
 	_expect(b._hq.texture.resource_path.ends_with("hq.png") and not b.units._walls.has(hq) and b.show_.fx._marks.is_empty(), "读取以后，司令部的街垒和弹坑不留在画面上")
+	# several pieces of news at the end of a turn are shown together
+	b.settings.speed = 2
+	b.state.owners["huishan"] = "CN"
+	b.state.hold = 1
+	await _click(b.hud._buttons["end"])
+	while b._busy:
+		await process_frame
+	var said: String = b.hud._toast.text
+	_expect(said.contains("移动力减1") and said.contains("守住汇山码头"), "回合结束时的几条消息不互相盖住：" + said.replace("\n", " / "))
+	await _shot("9_news")
 	for f in ["saves/manual.json", "saves/auto.json", "settings.cfg"]:
 		DirAccess.remove_absolute("user://" + f)
 	print("流程测试：", "全部通过" if ok else "有没通过的")
