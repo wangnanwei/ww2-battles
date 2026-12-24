@@ -568,6 +568,8 @@ func _go(p: Dictionary) -> void:
 func _hint() -> String:
 	match state.phase:
 		BattleState.Phase.DEPLOY:
+			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
+				return "[color=#b8aa84]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
 			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % ("部队参照14日的位置摆放。" if state.is_hypothesis() else "现在是历史上的位置。")
 		BattleState.Phase.ENEMY:
 			return "[color=#b8aa84]日军正在行动。[/color]"
@@ -587,7 +589,7 @@ func _unit_text(u: BattleUnit) -> String:
 	if u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY:
 		t += "　移动 %d / %d%s" % [u.left, state.full_move(u), "　已行动" if u.acted else ""]
 	else:
-		t += "　移动 %d" % BattleUnit.KINDS[u.kind]["move"]
+		t += "　移动 %d" % state.full_move(u)
 	if u.tired:
 		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)

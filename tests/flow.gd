@@ -133,6 +133,11 @@ func _run() -> void:
 	await _click(m._buttons["course_history"])
 	b = await _scene(Session.FIGHT)
 	_expect(not b.state.is_hypothesis() and b.state.turns == 18, "历史路线：18回合")
+	_expect(b._hint().contains("历史上的位置"), "没有调整过：现在是历史上的位置")
+	b.state.deploy(b.state.unit("c523"), Vector2i(3, 14))
+	b.select(null)
+	_expect(b.hud._info.text.contains("已经调整过"), "调整过部署，不再说现在是历史上的位置")
+	await _click(b.hud._buttons["restore"])
 	await _click(b.hud._buttons["start"])
 	await _click(b.hud._buttons["card_ok"])
 	await _click(b.hud._buttons["save"])
@@ -158,6 +163,9 @@ func _run() -> void:
 	_expect(b.state.turn == 2 and b.state.phase == BattleState.Phase.PLAY, "连点“跳过日军动画”不会把下一回合也结束掉")
 	b.state.from_dict(again.to_dict())
 	await create_timer(1.0).timeout
+	b.state.turn = 2
+	_expect(b._unit_text(b.state.unit("j1")).contains("移动 3"), "夜间，日军步兵的移动力也写成3")
+	b.state.turn = 1
 	# several pieces of news at the end of a turn are shown together
 	b.settings.speed = 2
 	b.state.owners["huishan"] = "CN"
