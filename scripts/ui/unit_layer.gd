@@ -92,7 +92,7 @@ func _wall(c: Vector2i) -> Node2D:
 ## Puts every counter where the rules say it is.
 func refresh() -> void:
 	for c in _walls.keys():
-		if not state.forts.has(c) or state.forts[c]["hp"] <= 0:
+		if not state.forts.has(c) or state.forts[c]["hp"] <= 0 or state.forts[c]["kind"] != "barricade":
 			_walls[c].queue_free()
 			_walls.erase(c)
 	for c in state.forts:

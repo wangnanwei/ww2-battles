@@ -99,7 +99,9 @@ func _refresh() -> void:
 	units.refresh()
 	scars.queue_redraw()
 	var hf: Dictionary = state.forts.get(map.place("hq")["cell"], {})
-	_hq.texture = load("res://assets/hq_hit.png" if not hf.is_empty() and hf["hp"] <= hf["max"] / 2 else "res://assets/hq.png")
+	# a barricade there means that the building's own works are gone
+	var hit: bool = not hf.is_empty() and (hf["kind"] != "fort" or hf["hp"] <= hf["max"] / 2)
+	_hq.texture = load("res://assets/hq_hit.png" if hit else "res://assets/hq.png")
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
 	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
@@ -536,6 +538,7 @@ func _load(slot: String, none: String) -> void:
 		if _result:
 			_result.queue_free()
 			_result = null
+		show_.fx._marks.clear()        # craters of the battle that was on the screen before
 		select(null)
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))

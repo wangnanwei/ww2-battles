@@ -133,6 +133,16 @@ func _run() -> void:
 	await _click(m._buttons["course_history"])
 	b = await _scene(Session.FIGHT)
 	_expect(not b.state.is_hypothesis() and b.state.turns == 18, "历史路线：18回合")
+	await _click(b.hud._buttons["start"])
+	await _click(b.hud._buttons["card_ok"])
+	await _click(b.hud._buttons["save"])
+	var hq := Vector2i(6, 15)
+	b.state.forts[hq] = {"hp": 2, "max": 2, "side": "CN", "kind": "barricade", "name": "街垒"}
+	b.show_.fx._marks.append({p = Vector2.ZERO, r = 50.0, a = 0.0})
+	b._refresh()
+	_expect(b._hq.texture.resource_path.ends_with("hq_hit.png"), "在攻下的司令部修街垒，大楼仍是破损的样子")
+	await _click(b.hud._buttons["load"])
+	_expect(b._hq.texture.resource_path.ends_with("hq.png") and not b.units._walls.has(hq) and b.show_.fx._marks.is_empty(), "读取以后，司令部的街垒和弹坑不留在画面上")
 	for f in ["saves/manual.json", "saves/auto.json", "settings.cfg"]:
 		DirAccess.remove_absolute("user://" + f)
 	print("流程测试：", "全部通过" if ok else "有没通过的")
