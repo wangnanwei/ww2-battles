@@ -4,6 +4,12 @@
 
 **怎么玩**：用 Godot 4.8 打开 `project.godot`，点右上角的 ▶。第一次打开要等它处理图片，大约一分钟。
 
+**从终端启动**：每次 pull 之后都用这一行，它先更新索引，再全屏打开（按你电脑上的位置改路径）。
+
+```
+~/Downloads/Godot.app/Contents/MacOS/Godot --path ~/Downloads/ww2-battles --headless --import && ~/Downloads/Godot.app/Contents/MacOS/Godot --path ~/Downloads/ww2-battles --fullscreen
+```
+
 - 做到哪一步：见 `docs/改动记录.md`
 - 设计说明：`docs/淞沪会战_第一版.md`
 - 素材授权：`assets/LICENSES.md`
