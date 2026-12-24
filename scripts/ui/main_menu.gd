@@ -22,6 +22,7 @@ func _ready() -> void:
 	var desk := SoundDesk.of(get_tree())
 	SoundDesk.apply(_settings)
 	desk.play("menu")
+	FrameMeter.watch(self)
 	_size = HexMap.load_file(Session.BATTLE + "/map.json").size
 	add_child(_ground)
 	_ground.setup(Session.BATTLE + "/map", _size)

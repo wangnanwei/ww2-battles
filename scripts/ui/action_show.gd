@@ -3,6 +3,7 @@ extends Node2D
 ## Plays the events that the rules return: walking, firing, shells, mines. Uses the approved sample's fx.gd.
 ## No single action lasts more than three seconds.
 
+const MARKS := 120             ## scorch marks kept on the map
 const S := UnitLayer.SCALE     ## effects are drawn at the size they have in the sample
 
 var state: BattleState
@@ -15,6 +16,8 @@ var over: MapOverlay
 var losses: LossText
 var skip := false              ## leave out the rest of the enemy's turn
 var _shake := 0.0
+var _playing := false
+var _burnt := Node2D.new()     ## scorch marks of earlier actions
 
 
 func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_settings: GameSettings, font: Font, under: Node2D) -> void:
@@ -29,6 +32,8 @@ func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_setting
 	losses = LossText.new(over)
 	fx.scale = Vector2(S, S)
 	add_child(fx)
+	_burnt.scale = Vector2(S, S)
+	under.add_child(_burnt)
 	fx.ground.scale = Vector2(S, S)
 	under.add_child(fx.ground)
 	fx.shake.connect(func(a: float) -> void:
@@ -45,8 +50,29 @@ func apply_settings() -> void:
 func _process(dt: float) -> void:
 	_shake = maxf(0.0, _shake - dt * maxf(14.0, _shake * 5.0))
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake / cam.zoom.x
-	if fx._marks.size() > 120:
-		fx._marks.pop_front()
+	if fx.is_processing() and not _playing and fx._solid.is_empty() and fx._light.is_empty() and fx._shots.is_empty():
+		_rest()
+
+
+## Nothing moves any more: the effects stop being painted in every frame. Each scorch mark gets a node of its own,
+## so that it is painted once and the engine leaves it out when it is not in view.
+func _rest() -> void:
+	fx.set_process(false)
+	for m in fx._marks:
+		var n := Node2D.new()
+		n.draw.connect(_paint_mark.bind(n, m))
+		_burnt.add_child(n)
+	fx._marks.clear()
+	fx.ground.queue_redraw()
+	for i in _burnt.get_child_count() - MARKS:
+		_burnt.get_child(i).queue_free()
+
+
+func _paint_mark(n: Node2D, m: Dictionary) -> void:
+	var all := fx._marks
+	fx._marks = [m]
+	fx._paint_marks(n)
+	fx._marks = all
 
 
 func off() -> bool:
@@ -74,6 +100,8 @@ func play(e: Dictionary, follow := false) -> void:
 		layer.refresh()
 		redraw.call()
 		return
+	_playing = true
+	fx.set_process(true)
 	_hold(e)
 	Engine.time_scale = 2.5 if settings.speed == 1 else 1.0
 	if follow:
@@ -90,6 +118,7 @@ func play(e: Dictionary, follow := false) -> void:
 			await _wait(0.35)
 	_let_go()
 	layer.refresh()
+	_playing = false
 	Engine.time_scale = 1.0
 
 

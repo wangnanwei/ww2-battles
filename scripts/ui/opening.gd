@@ -16,6 +16,9 @@ var _size := Vector2.ZERO
 var _world := Node2D.new()
 var _coast := Node2D.new()
 var _rivers := Node2D.new()
+var _shores: Array[PackedVector2Array] = []     ## closed outlines of the land, map coordinates
+var _streams: Array[PackedVector2Array] = []
+var _boxes: Array[Rect2] = []                   ## where each of them lies, shores first
 var _ground := MapGround.new()
 var _signs := Control.new()
 var _view := Rect2()
@@ -34,6 +37,7 @@ func _ready() -> void:
 	_size = m.size
 	SoundDesk.of(get_tree()).play("")
 	SoundDesk.apply(_settings)
+	FrameMeter.watch(self)
 	add_child(_world)
 	_world.add_child(_coast)
 	_coast.draw.connect(_paint_coast)
@@ -57,6 +61,17 @@ func _ready() -> void:
 	_signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_signs.draw.connect(_paint_signs)
 	top.add_child(_signs)
+	for a: Array in _region["land"]:
+		var p := _poly(a)
+		p.append(p[0])
+		_shores.append(p)
+	for a: Array in _region["rivers"]:
+		_streams.append(_poly(a))
+	for p in _shores + _streams:
+		var b := Rect2(p[0], Vector2.ZERO)
+		for q in p:
+			b = b.expand(q)
+		_boxes.append(b)
 	_look(0.0)
 
 
@@ -133,13 +148,17 @@ func _paint_coast() -> void:
 
 
 func _paint_rivers() -> void:
-	for a: Array in _region["land"]:
-		var p := _poly(a)
-		p.append(p[0])
-		_rivers.draw_polyline(p, Color8(45, 55, 54), 2.0 / _z, true)
-	for i in _region["rivers"].size():
+	for i in _shores.size():
+		_line(_shores[i], _boxes[i], Color8(45, 55, 54), 2.0 / _z)
+	for i in _streams.size():
 		var big: bool = i in [3, 5]        # the Huangpu
-		_rivers.draw_polyline(_poly(_region["rivers"][i]), WATER, maxf((330.0 if big else 70.0), (3.0 if big else 1.8) / _z), true)
+		_line(_streams[i], _boxes[_shores.size() + i], WATER, maxf((330.0 if big else 70.0), (3.0 if big else 1.8) / _z))
+
+
+## The lines keep their width on the screen, so they are drawn anew in every frame; those out of sight are left out.
+func _line(p: PackedVector2Array, box: Rect2, col: Color, w: float) -> void:
+	if _view.intersects(box.grow(w * 4.0)):
+		_rivers.draw_polyline(p, col, w, true)
 
 
 # ---- signs, in screen units

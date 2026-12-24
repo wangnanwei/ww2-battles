@@ -10,6 +10,7 @@ var font: Font
 var _pieces: Dictionary[String, Piece] = {}
 var _ships: Array[Piece] = []
 var _walls: Dictionary[Vector2i, Node2D] = {}
+var _view := Rect2()
 
 
 func setup(p_state: BattleState, p_font: Font) -> void:
@@ -104,10 +105,27 @@ func refresh() -> void:
 		p.visible = u.on_map()
 		if u.on_map():
 			p.position = spot(u.cell)
+	_rest_flags()
 
 
 func set_models_visible(on: bool) -> void:
 	visible = on
+
+
+## Call when the view changes. `view` is the visible part of the map.
+func show_view(view: Rect2) -> void:
+	_view = view.grow(300.0)       # larger than any model, and than the shaking of the view
+	_rest_flags()
+
+
+## A waving flag is painted anew in every frame; those outside the view need not be.
+func _rest_flags() -> void:
+	if not visible:
+		return
+	for id in _pieces:
+		_pieces[id]._flag_node.visible = _view.has_point(_pieces[id].position)
+	for p in _ships:
+		p._flag_node.visible = _view.has_point(p.position)
 
 
 func piece(id: String) -> Piece:
@@ -127,5 +145,5 @@ func walk(id: String, path: Array[Vector2i], each_step: Callable) -> Tween:
 	var t := create_tween()
 	for i in range(1, path.size()):
 		t.tween_property(p, "position", spot(path[i]), STEP_TIME).set_trans(Tween.TRANS_SINE)
-		t.parallel().tween_method(func(_v: float) -> void: each_step.call(), 0.0, 1.0, STEP_TIME)
+		t.parallel().tween_method(func(_v: float) -> void: _rest_flags(); each_step.call(), 0.0, 1.0, STEP_TIME)
 	return t

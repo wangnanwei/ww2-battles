@@ -3,6 +3,8 @@ extends Node2D
 
 const BATTLE := Session.BATTLE
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
+const HQ := preload("res://assets/hq.png")
+const HQ_HIT := preload("res://assets/hq_hit.png")      ## ready beforehand: loading it in a fight would halt the picture
 const NIGHT := Color(0.60, 0.67, 0.84)
 const NIGHT_UNITS := Color(1.35, 1.28, 1.12)   ## counters stay readable in the dark
 
@@ -74,6 +76,7 @@ func _ready() -> void:
 	cam.cancelled.connect(_cancel)
 	get_viewport().size_changed.connect(func() -> void: cam.set_view(cam.position, cam.zoom.x))
 	cam.set_view(Vector2(4700, 4300), 0.2)
+	FrameMeter.watch(self, cam)
 	select(null)
 	_refresh()
 	if Session.slot != "":
@@ -97,9 +100,9 @@ func _grade() -> void:
 
 func _refresh() -> void:
 	units.refresh()
-	scars.queue_redraw()
+	scars.refresh()
 	var hf: Dictionary = state.forts.get(map.place("hq")["cell"], {})
-	_hq.texture = load("res://assets/hq_hit.png" if not hf.is_empty() and hf["hp"] <= hf["max"] / 2 else "res://assets/hq.png")
+	_hq.texture = HQ_HIT if not hf.is_empty() and hf["hp"] <= hf["max"] / 2 else HQ
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
 	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
@@ -111,6 +114,7 @@ func _refresh() -> void:
 func _on_view() -> void:
 	ground.show_view(cam.visible_rect(), cam.zoom.x)
 	units.set_models_visible(cam.zoom.x >= MODELS_FROM)
+	units.show_view(cam.visible_rect())
 	over.queue_redraw()
 
 
