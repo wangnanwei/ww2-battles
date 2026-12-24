@@ -13,6 +13,7 @@ const MINE_DAMAGE := 3
 const RUIN_AFTER := 3          ## shell hits that turn a lane block into ruins
 const SPREAD := 0.1            ## chance part of the damage: 0.9 to 1.1
 const BARRICADE := 2
+const BLIND := 0.1            ## share of the guns' effect on works when nobody observes the fire
 const REST := 1                ## strength regained by a resting unit behind the lines
 
 var map: HexMap
@@ -543,7 +544,7 @@ func gun_forecast(c: Vector2i) -> Dictionary:
 	var g: Dictionary = _rules["artillery"]
 	var f := fort_for(c, ENEMY)
 	return {"hit": _range(_force(g["armor" if o.is_vehicle() else "soft"] * share, 10, o), _most(o)) if o else [0, 0],
-		"fort": _fort_range(c, f, g["fort"] * share), "observed": share == 1.0}
+		"fort": _fort_range(c, f, g["fort"] * (1.0 if share == 1.0 else BLIND)), "observed": share == 1.0}
 
 
 ## Event: {k = "guns", at, target, hit, fort, broke, ruin, observed, dead}
@@ -553,7 +554,7 @@ func fire_guns(c: Vector2i) -> Dictionary:
 	guns_left -= 1
 	_undo.clear()
 	var share := 1.0 if observed(c) else 0.5
-	var e := _shell("guns", c, _rules["artillery"], share, _rules["artillery"]["fort"] * share)
+	var e := _shell("guns", c, _rules["artillery"], share, _rules["artillery"]["fort"] * (1.0 if share == 1.0 else BLIND))
 	e["observed"] = share == 1.0
 	_check_end()
 	return e
@@ -686,8 +687,9 @@ func _refresh(side: String) -> void:
 func _rest(side: String) -> void:
 	for u in side_units(side):
 		if not u.moved and not u.acted and not near_enemy(u.cell, side):
-			if side == PLAYER and u.strength < u.full_strength:
-				u.strength = mini(u.full_strength, u.strength + REST)     # replacements reach units behind the front
+			# replacements reach units behind the front, and on the Japanese side the garrisons of the strongpoints
+			if u.strength < u.full_strength and (side == PLAYER or _sheltered(u)):
+				u.strength = mini(u.full_strength, u.strength + REST)
 			u.tired = false
 
 

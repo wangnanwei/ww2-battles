@@ -232,7 +232,7 @@ func _ask_guns(c: Vector2i) -> void:
 	var w := state.fort_for(c, BattleState.ENEMY)
 	if not w.is_empty():
 		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
-	t += "\n[color=#b8aa84]有步兵在旁边观察，打得准。[/color]" if f["observed"] else "\n[color=#d9a441]旁边没有步兵观察，伤害减半。[/color]"
+	t += "\n[color=#b8aa84]有步兵在旁边观察，打得准。[/color]" if f["observed"] else "\n[color=#d9a441]旁边没有步兵观察，伤害减半%s。[/color]" % ("，几乎打不动工事" if not w.is_empty() else "")
 	_ask(c, t, "开火", func() -> void: _do(state.fire_guns(c), _selected()))
 
 

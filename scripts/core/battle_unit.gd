@@ -4,9 +4,9 @@ extends RefCounted
 
 ## soft / armor / fort: basic damage against infantry, vehicles and works
 const KINDS := {
-	"infantry": {"name": "步兵", "move": 4, "vehicle": false, "soft": 3, "armor": 1, "fort": 1},
-	"tank": {"name": "战车", "move": 5, "vehicle": true, "soft": 4, "armor": 3, "fort": 1},
-	"car": {"name": "装甲车", "move": 5, "vehicle": true, "soft": 4, "armor": 3, "fort": 1},
+	"infantry": {"name": "步兵", "move": 4, "vehicle": false, "soft": 3, "armor": 1, "fort": 0.15},
+	"tank": {"name": "战车", "move": 5, "vehicle": true, "soft": 4, "armor": 3, "fort": 0.5},
+	"car": {"name": "装甲车", "move": 5, "vehicle": true, "soft": 4, "armor": 3, "fort": 0.5},
 }
 
 var id := ""

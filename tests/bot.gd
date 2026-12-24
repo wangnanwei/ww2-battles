@@ -2,6 +2,8 @@ class_name TestBot
 extends RefCounted
 ## Plays the Chinese side for automatic games.
 ## "history": everybody straight at the strongpoints, guns fired at once without waiting for observers.
+## "dated": the same frontal attacks, but with the dates of 1937: a pause in the typhoon of the 15th and 16th, the
+## 36th Division against the wharf from the 19th, worn units taken out of the line.
 ## "careful": guns only with observers, several units on one target, worn units go back to rest, the outer
 ## strongpoints first; then plan "hq", "wharf", or "minor" (hold what has been taken).
 
@@ -28,7 +30,19 @@ func _mine(id: String) -> bool:
 	return s.owners[id] == "CN"
 
 
+func _pause() -> bool:
+	return style == "dated" and s.day() in [15, 16]
+
+
 func _goal(u: BattleUnit) -> Vector2i:
+	if style == "dated":
+		if u.id == "c524" and s.day() != 17:
+			return Vector2i(5, 19)
+		if u.id in ["c215", "c216", "t2"]:
+			return _at("huishan") if s.day() >= 19 else Vector2i(15, 11)
+		if u.id == "c522" and not _mine("hujiang"):
+			return _at("hujiang")
+		return _at("hq") if u.id in WEST else _at("gongda")
 	if style == "history":
 		if u.id in WEST:
 			return _at("hq")
@@ -43,9 +57,11 @@ func _goal(u: BattleUnit) -> Vector2i:
 	if u.id in EAST:
 		if u.id == "c522" and not _mine("hujiang"):
 			return _at("hujiang")
+		if plan == "wharf":       # straight for the wharf, before the reinforcements land there
+			return _at("huishan")
 		if not _mine("gongda"):
 			return _at("gongda")
-		return _hold(u) if plan != "wharf" else _at("huishan")
+		return _hold(u)
 	# fresh troops of the 17th and later
 	if plan == "wharf":
 		return _at("huishan") if s.turn - s.shift >= 9 else Vector2i(13, 13)
@@ -82,10 +98,10 @@ func _guns() -> void:
 		var top := -INF
 		for c in s.gun_targets():
 			var see := s.observed(c)
-			if style != "history" and not see:
+			if style == "careful" and not see:
 				continue
 			var x := 5.0 - s.map.distance(c, _at("hq")) * 0.6
-			if style != "history":
+			if style == "careful":
 				var o := s.unit_at(c)
 				x = 3.0 if s.place_at(c) != "" else 0.0
 				if o:
@@ -105,8 +121,10 @@ func _guns() -> void:
 
 func _unit(u: BattleUnit) -> void:
 	var goal := _goal(u)
-	var careful := style != "history"
-	if careful:
+	var careful := style == "careful"
+	if _pause() and u.strength > 4:
+		return
+	if style != "history":
 		if u.strength <= 4:
 			_resting[u.id] = true
 		elif u.strength >= 8:

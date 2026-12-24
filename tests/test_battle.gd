@@ -217,6 +217,7 @@ func _fighting() -> void:
 	var far: Array = s.gun_forecast(b.cell)["hit"]
 	_put(s, "c527", Vector2i(9, 16))
 	check(s.observed(b.cell) and s.gun_forecast(b.cell)["hit"][1] > far[1], "有步兵观察打得更准")
+	_strongpoint()
 	check(not s.fire_guns(b.cell).is_empty() and not s.fire_guns(b.cell).is_empty() and s.fire_guns(b.cell).is_empty(), "重炮每个白天2次")
 	check(s.fire_guns(Vector2i(2, 25)).is_empty(), "不能炮击英美防区")
 	s.end_turn()
@@ -369,6 +370,26 @@ func _courses() -> void:
 	check(q.from_dict(d) and q.log.is_empty() and q.unit("c527").cell == Vector2i(6, 11), "第三步的旧存档还能读")
 	d["variant"] = "nothing"
 	check(not q.from_dict(d), "不认识的路线")
+
+
+## Concrete: guns need an observer, infantry alone does little, and a garrison left in peace recovers.
+func _strongpoint() -> void:
+	var s := BattleState.load_battle(F, 3)
+	s.start()
+	var hq: Vector2i = s.map.place("hq")["cell"]
+	check(not s.observed(hq) and s.gun_forecast(hq)["fort"][1] <= 1, "没人观察，重炮几乎打不动司令部")
+	var worn := 0
+	for i in 40:
+		s.forts[hq]["hp"] = 10
+		s.guns_left = 1
+		worn += s.fire_guns(hq)["fort"]
+	check(worn < 14, "没人观察的40次炮击，工事损失 %d" % worn)
+	var u := s.unit("j10")
+	u.strength = 5
+	s.unit("j3").strength = 5
+	s.end_turn()
+	s.finish_enemy()
+	check(u.strength == 6 and s.unit("j3").strength == 5, "只有据点里的守军会恢复")
 
 
 func _enemy_log(s: BattleState) -> Array[Dictionary]:

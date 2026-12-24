@@ -3,9 +3,10 @@ extends RefCounted
 ## The Japanese side. Works out one action at a time, so that the screen can show each of them.
 ## It sees the units and works on the map, as the player does. It never reads the player's mines.
 
-const EASY_SLIP := 0.40        ## how often the easy level makes a poor choice
+const EASY_SLIP := 0.25        ## how often the easy level makes a poor choice
 const WEAK_FOE := 5
 const CAUTION := 2.0
+const RETAKE := ["chizhi", "bazi", "gongda", "aiguo"]
 const KEEP := ["hq", "huishan", "chizhi", "gongda", "aiguo"]    ## places to hold, most important first
 
 var s: BattleState
@@ -71,11 +72,14 @@ func _ship_target() -> Vector2i:
 	var best := HexMap.NONE
 	var top := -INF
 	for u in list:
-		var x: float = (1.0 - s.terrain(u.cell)["cover"] / 100.0) * 3.0 + _friends(u.cell, u.side) * 0.5 + (10 - u.strength) * 0.12
+		# near the river, in the open, close together
+		var x: float = (1.0 - s.terrain(u.cell)["cover"] / 100.0) * 3.0 + _friends(u.cell, u.side) * 0.5 - s.map.water_distance(u.cell) * 0.25
 		if s.fort_for(u.cell, u.side).is_empty():
 			x += 1.0
 		if u.is_vehicle() and not s.infantry_beside(u.cell, u.side, u):
 			x += 0.8
+		if s.near_enemy(u.cell, u.side):      # too close to their own men
+			x -= 2.0
 		for id in ["hq", "huishan"]:
 			var d := s.map.distance(u.cell, _at(id))
 			if d <= 2:
@@ -122,12 +126,28 @@ func _assign() -> void:
 				_goal[u.id] = c
 				free.erase(u)
 				want -= 1
-	if _pushing:      # one limited counter-attack after the reinforcements of the 18th
+	if _pushing:      # one limited counter-attack after the reinforcements of the 18th: first for places that were lost
+		_retake(free)
 		var weak := _weakest()
 		if weak != HexMap.NONE:
 			for u in free:
 				if s.map.distance(u.cell, weak) <= 6:
 					_goal[u.id] = weak
+
+
+## Sends up to two units each against the lost places that are nearest to them.
+func _retake(free: Array[BattleUnit]) -> void:
+	for id in RETAKE:
+		var c := _at(id)
+		if s.owners[id] != BattleState.PLAYER:
+			continue
+		free.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return s.map.distance(a.cell, c) < s.map.distance(b.cell, c))
+		var sent := 0
+		for u: BattleUnit in free.duplicate():
+			if sent < 2 and u.strength > WEAK_FOE and s.map.distance(u.cell, c) <= 8:
+				_goal[u.id] = c
+				free.erase(u)
+				sent += 1
 
 
 func _weakest() -> Vector2i:
