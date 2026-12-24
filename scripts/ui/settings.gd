@@ -4,11 +4,14 @@ extends RefCounted
 
 const FILE := "user://settings.cfg"
 const SPEEDS := ["正常", "快速", "关闭"]
+const MUSIC := ["关闭", "轻", "正常"]
 
 var speed := 0          ## index into SPEEDS
 var shake := true
 var flashes := true
 var sound := true
+var music := 2          ## index into MUSIC
+var seen_opening := false
 
 
 func _init() -> void:
@@ -18,6 +21,8 @@ func _init() -> void:
 		shake = c.get_value("show", "shake", true)
 		flashes = c.get_value("show", "flashes", true)
 		sound = c.get_value("show", "sound", true)
+		music = clampi(c.get_value("show", "music", 2), 0, 2)
+		seen_opening = c.get_value("show", "seen_opening", false)
 
 
 func save() -> void:
@@ -26,4 +31,6 @@ func save() -> void:
 	c.set_value("show", "shake", shake)
 	c.set_value("show", "flashes", flashes)
 	c.set_value("show", "sound", sound)
+	c.set_value("show", "music", music)
+	c.set_value("show", "seen_opening", seen_opening)
 	c.save(FILE)

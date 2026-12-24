@@ -20,8 +20,7 @@ func _init(state: BattleState) -> void:
 
 
 func begin() -> void:
-	var w: Array = s._rules["counterattack"]
-	_pushing = s.level != BattleState.Level.EASY and s.turn >= int(w[0]) and s.turn <= int(w[1])
+	_pushing = s.level != BattleState.Level.EASY and s.counterattack_time()
 	_goal.clear()
 	_guard.clear()
 	_queue = s.side_units(BattleState.ENEMY)

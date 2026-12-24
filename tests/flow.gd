@@ -1,0 +1,135 @@
+extends SceneTree
+## From the title screen to the result and back, with real mouse input. Pictures go to the folder in SHOTS.
+
+var ok := true
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _frames(n := 8) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(n: String) -> void:
+	await _frames(4)
+	if OS.get_environment("SHOTS") != "":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("SHOTS") + "/" + n + ".png")
+
+
+func _click(b: Button) -> void:
+	await _frames(3)
+	var at := b.get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = at
+		e.global_position = at
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		e.pressed = down
+		root.push_input(e, true)
+		await process_frame
+	await _frames(4)
+
+
+func _expect(good: bool, what: String) -> void:
+	ok = ok and good
+	print("通过  " if good else "没通过  ", what)
+
+
+func _scene(file: String) -> Node:
+	for i in 400:
+		await process_frame
+		if current_scene and current_scene.scene_file_path == file and current_scene.is_node_ready():
+			break
+	await _frames(20)
+	_expect(current_scene.scene_file_path == file, "到了画面 " + file.get_file())
+	return current_scene
+
+
+func _run() -> void:
+	for f in ["saves/manual.json", "saves/auto.json", "settings.cfg"]:
+		DirAccess.remove_absolute("user://" + f)
+	change_scene_to_file(Session.MENU)
+	var m := await _scene(Session.MENU)
+	await create_timer(3.0).timeout
+	_expect(SoundDesk.of(self).playing() == "menu", "主菜单有音乐")
+	_expect(m._buttons["continue"].disabled, "没有存档时不能继续")
+	await _shot("1_menu")
+	await _click(m._buttons["settings"])
+	await _shot("2_settings")
+	await _click(m._buttons["settings_ok"])
+	await _click(m._buttons["history"])
+	for i in 6:
+		await _click(m._buttons["page%d" % i])
+		await _shot("3_history%d" % i)
+	await _click(m._buttons["back"])
+	await _click(m._buttons["new"])
+	var film := await _scene(Session.OPENING)
+	await create_timer(1.0).timeout
+	var k := InputEventKey.new()
+	k.keycode = KEY_SPACE
+	k.pressed = true
+	root.push_input(k)
+	m = await _scene(Session.MENU)
+	_expect(m._buttons.has("course_early"), "第一次开新战役先放动画，再选路线")
+	await _shot("4_choice")
+	await _click(m._buttons["course_early"])
+	var b := await _scene(Session.FIGHT)
+	var st: BattleState = b.state
+	_expect(st.is_hypothesis() and st.turns == 20 and st.day() == 13, "提前进攻：13日开始，20回合")
+	await _shot("5_deploy")
+	await _click(b.hud._buttons["start"])
+	await _shot("6_day13")
+	await _click(b.hud._buttons["card_ok"])
+	_expect(b.hud._buttons["guns"].disabled, "13日重炮不能开火")
+	b.settings.speed = 2
+	var bot := TestBot.new(st, "careful", "minor")
+	while st.phase != BattleState.Phase.OVER:
+		if b.hud.card_open() and b.hud._card.visible:
+			await _click(b.hud._buttons["card_ok"])
+		bot.play()
+		b._refresh()
+		if st.phase == BattleState.Phase.OVER:
+			b._show_result()
+			break
+		await _click(b.hud._buttons["end"])
+		while b._busy:
+			await process_frame
+		if st.turn == 6 and st.phase == BattleState.Phase.PLAY:
+			await _click(b.hud._buttons["card_ok"]) if b.hud._card.visible else await _frames(1)
+			await create_timer(3.0).timeout
+			_expect(SoundDesk.of(self).playing() == "night", "夜间换音乐")
+			await _shot("7_middle")
+			var saved := JSON.stringify(st.to_dict())
+			await _click(b.hud._buttons["menu"])
+			m = await _scene(Session.MENU)
+			_expect(not m._buttons["continue"].disabled, "可以继续上次：" + m._buttons["continue"].text)
+			await _click(m._buttons["continue"])
+			b = await _scene(Session.FIGHT)
+			st = b.state
+			_expect(JSON.stringify(st.to_dict()) == saved, "继续以后和离开时一样")
+			b.settings.speed = 2
+			bot = TestBot.new(st, "careful", "minor")
+	await _frames(20)
+	_expect(b._result != null and b._result.visible, "结算画面：%s，%s" % [st.result, st.reason])
+	await _shot("8_result")
+	await _click(b._result.buttons["look"])
+	await _click(b.hud._buttons["end"])
+	_expect(b._result.visible, "看过战场还能回到结算")
+	await _click(b._result.buttons["menu"])
+	m = await _scene(Session.MENU)
+	await _click(m._buttons["new"])
+	_expect(m._buttons.has("course_history"), "第二次不再放动画")
+	await _click(m._buttons["course_history"])
+	b = await _scene(Session.FIGHT)
+	_expect(not b.state.is_hypothesis() and b.state.turns == 18, "历史路线：18回合")
+	for f in ["saves/manual.json", "saves/auto.json", "settings.cfg"]:
+		DirAccess.remove_absolute("user://" + f)
+	print("流程测试：", "全部通过" if ok else "有没通过的")
+	change_scene_to_file(Session.MENU)
+	m = await _scene(Session.MENU)
+	await _click(m._buttons["quit"])

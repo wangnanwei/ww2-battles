@@ -171,13 +171,13 @@ func _run() -> void:
 		while s._busy:
 			await process_frame
 	await _wait(0.5)
-	_expect(s.hud.card_open(), "分出胜负：%s，%s" % [st.result, st.reason])
+	_expect(s._result.visible, "分出胜负：%s，%s" % [st.result, st.reason])
 	await _shot("12_result")
-	await _button("card_ok")
+	await _click(s._result.buttons["look"].get_global_rect().get_center())
 	await _button("load")
 	_expect(JSON.stringify(st.to_dict()) == JSON.stringify(saved), "结束后读取第2回合的存档")
 	DirAccess.remove_absolute("user://settings.cfg")
-	quit()
+	SoundDesk.of(self).quit()
 
 
 func _wait_time(sec: float) -> void:

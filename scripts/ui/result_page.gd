@@ -1,0 +1,155 @@
+class_name ResultPage
+extends CanvasLayer
+## The end of a battle: the player's result beside what happened in 1937.
+
+signal pressed(what: String)
+
+const NAMES := {"decisive": "决定性胜利", "campaign": "战役胜利", "partial": "局部胜利", "near": "接近历史", "defeat": "失败"}
+const BETTER := ["decisive", "campaign", "partial"]
+
+var buttons: Dictionary[String, Button] = {}
+var state: BattleState
+var _h: Dictionary
+
+
+func _init(p_state: BattleState) -> void:
+	state = p_state
+	_h = Session.json("history.json")
+	layer = 5
+	var dark := ColorRect.new()
+	dark.color = Color(0.05, 0.045, 0.04, 0.78)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dark)
+	var mid := CenterContainer.new()
+	mid.theme = Look.theme()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(mid)
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(1640, 960)
+	p.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.EDGE, 30))
+	mid.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 26)
+	v.add_child(head)
+	head.add_child(Look.text(Label.new(), NAMES[state.result], 54))
+	var why := VBoxContainer.new()
+	why.alignment = BoxContainer.ALIGNMENT_CENTER
+	why.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(why)
+	why.add_child(Look.text(Label.new(), state.reason, 21))
+	why.add_child(Look.text(Label.new(), "%s结束，第%d回合，难度：%s" % [state.date_text().replace("　", ""), state.turn, ["简单", "普通", "困难"][state.level]], 18, Look.DIM))
+	if state.is_hypothesis():
+		var tag := Look.text(Label.new(), "【历史假设】" + state.variant["name"], 22, Look.GOLD)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(tag)
+	v.add_child(HSeparator.new())
+
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 34)
+	v.add_child(cols)
+	_column(cols, 1.0, _places())
+	_column(cols, 1.0, _days())
+	v.add_child(HSeparator.new())
+	var after := Look.rich(RichTextLabel.new(), 18)
+	after.text = _after()
+	v.add_child(after)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	for k: Array in [["look", "看看战场"], ["again", "再打一次"], ["menu", "回主菜单"]]:
+		var b := Look.button(k[1], 48, 20)
+		b.pressed.connect(func() -> void: pressed.emit(k[0]))
+		buttons[k[0]] = b
+		row.add_child(b)
+	Look.main(buttons["menu"])
+
+
+func _column(to: Control, share: float, text: String) -> void:
+	var r := Look.rich(RichTextLabel.new(), 18, false)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r.size_flags_stretch_ratio = share
+	r.text = text
+	to.add_child(r)
+
+
+func _table(rows: Array, widths: Array) -> String:
+	var t := "[table=%d]" % widths.size()
+	for row: Array in rows:
+		for i in widths.size():
+			t += "[cell expand=%d padding=0,5,16,5]%s[/cell]" % [widths[i], row[i]]
+	return t + "[/table]"
+
+
+func _gold(s: String) -> String:
+	return "[color=#c9a24a]%s[/color]" % s
+
+
+func _side(side: String) -> String:
+	return "[color=#8fb7d6]中国军队[/color]" if side == "CN" else "[color=#d98a7a]日军[/color]" if side == "JP" else "没有人占领"
+
+
+## The day on which a place last changed hands, "" if it never did.
+func _since(id: String) -> String:
+	for i in range(state.log.size() - 1, -1, -1):
+		var e := state.log[i]
+		if e["k"] == "take" and e["id"] == id:
+			return "，%d日%s" % [state.day(e["turn"]), "占领" if e["side"] == "CN" else "夺占"]
+	return ""
+
+
+func _places() -> String:
+	var rows := [[_gold("地点"), _gold("你的战局"), _gold("历史上")]]
+	for id in state.objectives:
+		var c: Array = _h["compare"][id]
+		rows.append(["陆战队司令部" if id == "hq" else state.map.place(id)["name"], _side(state.owners[id]) + _since(id), "[font_size=16]%s%s[/font_size]" % [c[0], _refs(c[1])]])
+	var gone := {"CN": 0, "JP": 0}
+	for e in state.log:
+		if e["k"] == "lost":
+			gone[e["side"]] += 1
+	var mine := "中国军队 %d / %d，%d个部队被消灭\n日军 %d / %d，%d个部队被消灭" % [state.losses("CN"), state.total("CN"), gone["CN"], state.losses("JP"), state.total("JP"), gone["JP"]]
+	rows.append(["损失", "[font_size=16]%s\n[color=#8f866f]一个满员的团是10点[/color][/font_size]" % mine, "[font_size=16]%s%s[/font_size]" % [_h["losses"][0], _refs(_h["losses"][1])]])
+	return _table(rows, [4, 5, 7])
+
+
+func _days() -> String:
+	var rows := [[_gold("日期"), _gold("你的战局"), _gold("历史上")]]
+	var last := state.day()
+	for d in range(state.day(1), state.day(state.turns) + 1):
+		var said: Array[String] = []
+		for side: String in ["CN", "JP"]:
+			var got: Array[String] = []
+			for e in state.log:
+				if state.day(e["turn"]) == d and e["k"] == "take" and e["side"] == side:
+					var n: String = "司令部" if e["id"] == "hq" else state.map.place(e["id"])["name"]
+					if not n in got:
+						got.append(n)
+			if not got.is_empty():
+				said.append(("占领" if side == "CN" else "日军占领") + "、".join(got))
+		var lost: Array[String] = []
+		for e in state.log:
+			if state.day(e["turn"]) == d and e["k"] == "lost":
+				lost.append("[color=%s]%s[/color]" % ["#8fb7d6" if e["side"] == "CN" else "#d98a7a", state.unit(e["id"]).name])
+		if not lost.is_empty():
+			said.append("、".join(lost) + "被消灭")
+		var mine := "[color=#8f866f]%s[/color]" % ("已经结束" if d > last else "战线没有变化") if said.is_empty() else "；".join(said)
+		rows.append(["%d日" % d, "[font_size=16]%s[/font_size]" % mine, "[font_size=16]%s[/font_size]" % _h["days"].get(str(d), "")])
+	return _table(rows, [2, 8, 7])
+
+
+func _refs(list: Array) -> String:
+	return "[font_size=13][color=#8f866f]" + "".join(list.map(func(n: float) -> String: return "[lb]%d[rb]" % int(n))) + "[/color][/font_size]"
+
+
+func _after() -> String:
+	var t: String = _gold("8月23日以后") + "　" + _h["after"] + _refs(_h["after_sources"])
+	var note := "你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if state.result in BETTER else ""
+	if state.is_hypothesis():
+		note = "提前进攻没有在历史上发生。" + ("你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if note != "" else "这一局只是假设。")
+	return t + ("\n" + _gold("【历史假设】") + note if note != "" else "") + "\n[font_size=15][color=#8f866f]方括号里的数字是来源编号，见主菜单的“史料”。[/color][/font_size]"

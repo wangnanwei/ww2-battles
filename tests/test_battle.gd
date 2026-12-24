@@ -146,6 +146,7 @@ func _init() -> void:
 				check(z.forts[c]["hp"] >= 0 and z.forts[c]["hp"] <= z.forts[c]["max"], "工事值范围")
 			check(z.guns_left >= 0 and z.mines_left >= 0, "次数不能是负的")
 		check(z.phase == BattleState.Phase.OVER and z.result != "", "对局 %d 要分出胜负" % g)
+	_courses()
 	print("部队测试：%d 项，%d 项没通过" % [_n, _bad])
 	quit(1 if _bad else 0)
 
@@ -312,6 +313,62 @@ func _fighting() -> void:
 	check(s.cut and s.can_stop_here(), "守住码头2回合")
 	s.stop_here()
 	check(s.result == "campaign", "战役胜利")
+
+
+## The "what if" course and the record for the result page.
+func _courses() -> void:
+	var h := BattleState.load_battle(F, 1937)
+	var e := BattleState.load_battle(F, 1937, "early")
+	check(not h.is_hypothesis() and e.is_hypothesis(), "哪条路线是历史假设")
+	check(h.turns == 18 and h.day() == 14 and e.turns == 20 and e.day() == 13, "两条路线的开始日期和回合数")
+	check(h.day(h.turns) == 22 and e.day(e.turns) == 22, "两条路线都在22日结束")
+	for u in h.units:
+		var v := e.unit(u.id)
+		if u.id in ["c521", "c522"]:
+			check(v.turn == 2 and not v.on_map() and e.date_text(2).contains("13日") and e.is_night(2), "两个团13日夜间到 " + u.name)
+		elif u.turn > 1:
+			check(e.day(v.turn) == h.day(u.turn) and e.is_night(v.turn) == h.is_night(u.turn), "援军日期不变 " + u.name)
+		else:
+			check(v.turn == 1 and v.cell == u.cell, "开局部队相同 " + u.name)
+	var walls := [0, 0]
+	for c in h.forts:
+		walls[0] += int(h.forts[c]["kind"] == "barricade")
+	for c in e.forts:
+		walls[1] += int(e.forts[c]["kind"] == "barricade")
+		if e.forts[c]["kind"] == "fort":
+			check(absf(e.forts[c]["hp"] - h.forts[c]["hp"] * 2.0 / 3.0) < 0.5, "据点工事少三分之一")
+	check(walls == [12, 6], "街垒少一半")
+	e.start()
+	for t in range(1, 5):
+		check((e.guns_left > 0) == (t == 3), "重炮14日白天才能开火，第%d回合" % t)
+		check(e.log.is_empty() or t > 1, "开局不记录")
+		e.end_turn()
+		e.finish_enemy()
+	check(e.unit("c521").on_map() and e.unit("c522").on_map(), "两个团已经到达")
+	# reinforcements and the counterattack keep their dates
+	while e.phase == BattleState.Phase.PLAY:
+		check(e.counterattack_time() == (e.day() in [18, 19]), "反攻日期 %s" % e.date_text())
+		e.end_turn()
+		e.finish_enemy()
+	check(e.unit("j7").arrived and e.unit("jr1").arrived, "日军援军都到了")
+	# the record: captures and losses, taken back by undo, kept by saving
+	var s := BattleState.load_battle(F, 7)
+	s.start()
+	s.mines.clear()
+	s.move(s.unit("c527"), Vector2i(6, 11))
+	check(s.log.size() == 1 and s.log[0]["id"] == "aiguo" and s.log[0]["side"] == "CN", "记录占领")
+	s.undo()
+	check(s.log.is_empty(), "撤销以后不记录")
+	s.move(s.unit("c527"), Vector2i(6, 11))
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
+	var q := BattleState.load_battle(F, 1, "early")
+	check(q.from_dict(d) and q.to_dict() == s.to_dict() and q.turns == 18 and not q.is_hypothesis(), "在另一条路线里读取存档")
+	# games saved in step three have neither course nor record
+	d.erase("variant")
+	d.erase("log")
+	check(q.from_dict(d) and q.log.is_empty() and q.unit("c527").cell == Vector2i(6, 11), "第三步的旧存档还能读")
+	d["variant"] = "nothing"
+	check(not q.from_dict(d), "不认识的路线")
 
 
 func _enemy_log(s: BattleState) -> Array[Dictionary]:

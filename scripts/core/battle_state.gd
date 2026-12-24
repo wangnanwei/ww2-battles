@@ -37,6 +37,9 @@ var reason := ""
 var hold := 0                  ## full turns the wharf has been held
 var cut := false               ## the wharf was held long enough
 var hq_taken := false
+var variant: Dictionary = {}   ## the chosen course of events, from "variants" in the data
+var shift := 0                 ## turns by which this course starts before the historical one
+var log: Array[Dictionary] = []    ## what the result page tells: {turn, k = "take" / "lost", id, side}
 var rng := RandomNumberGenerator.new()
 var _rules: Dictionary = {}
 var _start_owners: Dictionary[String, String] = {}
@@ -47,7 +50,7 @@ var _by_cell: Dictionary[Vector2i, BattleUnit] = {}
 var _undo: Array[Dictionary] = []
 
 
-static func load_battle(folder: String, p_seed := 0) -> BattleState:
+static func load_battle(folder: String, p_seed := 0, course := "history") -> BattleState:
 	var s := BattleState.new()
 	s.map = HexMap.load_file(folder + "/map.json")
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder + "/units.json"))
@@ -59,24 +62,63 @@ static func load_battle(folder: String, p_seed := 0) -> BattleState:
 	else:
 		s.rng.seed = p_seed
 	s._rules = d
-	s.turns = int(d["turns"])
-	s._first_day = int(d["first_day"])
 	s._month = int(d["month"])
 	s._zones = PackedStringArray(d["zones"])
 	s.objectives = PackedStringArray(d["objectives"])
 	s.days.assign(d["days"])
 	s.ships.assign(d["ships"])
 	s.support.assign(d["support"])
-	s.mines_left = int(d["player_mines"])
-	for k: String in d["owners"]:
-		s.owners[k] = d["owners"][k]
-	s._start_owners = s.owners.duplicate()
-	for f: Dictionary in d["forts"]:
-		s.forts[_cell(f["cell"])] = {"hp": int(f["hp"]), "max": int(f["hp"]), "side": ENEMY, "kind": f["kind"], "name": f["name"]}
 	for u: Dictionary in d["units"]:
 		s.units.append(BattleUnit.from_data(u))
-	s.restore_deployment()
-	return s
+	return s if s.use_variant(course) else null
+
+
+## Sets everything up for one course of events: "history" or a "what if". The dates of the reinforcements stay the same.
+func use_variant(id: String) -> bool:
+	for v: Dictionary in _rules["variants"]:
+		if v["id"] == id:
+			variant = v
+	if variant.get("id", "") != id:
+		return false
+	turns = int(variant["turns"])
+	_first_day = int(variant["first_day"])
+	shift = int(variant["shift"])
+	mines_left = int(_rules["player_mines"])
+	log.clear()
+	for k: String in _rules["owners"]:
+		owners[k] = _rules["owners"][k]
+	_start_owners = owners.duplicate()
+	var late: Dictionary = variant.get("late", {})
+	for d: Dictionary in _rules["units"]:
+		var u := unit(d["id"])
+		var t := int(d["turn"])
+		u.turn = int(late[u.id]) if late.has(u.id) else t + shift if t > 1 else t
+	forts.clear()
+	var gone: Array[Vector2i] = []
+	for c: Array in variant.get("no_barricades", []):
+		gone.append(_cell(c))
+	for f: Dictionary in _rules["forts"]:
+		var c := _cell(f["cell"])
+		if not c in gone:
+			var hp := int(variant.get("fort_hp", {}).get(f["name"], f["hp"]))
+			forts[c] = {"hp": hp, "max": hp, "side": ENEMY, "kind": f["kind"], "name": f["name"]}
+	restore_deployment()
+	return true
+
+
+func is_hypothesis() -> bool:
+	return variant["hypothesis"]
+
+
+## Turns in which the enemy may counterattack.
+func counterattack_time() -> bool:
+	var w: Array = _rules["counterattack"]
+	return turn >= int(w[0]) + shift and turn <= int(w[1]) + shift
+
+
+## Are the heavy guns in place yet?
+func guns_ready() -> bool:
+	return day() >= int(variant.get("guns_from_day", 0))
 
 
 static func _cell(a: Array) -> Vector2i:
@@ -225,6 +267,7 @@ func start() -> void:
 	for u in units:
 		if u.on_map():
 			_take(u)
+	log.clear()
 	_refresh(PLAYER)
 
 
@@ -287,7 +330,7 @@ func move(u: BattleUnit, to: Vector2i) -> Dictionary:
 	if not can_stop(r, to):
 		return {}
 	var want := path(u, r, to)
-	var before := {"unit": u.id, "cell": u.cell, "left": u.left, "moved": u.moved, "owners": owners.duplicate(), "hq": hq_taken}
+	var before := {"unit": u.id, "cell": u.cell, "left": u.left, "moved": u.moved, "owners": owners.duplicate(), "hq": hq_taken, "log": log.size()}
 	var e := {"k": "move", "id": u.id, "path": [u.cell] as Array[Vector2i], "mine": false, "hit": 0, "dead": false, "found": [] as Array[Vector2i], "took": ""}
 	var walked: Array[Vector2i] = e["path"]
 	_by_cell.erase(u.cell)
@@ -343,6 +386,7 @@ func undo() -> BattleUnit:
 	u.left = d["left"]
 	u.moved = d["moved"]
 	hq_taken = d["hq"]
+	log.resize(d["log"])
 	_by_cell[u.cell] = u
 	owners.assign(d["owners"])
 	return u
@@ -356,6 +400,7 @@ func _take(u: BattleUnit) -> String:
 	if id == "" or owners[id] == u.side:
 		return ""
 	owners[id] = u.side
+	log.append({"turn": turn, "k": "take", "id": id, "side": u.side})
 	if id == _rules["victory"]["hq"] and u.side == PLAYER:
 		hq_taken = true
 	return id
@@ -435,6 +480,7 @@ func _hurt(u: BattleUnit, n: int) -> void:
 	if u.strength < WEAK:
 		u.tired = true
 	if u.strength <= 0:
+		log.append({"turn": turn, "k": "lost", "id": u.id, "side": u.side})
 		_by_cell.erase(u.cell)
 		u.cell = HexMap.NONE
 
@@ -631,7 +677,7 @@ func _refresh(side: String) -> void:
 			u.acted = false
 			u.moved = false
 	if side == PLAYER:
-		guns_left = int(_rules["artillery"]["night" if is_night() else "day"])
+		guns_left = int(_rules["artillery"]["night" if is_night() else "day"]) if guns_ready() else 0
 	else:
 		ships_left = ship_shots()
 
@@ -797,7 +843,7 @@ func to_dict() -> Dictionary:
 	var h := []
 	for c in shelled:
 		h.append([c.x, c.y, shelled[c]])
-	return {"version": 2, "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
+	return {"version": 2, "variant": variant["id"], "log": log.duplicate(true), "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
 		"numbers": [mines_left, guns_left, ships_left, hold, int(cut), int(hq_taken)], "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state)}
 
 
@@ -808,6 +854,10 @@ func from_dict(d: Dictionary) -> bool:
 	for u in units:
 		if not d["units"].has(u.id):
 			return false
+	if not use_variant(d.get("variant", "history")):     # games saved before there was a choice are historical
+		return false
+	for e: Dictionary in d.get("log", []):
+		log.append({"turn": int(e["turn"]), "k": e["k"], "id": e["id"], "side": e["side"]})
 	turn = int(d["turn"])
 	phase = int(d["phase"]) as Phase
 	level = int(d["level"]) as Level

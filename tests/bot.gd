@@ -33,7 +33,7 @@ func _goal(u: BattleUnit) -> Vector2i:
 		if u.id in WEST:
 			return _at("hq")
 		return _at("gongda") if u.id in ["c521", "c522", "c518"] else _at("huishan")
-	if u.id == "c524" and not (plan == "hq" and s.turn > 5):
+	if u.id == "c524" and not (plan == "hq" and s.turn - s.shift > 5):
 		return Vector2i(5, 19)
 	if u.id in WEST:
 		for id: String in ["aiguo", "chizhi", "bazi"]:
@@ -48,7 +48,7 @@ func _goal(u: BattleUnit) -> Vector2i:
 		return _hold(u) if plan != "wharf" else _at("huishan")
 	# fresh troops of the 17th and later
 	if plan == "wharf":
-		return _at("huishan") if s.turn >= 9 else Vector2i(13, 13)
+		return _at("huishan") if s.turn - s.shift >= 9 else Vector2i(13, 13)
 	if plan == "hq" or not _mine("chizhi"):
 		return _at("hq") if _mine("chizhi") else _at("chizhi")
 	return _at("gongda") if not _mine("gongda") else Vector2i(11, 11)

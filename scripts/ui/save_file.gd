@@ -17,6 +17,18 @@ static func write(slot: String, data: Dictionary) -> bool:
 	return DirAccess.rename_absolute(tmp, "%s/%s.json" % [DIR, slot]) == OK
 
 
+## The slot that was written last, "" if there is none.
+static func newest() -> String:
+	var best := ""
+	var when := 0
+	for slot in ["auto", "manual"]:
+		var p := "%s/%s.json" % [DIR, slot]
+		if FileAccess.file_exists(p) and FileAccess.get_modified_time(p) > when:
+			when = FileAccess.get_modified_time(p)
+			best = slot
+	return best
+
+
 static func read(slot: String) -> Dictionary:
 	var p := "%s/%s.json" % [DIR, slot]
 	if not FileAccess.file_exists(p):

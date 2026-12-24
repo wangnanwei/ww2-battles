@@ -1,14 +1,10 @@
 extends Node2D
 ## The battle screen: joins the rules (BattleState), the computer player and the effects to the map and the panel.
 
-const BATTLE := "res://battles/shanghai_1937"
+const BATTLE := Session.BATTLE
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
 const NIGHT := Color(0.60, 0.67, 0.84)
 const NIGHT_UNITS := Color(1.35, 1.28, 1.12)   ## counters stay readable in the dark
-
-const RESULTS := {
-	"decisive": ["决定性胜利", true], "campaign": ["战役胜利", true], "partial": ["局部胜利", true],
-	"near": ["接近历史", false], "defeat": ["失败", false]}
 
 var state: BattleState
 var map: HexMap
@@ -27,13 +23,14 @@ var _hq := Sprite2D.new()
 var _reach: Dictionary[Vector2i, Dictionary] = {}
 var _busy := false
 var _mode := ""                 ## "" normal, "guns" choosing a gun target, "lay" / "sweep" choosing a cell
+var _result: ResultPage
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
-	state = BattleState.load_battle(BATTLE)
+	state = BattleState.load_battle(BATTLE, 0, Session.course)
 	map = state.map
 	ai = BattleAI.new(state)
 	add_child(_world)
@@ -79,6 +76,9 @@ func _ready() -> void:
 	cam.set_view(Vector2(4700, 4300), 0.2)
 	select(null)
 	_refresh()
+	if Session.slot != "":
+		_load(Session.slot, "找不到这个存档")
+		Session.slot = ""
 
 
 ## The same film grading that the approved sample uses.
@@ -105,6 +105,7 @@ func _refresh() -> void:
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
 	hud.update(_selected(), _mode == "guns")
 	over.queue_redraw()
+	SoundDesk.of(get_tree()).play("menu" if state.phase == BattleState.Phase.OVER else "night" if night else "day")
 
 
 func _on_view() -> void:
@@ -326,7 +327,7 @@ func _on_button(what: String) -> void:
 	if what == "end" and state.phase == BattleState.Phase.ENEMY:
 		show_.skip = true
 		return
-	if _busy or (hud.card_open() and not what in ["card_ok", "again", "settings_ok"]):
+	if _busy or (hud.card_open() and not what in ["card_ok", "settings_ok"]):
 		return
 	if not what in ["ask_yes", "ask_no"]:
 		_forget()
@@ -337,8 +338,8 @@ func _on_button(what: String) -> void:
 			_forget()
 		"card_ok":
 			hud.hide_card()
-		"again":
-			get_tree().reload_current_scene()
+		"menu":
+			_leave()
 		"settings":
 			hud.show_settings(true)
 		"settings_ok":
@@ -375,14 +376,17 @@ func _on_button(what: String) -> void:
 			else:
 				_choose("guns", state.gun_targets())
 		"end":
-			_end_turn()
+			if state.phase == BattleState.Phase.OVER:
+				_show_result()
+			else:
+				_end_turn()
 		"stop":
 			state.stop_here()
 			select(null)
 			_refresh()
 			_show_result()
 		"save":
-			hud.toast("已保存" if SaveFile.write("manual", state.to_dict()) else "保存失败，磁盘可能写不进去")
+			hud.toast("已保存" if _save("manual") else "保存失败，磁盘可能写不进去")
 		"load":
 			_load("manual", "还没有保存过")
 		"load_auto":
@@ -471,6 +475,8 @@ func _show_day(come: Array[BattleUnit]) -> void:
 	if d.get("weather", "") != "":
 		t += "　[color=#b8aa84]天气：%s[/color]" % d["weather"]
 	t += "\n\n[color=#b8aa84]历史上的这一天[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
+	if state.is_hypothesis() and state.turn == 1:
+		t += "\n\n[color=#c9a24a]【历史假设】[/color]这一局里，请求得到批准，13日拂晓就开始进攻。"
 	if not come.is_empty():
 		t += "\n\n[color=#c9a24a]到达战场[/color]"
 		for u in come:
@@ -480,18 +486,41 @@ func _show_day(come: Array[BattleUnit]) -> void:
 
 func _show_result() -> void:
 	hud.hide_toast()
-	var r: Array = RESULTS[state.result]
-	var t := "[font_size=36]%s[/font_size]\n%s　%s" % [r[0], state.date_text(), state.reason]
-	t += "\n\n中国军队损失 %d / %d　　日军损失 %d / %d" % [state.losses("CN"), state.total("CN"), state.losses("JP"), state.total("JP")]
-	t += "\n\n[color=#b8aa84]历史上[/color]　到8月22日，中国军队没有攻下司令部，曾攻到汇山码头，因舰炮轰击退回。"
-	t += "8月23日，日军第3、第11师团在吴淞、川沙一带登陆，战局改变。"
-	if r[1]:
-		t += "\n\n[color=#c9a24a]【历史假设】[/color]你的结果好于历史，但这只是这一章的假设，不表示整个战争会因此改变。"
-	hud.show_card(t, true)
+	if _result:
+		_result.queue_free()
+	_result = ResultPage.new(state)
+	_result.pressed.connect(_on_result)
+	add_child(_result)
+	hud.cover(true)
+
+
+func _on_result(what: String) -> void:
+	match what:
+		"look":
+			_result.visible = false
+			hud.cover(false)
+		"again":
+			Session.course = state.variant["id"]
+			get_tree().reload_current_scene()
+		"menu":
+			get_tree().change_scene_to_file(Session.MENU)
+
+
+## Back to the title. The battle can be taken up again where it was left.
+func _leave() -> void:
+	if state.phase == BattleState.Phase.PLAY:
+		_autosave()
+	get_tree().change_scene_to_file(Session.MENU)
+
+
+func _save(slot: String) -> bool:
+	var d := state.to_dict()
+	d["when"] = "战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text().replace("　", "")
+	return SaveFile.write(slot, d)
 
 
 func _autosave() -> void:
-	if not SaveFile.write("auto", state.to_dict()):
+	if not _save("auto"):
 		hud.toast("自动保存失败，磁盘可能写不进去")
 
 
@@ -500,6 +529,9 @@ func _load(slot: String, none: String) -> void:
 	if d.is_empty():
 		hud.toast(none)
 	elif state.from_dict(d):
+		if _result:
+			_result.queue_free()
+			_result = null
 		select(null)
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))
@@ -522,11 +554,11 @@ func _go(p: Dictionary) -> void:
 func _hint() -> String:
 	match state.phase:
 		BattleState.Phase.DEPLOY:
-			return "[color=#b8aa84]现在是历史上的位置。可以直接开始，也可以先调整。[/color]"
+			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % ("部队参照14日的位置摆放。" if state.is_hypothesis() else "现在是历史上的位置。")
 		BattleState.Phase.ENEMY:
 			return "[color=#b8aa84]日军正在行动。[/color]"
 		BattleState.Phase.OVER:
-			return "[color=#b8aa84]本章已经结束。[/color]"
+			return "[color=#b8aa84]本章已经结束。点“看结算”可以再看结果。[/color]"
 	return "[color=#b8aa84]点一个中国部队。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
 
 

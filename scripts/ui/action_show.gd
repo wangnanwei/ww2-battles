@@ -23,6 +23,9 @@ func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_setting
 	cam = p_cam
 	settings = p_settings
 	fx.set_meta("font", font)
+	fx.child_entered_tree.connect(func(n: Node) -> void:
+		if n is AudioStreamPlayer:
+			n.bus = "Fx")
 	losses = LossText.new(over)
 	fx.scale = Vector2(S, S)
 	add_child(fx)
@@ -36,7 +39,7 @@ func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_setting
 
 func apply_settings() -> void:
 	fx._layers[2].modulate.a = 1.0 if settings.flashes else 0.3
-	AudioServer.set_bus_mute(0, not settings.sound)
+	SoundDesk.apply(settings)
 
 
 func _process(dt: float) -> void:

@@ -7,9 +7,9 @@ signal place_chosen(place: Dictionary)
 signal settings_changed
 
 const WIDTH := 380.0
-const PAPER := Color("ddd5c0")
-const DIM := Color("b8aa84")
-const GOLD := Color("c9a24a")
+const PAPER := Look.PAPER
+const DIM := Look.DIM
+const GOLD := Look.GOLD
 
 var font: Font
 var state: BattleState
@@ -17,6 +17,7 @@ var grid_on := true
 var names_on := true
 var _title := Label.new()
 var _sub := Label.new()
+var _course := Label.new()
 var _event := Label.new()
 var _info := RichTextLabel.new()
 var _goals := VBoxContainer.new()
@@ -29,11 +30,13 @@ var _card := PanelContainer.new()
 var _card_text := RichTextLabel.new()
 var _toast := Label.new()
 var _toast_tween: Tween
-var _theme := Theme.new()
+var _theme := Look.theme()
 var _ask := PanelContainer.new()
 var _ask_text := RichTextLabel.new()
-var _set := PanelContainer.new()
+var _set: SettingsBox
 var _levels: Array[Button] = []
+var _shown_level := -1
+var _covered := false          ## the result page lies over everything
 var _level_note := Label.new()
 var _settings: GameSettings
 var _card_row := HBoxContainer.new()
@@ -43,8 +46,6 @@ func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void
 	state = p_state
 	_settings = p_settings
 	font = p_font
-	_theme.default_font = font
-	_theme.default_font_size = 18
 	_side_panel()
 	_day_card()
 	_ask_box()
@@ -64,14 +65,7 @@ func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void
 
 
 func _box(bg: Color, edge: Color, margin := 0.0) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = edge
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(2)
-	if margin > 0:
-		s.set_content_margin_all(margin)
-	return s
+	return Look.box(bg, edge, margin)
 
 
 func _side_panel() -> void:
@@ -91,6 +85,8 @@ func _side_panel() -> void:
 	box.add_child(_title)
 	_style(_sub, 17, DIM)
 	box.add_child(_sub)
+	_style(_course, 16, GOLD)
+	box.add_child(_course)
 	_style(_event, 16, PAPER)
 	_event.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_event.custom_minimum_size.x = WIDTH - 40
@@ -149,7 +145,7 @@ func _side_panel() -> void:
 	_level_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_level_note.custom_minimum_size = Vector2(WIDTH - 40, 42)
 	_deploy.add_child(_level_note)
-	_set_level(1)
+	_set_level(state.level)
 	_button(_deploy, "restore", "恢复历史部署")
 	_main(_button(_deploy, "start", "部署完毕，开始战役", 48))
 	box.add_child(_play)
@@ -178,6 +174,7 @@ func _side_panel() -> void:
 		t.toggle_mode = true
 		t.button_pressed = true
 	_button(r3, "all", "看全图")
+	_button(r3, "menu", "主菜单")
 	var help := Label.new()
 	_style(help, 14, Color("8f866f"))
 	help.text = "拖动地图；滚轮或双指开合缩放；右键取消选择"
@@ -192,22 +189,11 @@ func _tab(a: Button, b: Button, goals: bool) -> void:
 
 
 func _style(l: Label, fs: int, col: Color) -> void:
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", col)
+	Look.label(l, fs, col)
 
 
 func _button(to: Control, id: String, s: String, h := 36.0) -> Button:
-	var b := Button.new()
-	b.text = s
-	b.focus_mode = Control.FOCUS_NONE
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size.y = h
-	b.add_theme_font_size_override("font_size", 17)
-	for k: Array in [["normal", "2a261f", "5d5238"], ["hover", "3a3428", "a08a4e"], ["pressed", "4a4026", "c9a24a"], ["hover_pressed", "544a2e", "d8b45c"], ["disabled", "1d1a16", "3a3428"]]:
-		b.add_theme_stylebox_override(k[0], _box(Color(k[1]), Color(k[2])))
-	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(k, PAPER)
-	b.add_theme_color_override("font_disabled_color", Color("5d5644"))
+	var b := Look.button(s, h)
 	if id != "":
 		_buttons[id] = b
 		b.pressed.connect(func() -> void: pressed.emit(id))
@@ -216,10 +202,7 @@ func _button(to: Control, id: String, s: String, h := 36.0) -> Button:
 
 
 func _main(b: Button) -> void:
-	b.add_theme_font_size_override("font_size", 21)
-	b.add_theme_stylebox_override("normal", _box(Color("35526f"), Color("8fb7d6")))
-	b.add_theme_stylebox_override("hover", _box(Color("41658a"), Color("cfe0ec")))
-	b.add_theme_stylebox_override("pressed", _box(Color("2a415a"), Color("cfe0ec")))
+	Look.main(b)
 
 
 func _day_card() -> void:
@@ -245,11 +228,11 @@ func _day_card() -> void:
 	v.add_child(_card_text)
 	v.add_child(_card_row)
 	_button(_card_row, "card_ok", "继续", 44)
-	_button(_card_row, "again", "重新开始", 44)
 
 
 func _set_level(i: int) -> void:
 	state.level = i as BattleState.Level
+	_shown_level = i
 	for k in 3:
 		_levels[k].button_pressed = k == i
 	_level_note.text = ["简单：日军经常判断失误，18日后不发动反攻。", "普通：日军正常判断，18日后发动一次有限反攻。", "困难：在普通的基础上，日军舰炮每个白天多打1次。"][i]
@@ -290,46 +273,16 @@ func hide_ask() -> void:
 
 
 func _set_box() -> void:
-	_set.theme = _theme
-	_set.add_theme_stylebox_override("panel", _box(Color("1a1815"), Color("8f7b45"), 20))
+	_set = SettingsBox.new(_settings)
 	_set.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_set.offset_left = -240 - WIDTH * 0.5
 	_set.offset_right = 240 - WIDTH * 0.5
 	_set.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_set.visible = false
 	add_child(_set)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_set.add_child(v)
-	var t := Label.new()
-	_style(t, 26, PAPER)
-	t.text = "设置"
-	v.add_child(t)
-	var h := HBoxContainer.new()
-	v.add_child(h)
-	var l := Label.new()
-	l.text = "战斗动画"
-	l.custom_minimum_size.x = 100
-	h.add_child(l)
-	var group: Array[Button] = []
-	for i in 3:
-		var b := _button(h, "", GameSettings.SPEEDS[i], 40)
-		b.toggle_mode = true
-		b.button_pressed = i == _settings.speed
-		group.append(b)
-		b.pressed.connect(func() -> void:
-			_settings.speed = i
-			for k in 3:
-				group[k].button_pressed = k == i
-			settings_changed.emit())
-	for k: Array in [["shake", "镜头震动"], ["flashes", "强闪光"], ["sound", "声音"]]:
-		var c := CheckButton.new()
-		c.text = k[1]
-		c.focus_mode = Control.FOCUS_NONE
-		c.button_pressed = _settings.get(k[0])
-		c.toggled.connect(func(on: bool) -> void: _settings.set(k[0], on); settings_changed.emit())
-		v.add_child(c)
-	_button(v, "settings_ok", "完成", 42)
+	_buttons["settings_ok"] = _set.ok
+	_set.changed.connect(func() -> void: settings_changed.emit())
+	_set.closed.connect(func() -> void: pressed.emit("settings_ok"))
 
 
 func show_settings(on: bool) -> void:
@@ -338,13 +291,15 @@ func show_settings(on: bool) -> void:
 
 # ---- called by the game
 
-func show_card(text: String, ended := false) -> void:
+func show_card(text: String) -> void:
 	_card_text.text = text
-	_buttons["card_ok"].text = "看看战场" if ended else "继续"
-	_buttons["again"].visible = ended
 	_card.offset_top = -120      # shrink first; it grows both ways to fit the text
 	_card.offset_bottom = 120
 	_card.visible = true
+
+
+func cover(on: bool) -> void:
+	_covered = on
 
 
 func hide_card() -> void:
@@ -352,7 +307,7 @@ func hide_card() -> void:
 
 
 func card_open() -> bool:
-	return _card.visible or _set.visible
+	return _card.visible or _set.visible or _covered
 
 
 func toast(s: String, seconds := 2.6) -> void:
@@ -380,11 +335,15 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	var deploy := state.phase == BattleState.Phase.DEPLOY
 	var mine := state.phase == BattleState.Phase.PLAY
 	var foe := state.phase == BattleState.Phase.ENEMY
+	_course.visible = state.is_hypothesis()
+	_course.text = "【历史假设】%s" % state.variant["name"]
 	_deploy.visible = deploy
 	_play.visible = not deploy
 	if deploy:
 		_title.text = "战前部署"
-		_sub.text = "淞沪会战　1937年8月14日"
+		_sub.text = "淞沪会战　1937年%s" % state.date_text().replace("　白天", "")
+		if state.level != _shown_level:
+			_set_level(state.level)
 		_event.text = "先点一个中国部队，再点一个发亮的格子。点到自己人就互换位置。"
 	else:
 		_title.text = state.date_text()
@@ -401,8 +360,7 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	_buttons["undo"].disabled = not state.can_undo()
 	_buttons["next"].disabled = n == 0
 	_buttons["next"].text = "下一个部队（%d）" % n if n > 0 else "都已行动"
-	_buttons["end"].disabled = not mine and not foe
-	_buttons["end"].text = "跳过日军动画" if foe else "结束回合" if mine else "本章结束"
+	_buttons["end"].text = "跳过日军动画" if foe else "结束回合" if mine else "看结算"
 	_buttons["stop"].visible = state.can_stop_here()
 	_buttons["build"].disabled = sel == null or not state.can_build(sel)
 	_buttons["lay"].disabled = sel == null or state.mine_cells(sel).is_empty()
@@ -410,6 +368,6 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	_buttons["sweep"].disabled = sel == null or state.sweep_cells(sel).is_empty()
 	_buttons["guns"].disabled = state.gun_targets().is_empty()
 	_buttons["guns"].button_pressed = aiming
-	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（夜间不能开火）" if mine and state.is_night() else "重炮（还能打 %d 次）" % state.guns_left
-	for k in ["save", "load", "load_auto"]:
+	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() else "重炮（还能打 %d 次）" % state.guns_left
+	for k in ["save", "load", "load_auto", "menu"]:
 		_buttons[k].disabled = foe
