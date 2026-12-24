@@ -14,6 +14,7 @@ var _queue: Array[BattleUnit] = []
 var _goal: Dictionary[String, Vector2i] = {}    ## unit id -> cell it should make for
 var _guard: Dictionary[String, bool] = {}       ## units that must stay on their place
 var _pushing := false
+var _blow: Array[BattleUnit] = []                ## attacker and target of the attack that follows the last move
 
 
 func _init(state: BattleState) -> void:
@@ -24,6 +25,7 @@ func begin() -> void:
 	_pushing = s.level != BattleState.Level.EASY and s.counterattack_time()
 	_goal.clear()
 	_guard.clear()
+	_blow.clear()
 	_queue = s.side_units(BattleState.ENEMY)
 	_assign()
 	# units already in contact act first, then those that come up
@@ -31,6 +33,7 @@ func begin() -> void:
 
 
 ## The next action as a list of events; empty when the turn is over.
+## A unit that moves and then attacks gives two actions: the screen must show the walk while nobody has been hit yet.
 func next() -> Array[Dictionary]:
 	if s.phase != BattleState.Phase.ENEMY:
 		return []
@@ -39,6 +42,11 @@ func next() -> Array[Dictionary]:
 		if c != HexMap.NONE:
 			return [s.fire_ships(c)]
 		s.ships_left = 0
+	if not _blow.is_empty():
+		var e := s.attack(_blow[0], _blow[1])
+		_blow.clear()
+		if not e.is_empty():
+			return [e]
 	while not _queue.is_empty() and s.phase == BattleState.Phase.ENEMY:
 		var u: BattleUnit = _queue.pop_front()
 		if u.on_map():
@@ -191,6 +199,9 @@ func _act(u: BattleUnit) -> Array[Dictionary]:
 			out.append(e)
 		if u.cell != best:
 			return out              # stopped by a mine or destroyed
+		if foe and not out.is_empty():
+			_blow = [u, foe]
+			return out
 	if foe and foe.on_map() and s.can_attack(u):
 		var e := s.attack(u, foe)
 		if not e.is_empty():

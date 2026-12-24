@@ -23,6 +23,7 @@ var _hq := Sprite2D.new()
 var _reach: Dictionary[Vector2i, Dictionary] = {}
 var _busy := false
 var _mode := ""                 ## "" normal, "guns" choosing a gun target, "lay" / "sweep" choosing a cell
+var _calm := 0                  ## until this moment (ms) "end turn" is deaf: the click was still meant for "skip"
 var _result: ResultPage
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
@@ -99,7 +100,9 @@ func _refresh() -> void:
 	units.refresh()
 	scars.queue_redraw()
 	var hf: Dictionary = state.forts.get(map.place("hq")["cell"], {})
-	_hq.texture = load("res://assets/hq_hit.png" if not hf.is_empty() and hf["hp"] <= hf["max"] / 2 else "res://assets/hq.png")
+	# a barricade there means that the building's own works are gone
+	var hit: bool = not hf.is_empty() and (hf["kind"] != "fort" or hf["hp"] <= hf["max"] / 2)
+	_hq.texture = load("res://assets/hq_hit.png" if hit else "res://assets/hq.png")
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
 	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
@@ -283,7 +286,7 @@ func _news(e: Dictionary) -> void:
 		"move":
 			var u := state.unit(e["id"])
 			if e["mine"]:
-				t.append("%s 踩到地雷，损失 %d" % [u.name, e["hit"]])
+				t.append("%s 踩到地雷，损失 %d%s" % [u.name, e["hit"], "，被消灭" if e["dead"] else ""])
 			if not (e["found"] as Array).is_empty():
 				t.append("%s 发现了日军地雷" % u.name)
 			if e["took"] != "":
@@ -334,7 +337,17 @@ func _on_button(what: String) -> void:
 	if what == "end" and state.phase == BattleState.Phase.ENEMY:
 		show_.skip = true
 		return
+	if what == "grid":              # these two only change the view, so they always work and never disagree with the map
+		over.show_grid = not over.show_grid
+		over.queue_redraw()
+		return
+	if what == "names":
+		over.show_names = not over.show_names
+		over.queue_redraw()
+		return
 	if _busy or (hud.card_open() and not what in ["card_ok", "settings_ok"]):
+		if not _busy:
+			hud.update(_selected(), _mode == "guns")      # a refused press must not leave the button down
 		return
 	if not what in ["ask_yes", "ask_no"]:
 		_forget()
@@ -385,7 +398,7 @@ func _on_button(what: String) -> void:
 		"end":
 			if state.phase == BattleState.Phase.OVER:
 				_show_result()
-			else:
+			elif Time.get_ticks_msec() >= _calm:
 				_end_turn()
 		"stop":
 			state.stop_here()
@@ -398,12 +411,6 @@ func _on_button(what: String) -> void:
 			_load("manual", "还没有保存过")
 		"load_auto":
 			_load("auto", "还没有自动存档")
-		"grid":
-			over.show_grid = not over.show_grid
-			over.queue_redraw()
-		"names":
-			over.show_names = not over.show_names
-			over.queue_redraw()
 		"all":
 			cam.fly_to(map.size * 0.5, cam.limits().x)
 
@@ -458,6 +465,8 @@ func _end_turn() -> void:
 				hud.update(null, false)
 	var cut := state.cut
 	var come := state.finish_enemy()
+	if show_.skip:
+		_calm = Time.get_ticks_msec() + 800
 	show_.skip = false
 	_busy = false
 	select(null)
@@ -465,15 +474,19 @@ func _end_turn() -> void:
 	if state.phase == BattleState.Phase.OVER:
 		_show_result()
 		return
-	_autosave()
+	var said: Array[String] = []        # all in one message: a second one would hide the first
+	if not _save("auto"):
+		said.append("自动保存失败，磁盘可能写不进去")
 	if state.day() != state.day(last) or not come.is_empty():
 		_show_day(come)
-	else:
-		hud.toast(state.date_text() + "　" + ("移动力减1，重炮不能开火" if state.is_night() else ""))
+	if state.is_night():
+		said.append(state.date_text() + "　移动力减1，重炮不能开火")
 	if not lost.is_empty():
-		hud.toast("被消灭：" + "、".join(lost), 4.0)
+		said.append("被消灭：" + "、".join(lost))
 	if state.cut and not cut:
-		hud.toast("守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算", 5.0)
+		said.append("守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算")
+	if not said.is_empty():
+		hud.toast("\n".join(said), 5.0 if said.size() > 1 or state.cut != cut else 2.6)
 
 
 func _show_day(come: Array[BattleUnit]) -> void:
@@ -533,17 +546,18 @@ func _autosave() -> void:
 
 func _load(slot: String, none: String) -> void:
 	var d := SaveFile.read(slot)
-	if d.is_empty():
+	if not SaveFile.exists(slot):
 		hud.toast(none)
 	elif state.from_dict(d):
 		if _result:
 			_result.queue_free()
 			_result = null
+		show_.fx._marks.clear()        # craters of the battle that was on the screen before
 		select(null)
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))
 	else:
-		hud.toast("这个存档来自旧版本，不能用了")
+		hud.toast("这个存档读不出来：来自旧版本，或者已经损坏")
 
 
 func _go(p: Dictionary) -> void:
@@ -561,6 +575,8 @@ func _go(p: Dictionary) -> void:
 func _hint() -> String:
 	match state.phase:
 		BattleState.Phase.DEPLOY:
+			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
+				return "[color=#b8aa84]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
 			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % ("部队参照14日的位置摆放。" if state.is_hypothesis() else "现在是历史上的位置。")
 		BattleState.Phase.ENEMY:
 			return "[color=#b8aa84]日军正在行动。[/color]"
@@ -580,7 +596,7 @@ func _unit_text(u: BattleUnit) -> String:
 	if u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY:
 		t += "　移动 %d / %d%s" % [u.left, state.full_move(u), "　已行动" if u.acted else ""]
 	else:
-		t += "　移动 %d" % BattleUnit.KINDS[u.kind]["move"]
+		t += "　移动 %d" % state.full_move(u)
 	if u.tired:
 		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)

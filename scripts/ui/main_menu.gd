@@ -82,7 +82,7 @@ func _title() -> void:
 		get_tree().change_scene_to_file(Session.FIGHT))
 	b.disabled = slot == ""
 	if slot != "":
-		var when: String = SaveFile.read(slot).get("when", "")
+		var when := str(SaveFile.read(slot).get("when", ""))
 		b.text = "继续上次" + ("　" + when if when != "" else "")
 	_button(_menu, "film", "开场动画", func() -> void: get_tree().change_scene_to_file(Session.OPENING))
 	_button(_menu, "history", "史料", func() -> void: _open(_history_page()))

@@ -228,6 +228,14 @@ func _fighting() -> void:
 	var lane := Vector2i(10, 17)
 	s.shelled[lane] = 3
 	check(s.is_ruin(lane) and s.terrain(lane)["cover"] == 40 and not s.can_enter(lane, s.unit("t1")), "废墟：减伤40%，战车不能进")
+	# taking a Japanese barricade and going back must not leave it in Chinese hands
+	s = _bare()
+	a = _put(s, "c523", Vector2i(12, 15))
+	s.forts[Vector2i(12, 16)] = {"hp": 2, "max": 2, "side": "JP", "kind": "barricade", "name": "x"}
+	var was := s.to_dict()
+	check(not s.move(a, Vector2i(12, 16)).is_empty() and s.fort_side(a.cell) == "CN", "走进街垒就占为己有")
+	s.undo()
+	check(s.to_dict() == was and s.fort_side(Vector2i(12, 16)) == "JP", "撤销以后街垒还给日军")
 	# barricade
 	s = _bare()
 	a = _put(s, "c527", Vector2i(3, 16))
@@ -298,7 +306,7 @@ func _fighting() -> void:
 	s.owners["north"] = "JP"
 	s._check_end()
 	check(s.result == "defeat", "丢失北站就失败")
-	for k: Array in [[[], "defeat"], [["bazi"], "near"], [["bazi", "hujiang", "aiguo", "chizhi"], "partial"], [["bazi", "hujiang", "gongda"], "near"]]:
+	for k: Array in [[[], "defeat"], [["bazi"], "near"], [["bazi", "hujiang", "aiguo", "chizhi"], "partial"], [["bazi", "hujiang", "gongda"], "near"], [["huishan"], "near"], [["huishan", "bazi"], "near"]]:
 		s = _bare()
 		for id: String in k[0]:
 			s.owners[id] = "CN"
@@ -306,6 +314,7 @@ func _fighting() -> void:
 		s.end_turn()
 		s.finish_enemy()
 		check(s.result == k[1], "结算 %s 应为 %s，得到 %s" % [k[0], k[1], s.result])
+		check(not ("huishan" in k[0] and s.reason.contains("没有拿下")), "码头在手里，不能说没有拿下：" + s.reason)
 	s = _bare()
 	s.owners["huishan"] = "CN"
 	for i in 2:
@@ -370,6 +379,63 @@ func _courses() -> void:
 	check(q.from_dict(d) and q.log.is_empty() and q.unit("c527").cell == Vector2i(6, 11), "第三步的旧存档还能读")
 	d["variant"] = "nothing"
 	check(not q.from_dict(d), "不认识的路线")
+	_bad_saves()
+
+
+## A damaged or hand-edited file is refused, and the battle on the screen stays as it was.
+func _bad_saves() -> void:
+	var s := BattleState.load_battle(F, 7)
+	s.start()
+	s.move(s.unit("c527"), Vector2i(6, 11))
+	s.shelled[Vector2i(6, 11)] = 1
+	var text := JSON.stringify(s.to_dict())
+	var q := BattleState.load_battle(F, 1, "early")
+	var before := q.to_dict()
+	for k: String in JSON.parse_string(text):
+		for v: Variant in [null, "x", 77, [], {}, [1], [[1, 2]], [{"turn": 1}]]:
+			var d: Dictionary = JSON.parse_string(text)
+			if typeof(d[k]) == typeof(v) and (k in ["reason", "seed", "rng", "result"] or v is Array and (v as Array).is_empty() and k != "numbers"):
+				continue        # still a possible position
+			d[k] = v
+			check(not q.from_dict(d) and q.to_dict() == before, "坏存档要拒绝，不改动现在的战局：%s = %s" % [k, v])
+	for change: Callable in [
+			func(d: Dictionary) -> void: d["units"].erase("c523"),
+			func(d: Dictionary) -> void: d["units"]["c523"][0] = "x",
+			func(d: Dictionary) -> void: d["units"]["c523"][0] = 500,
+			func(d: Dictionary) -> void: d["units"]["c523"] = d["units"]["c524"],
+			func(d: Dictionary) -> void: d["owners"].erase("hq"),
+			func(d: Dictionary) -> void: d["phase"] = BattleState.Phase.ENEMY,
+			func(d: Dictionary) -> void: d["phase"] = BattleState.Phase.OVER,
+			func(d: Dictionary) -> void: d["log"][0]["id"] = "x",
+			func(d: Dictionary) -> void: d["forts"][0].pop_back()]:
+		var d: Dictionary = JSON.parse_string(text)
+		change.call(d)
+		check(not q.from_dict(d) and q.to_dict() == before, "手改过的存档要拒绝")
+	check(q.from_dict(JSON.parse_string(text)) and JSON.stringify(q.to_dict()) == text, "好存档照常读取")
+	# on disk; the player's own files are put back afterwards
+	var mine := {}
+	for f: String in ["user://saves/auto.json", "user://saves/manual.json", GameSettings.FILE]:
+		if FileAccess.file_exists(f):
+			mine[f] = FileAccess.get_file_as_string(f)
+			DirAccess.remove_absolute(f)
+	check(SaveFile.newest() == "" and not SaveFile.exists("manual"), "没有存档")
+	SaveFile.write("manual", s.to_dict())
+	_write("user://saves/auto.json", "[1, 2]")
+	check(SaveFile.newest() == "manual", "自动存档坏了，还能继续手动保存的那一局")
+	_write(GameSettings.FILE, "[show]\nspeed=\"x\"\nmusic=9\nsound=false\nshake=5\n")
+	var g := GameSettings.new()
+	check(g.speed == 0 and g.music == 2 and not g.sound and g.shake, "手改坏的设置用默认值，其余照旧")
+	for f: String in ["user://saves/auto.json", "user://saves/manual.json", GameSettings.FILE]:
+		if mine.has(f):
+			_write(f, mine[f])
+		else:
+			DirAccess.remove_absolute(f)
+
+
+func _write(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
 
 
 ## Concrete: guns need an observer, infantry alone does little, and a garrison left in peace recovers.
@@ -401,6 +467,7 @@ func _enemy_log(s: BattleState) -> Array[Dictionary]:
 		var e := ai.next()
 		if e.is_empty():
 			return out
+		check(e.size() == 1, "日军先走再打要分成两步，否则还没开打，被打的部队就从画面上消失")
 		out.append_array(e)
 	return out
 

@@ -17,13 +17,17 @@ static func write(slot: String, data: Dictionary) -> bool:
 	return DirAccess.rename_absolute(tmp, "%s/%s.json" % [DIR, slot]) == OK
 
 
-## The slot that was written last, "" if there is none.
+static func exists(slot: String) -> bool:
+	return FileAccess.file_exists("%s/%s.json" % [DIR, slot])
+
+
+## The slot that was written last, "" if there is none. A file that cannot be read does not hide an older good one.
 static func newest() -> String:
 	var best := ""
 	var when := 0
 	for slot in ["auto", "manual"]:
 		var p := "%s/%s.json" % [DIR, slot]
-		if FileAccess.file_exists(p) and FileAccess.get_modified_time(p) > when:
+		if exists(slot) and FileAccess.get_modified_time(p) > when and not read(slot).is_empty():
 			when = FileAccess.get_modified_time(p)
 			best = slot
 	return best
@@ -31,7 +35,7 @@ static func newest() -> String:
 
 static func read(slot: String) -> Dictionary:
 	var p := "%s/%s.json" % [DIR, slot]
-	if not FileAccess.file_exists(p):
+	if not exists(slot):
 		return {}
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return d if d is Dictionary else {}

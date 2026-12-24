@@ -84,6 +84,12 @@ func _run() -> void:
 	await _shot("5_deploy")
 	await _click(b.hud._buttons["start"])
 	await _shot("6_day13")
+	for id: String in ["grid", "names", "guns"]:
+		await _click(b.hud._buttons[id])
+	_expect(not b.over.show_grid and not b.hud._buttons["grid"].button_pressed and not b.over.show_names and not b.hud._buttons["names"].button_pressed, "日期卡片开着时按“六角格”“地名”，按钮和地图一致")
+	_expect(b._mode == "" and not b.hud._buttons["guns"].button_pressed, "日期卡片开着时按“重炮”，按钮不会一直亮着")
+	for id: String in ["grid", "names"]:
+		await _click(b.hud._buttons[id])
 	await _click(b.hud._buttons["card_ok"])
 	_expect(b.hud._buttons["guns"].disabled, "13日重炮不能开火")
 	b.settings.speed = 2
@@ -127,6 +133,49 @@ func _run() -> void:
 	await _click(m._buttons["course_history"])
 	b = await _scene(Session.FIGHT)
 	_expect(not b.state.is_hypothesis() and b.state.turns == 18, "历史路线：18回合")
+	_expect(b._hint().contains("历史上的位置"), "没有调整过：现在是历史上的位置")
+	b.state.deploy(b.state.unit("c523"), Vector2i(3, 14))
+	b.select(null)
+	_expect(b.hud._info.text.contains("已经调整过"), "调整过部署，不再说现在是历史上的位置")
+	await _click(b.hud._buttons["restore"])
+	await _click(b.hud._buttons["start"])
+	await _click(b.hud._buttons["card_ok"])
+	await _click(b.hud._buttons["save"])
+	var hq := Vector2i(6, 15)
+	b.state.forts[hq] = {"hp": 2, "max": 2, "side": "CN", "kind": "barricade", "name": "街垒"}
+	b.show_.fx._marks.append({p = Vector2.ZERO, r = 50.0, a = 0.0})
+	b._refresh()
+	_expect(b._hq.texture.resource_path.ends_with("hq_hit.png"), "在攻下的司令部修街垒，大楼仍是破损的样子")
+	await _click(b.hud._buttons["load"])
+	_expect(b._hq.texture.resource_path.ends_with("hq.png") and not b.units._walls.has(hq) and b.show_.fx._marks.is_empty(), "读取以后，司令部的街垒和弹坑不留在画面上")
+	# clicking on and on to skip the enemy's turn must not end the player's next turn as well
+	var again := BattleState.load_battle(Session.BATTLE, 3)
+	again.start()
+	b.state.from_dict(again.to_dict())
+	b._refresh()
+	await _click(b.hud._buttons["end"])
+	for i in 400:
+		if not b._busy:
+			break
+		await _click(b.hud._buttons["end"])
+	for i in 3:
+		await _click(b.hud._buttons["end"])
+	_expect(b.state.turn == 2 and b.state.phase == BattleState.Phase.PLAY, "连点“跳过日军动画”不会把下一回合也结束掉")
+	b.state.from_dict(again.to_dict())
+	await create_timer(1.0).timeout
+	b.state.turn = 2
+	_expect(b._unit_text(b.state.unit("j1")).contains("移动 3"), "夜间，日军步兵的移动力也写成3")
+	b.state.turn = 1
+	# several pieces of news at the end of a turn are shown together
+	b.settings.speed = 2
+	b.state.owners["huishan"] = "CN"
+	b.state.hold = 1
+	await _click(b.hud._buttons["end"])
+	while b._busy:
+		await process_frame
+	var said: String = b.hud._toast.text
+	_expect(said.contains("移动力减1") and said.contains("守住汇山码头"), "回合结束时的几条消息不互相盖住：" + said.replace("\n", " / "))
+	await _shot("9_news")
 	for f in ["saves/manual.json", "saves/auto.json", "settings.cfg"]:
 		DirAccess.remove_absolute("user://" + f)
 	print("流程测试：", "全部通过" if ok else "有没通过的")
