@@ -20,6 +20,8 @@ var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (
 var route: Array[Vector2i] = []
 var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
 var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
+var _spots: Array[Dictionary] = []                     ## where the name plates of the far view stand, see _find_spots
+var _spots_for: Array = []                             ## the zoom and counters they were worked out for
 var _flags: Dictionary[String, Texture2D] = {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
@@ -49,6 +51,11 @@ func _draw() -> void:
 	var used: Array[Rect2] = []
 	if state:
 		_mine_signs(xf, view, z)
+	if state and not layer.visible:
+		if show_names:                     # under the counters, so that a marching one is never hidden either
+			_far_places(xf, view, z)
+		_units(xf, view, z, used)
+		return
 	_units(xf, view, z, used)
 	if show_names:
 		_places(xf, view, z, used)
@@ -153,33 +160,62 @@ func _places(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void
 
 
 func _plate(p: Dictionary, at: Vector2, z: float, used: Array[Rect2], taken := false) -> void:
-	var big: bool = p["level"] == 1
-	var fs := (20 if z > 0.3 else 17) if big else 16
-	var text: String = p["name"] + ("【待核实】" if p["tag"] == "待核实" else "")
-	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var hgt := fs + 11.0
+	var size := _plate_size(p, z)
+	var hgt := size.y
 	var box := Rect2()
 	# try below, above, right, left, so that plates do not cover one another
 	var gap := 14.0
-	var wid := tw + hgt + 12.0
-	var owned := state != null and state.owners.has(p["id"])
-	var ext := hgt * 1.25 + 1.0 if owned else 0.0      # room for the holder's flag
+	var ext := _flag_room(p, hgt)
+	var wid := size.x - ext
 	var tries: Array[Vector2] = [Vector2(-wid * 0.5, gap), Vector2(-wid * 0.5, -gap - hgt), Vector2(gap, -hgt * 0.5), Vector2(-gap - wid, -hgt * 0.5), Vector2(-wid * 0.5, gap + hgt + 4), Vector2(-wid * 0.5, -gap - hgt * 2 - 4)]
 	if taken:
 		tries = [Vector2(-wid * 0.5, -hgt), Vector2(-wid * 0.5, -hgt * 2 - 4), Vector2(-wid - 8, -hgt), Vector2(8, -hgt), Vector2(-wid - 8, -hgt * 2 - 4), Vector2(8, -hgt * 2 - 4)]
 	for o in tries:
-		box = Rect2(at + o - Vector2(ext * 0.5, 0), Vector2(wid, hgt))
-		if not used.any(func(u: Rect2) -> bool: return u.intersects(box.grow_side(SIDE_RIGHT, ext))):
+		box = Rect2(at + o - Vector2(ext * 0.5, 0), size)
+		if not used.any(func(u: Rect2) -> bool: return u.intersects(box)):
 			break
-	used.append(box.grow_side(SIDE_RIGHT, ext).grow(2))
-	var edge: Color = KIND_COLOR.get(p["kind"], Color("8f7b45"))
+	used.append(box.grow(2))
 	if not taken:
-		draw_circle(at, 6.5, DARK, true, -1, true)
-		draw_circle(at, 4.0, Color("e8dcb8"), true, -1, true)
+		_dot(at)
+	_draw_plate(p, box, z)
+
+
+func _plate_font(p: Dictionary, z: float) -> int:
+	return (20 if z > 0.3 else 17) if p["level"] == 1 else 16
+
+
+func _plate_text(p: Dictionary) -> String:
+	return p["name"] + ("【待核实】" if p["tag"] == "待核实" else "")
+
+
+## Room for the holder's flag, at the right end of the plate of an objective.
+func _flag_room(p: Dictionary, hgt: float) -> float:
+	return hgt * 1.25 + 1.0 if state != null and state.owners.has(p["id"]) else 0.0
+
+
+func _plate_size(p: Dictionary, z: float) -> Vector2:
+	var fs := _plate_font(p, z)
+	var hgt := fs + 11.0
+	return Vector2(font.get_string_size(_plate_text(p), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + hgt + 12.0 + _flag_room(p, hgt), hgt)
+
+
+func _dot(at: Vector2) -> void:
+	draw_circle(at, 6.5, DARK, true, -1, true)
+	draw_circle(at, 4.0, Color("e8dcb8"), true, -1, true)
+
+
+## `full` includes the flag.
+func _draw_plate(p: Dictionary, full: Rect2, z: float) -> void:
+	var big: bool = p["level"] == 1
+	var fs := _plate_font(p, z)
+	var hgt := full.size.y
+	var ext := _flag_room(p, hgt)
+	var box := full.grow_side(SIDE_RIGHT, -ext)
+	var edge: Color = KIND_COLOR.get(p["kind"], Color("8f7b45"))
 	draw_rect(box, DARK if big else Color(0.1, 0.095, 0.085, 0.75))
 	draw_rect(box, edge.lightened(0.15), false, 2.0 if big else 1.0)
 	draw_rect(Rect2(box.position, Vector2(hgt, hgt)), Color(edge, 0.9))
-	if owned:   # who holds this objective
+	if ext > 0.0:   # who holds this objective
 		var o := box.position + Vector2(box.size.x + 1, 0)
 		var ow := state.owners[p["id"]]
 		draw_rect(Rect2(o, Vector2(hgt * 1.25, hgt)), DARK)
@@ -188,7 +224,128 @@ func _plate(p: Dictionary, at: Vector2, z: float, used: Array[Rect2], taken := f
 		else:
 			draw_texture_rect(_flags[ow], Rect2(o + Vector2(3, hgt * 0.16), Vector2(hgt * 1.25 - 6, hgt * 0.68)), false)
 	_icon(p["kind"], box.position + Vector2(hgt, hgt) * 0.5, hgt * 0.30)
-	draw_string(font, box.position + Vector2(hgt + 6, fs * 0.36 + hgt * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PAPER)
+	draw_string(font, box.position + Vector2(hgt + 6, fs * 0.36 + hgt * 0.5), _plate_text(p), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PAPER)
+
+
+## Names among the small counters. The places are worked out for the whole map at once and kept until
+## the zoom or a counter changes, so dragging the map costs nothing and the plates do not jump about.
+func _far_places(xf: Transform2D, view: Rect2, z: float) -> void:
+	var now: Array = [z]
+	for u in state.units:
+		if u.on_map():
+			now.append(u.cell)
+			now.append(_works(u) > 0)
+	if now != _spots_for:
+		_spots_for = now
+		_find_spots(z)
+	var screen := Rect2(view.position * z, view.size * z)
+	for s in _spots:
+		var at: Vector2 = s["at"]
+		var box: Rect2 = s["box"]
+		if s["far"]:
+			var to := at.clamp(box.position, box.end)
+			draw_line(xf.origin + at, xf.origin + to, DARK, 4.0, true)
+			draw_line(xf.origin + at, xf.origin + to, Color("e8dcb8"), 1.6, true)
+	for s in _spots:
+		var box: Rect2 = s["box"]
+		if not s["taken"]:
+			_dot(xf.origin + s["at"])
+		if screen.intersects(box):
+			_draw_plate(s["place"], Rect2(xf.origin + box.position, box.size), z)
+
+
+## Finds room for the plates, objectives first. Positions count from the map's corner, in screen units.
+func _find_spots(z: float) -> void:
+	_spots.clear()
+	var full: Array[Rect2] = []                        # what no plate may cover
+	for u in state.units:
+		if u.on_map():
+			var r := _symbol_box(map.center(u.cell) * z, z)
+			full.append(r.grow(3))                     # with its shadow and the frame of a chosen one
+			if _works(u) > 0:
+				full.append(_works_box(r).grow(2))
+	for d in state.ships:
+		full.append(_symbol_box(d["at"] * z, z).grow(3))
+	var order: Array[Dictionary] = []
+	for rank in 3:
+		for p in map.places:
+			var own := 0 if p["id"] in state.objectives else int(p["level"])
+			if own == rank and p["level"] > 0 and (rank < 2 or z >= 0.27):
+				order.append(p)
+				if rank < 2 and state.unit_at(p["cell"]) == null:
+					full.append(Rect2(p["pos"] * z, Vector2.ZERO).grow(7))
+	var lines: Array[PackedVector2Array] = []
+	for p in order:
+		var s := _find_spot(p, z, full, lines)
+		if s.is_empty():
+			continue
+		_spots.append(s)
+		var box: Rect2 = s["box"]
+		var at: Vector2 = s["at"]
+		full.append(box.grow(2))
+		if s["far"]:
+			lines.append(PackedVector2Array([at, at.clamp(box.position, box.end)]))
+
+
+## The nearest free position around a place, empty if a lesser place finds none close by.
+func _find_spot(p: Dictionary, z: float, full: Array[Rect2], lines: Array[PackedVector2Array]) -> Dictionary:
+	var taken := state.unit_at(p["cell"]) != null
+	var at: Vector2 = (map.center(p["cell"]) if taken else p["pos"]) * z
+	var core := _symbol_box(at, z).grow(4) if taken else Rect2(at, Vector2.ZERO).grow(8)
+	var size := _plate_size(p, z)
+	var limit := Rect2(Vector2.ZERO, map.size * z)
+	var rings: int = 60 if p["id"] in state.objectives else 12 if p["level"] == 1 else 3
+	var best := {}
+	var cost := INF
+	for i in rings:
+		var away := i * 12.0
+		if away >= cost:
+			break
+		var g := core.grow(away)
+		var mid := g.get_center() - size * 0.5
+		var up := g.position.y - size.y
+		var left := g.position.x - size.x
+		# below, above, right, left, then the corners
+		for o: Vector2 in [Vector2(mid.x, g.end.y), Vector2(mid.x, up), Vector2(g.end.x, mid.y), Vector2(left, mid.y),
+				Vector2(g.position.x, g.end.y), Vector2(g.end.x - size.x, g.end.y), Vector2(g.position.x, up), Vector2(g.end.x - size.x, up),
+				Vector2(g.end.x, g.position.y), Vector2(g.end.x, g.end.y - size.y), Vector2(left, g.position.y), Vector2(left, g.end.y - size.y),
+				Vector2(g.end.x, g.end.y), Vector2(left, g.end.y), Vector2(g.end.x, up), Vector2(left, up)]:
+			var box := Rect2(o, size)
+			if away >= cost:                               # nothing better left in this ring
+				break
+			if not limit.encloses(box) or _hits(box, full):
+				continue
+			var c := away + _crossings(at, box, core, full, lines) * 40.0
+			if c < cost:
+				cost = c
+				best = {"place": p, "at": at, "box": box, "taken": taken, "far": i > 0}
+	return best
+
+
+func _hits(box: Rect2, full: Array[Rect2]) -> bool:
+	for r in full:
+		if r.intersects(box):
+			return true
+	return false
+
+
+## How many counters, plates and other lines the line from a place to its plate would run across.
+func _crossings(at: Vector2, box: Rect2, core: Rect2, full: Array[Rect2], lines: Array[PackedVector2Array]) -> int:
+	var to := at.clamp(box.position, box.end)
+	var n := 0
+	for r in full:
+		if not r.intersects(core) and _cuts(at, to, r):
+			n += 1
+	for l in lines:
+		if _cuts(l[0], l[1], box) or Geometry2D.segment_intersects_segment(at, to, l[0], l[1]) != null:
+			n += 1
+	return n
+
+
+## Whether a line passes through a box; it then always crosses one of the diagonals.
+func _cuts(a: Vector2, b: Vector2, r: Rect2) -> bool:
+	return Geometry2D.segment_intersects_segment(a, b, r.position, r.end) != null \
+			or Geometry2D.segment_intersects_segment(a, b, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)) != null
 
 
 func _icon(kind: String, o: Vector2, r: float) -> void:
@@ -314,7 +471,7 @@ func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 		var foot := layer.piece(u.id).position
 		var idle: bool = u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY and (u.acted or (u.left == 0 and state.targets(u).is_empty()))
 		if small:
-			used.append(_counter(u, xf * (foot - Vector2(0, 42)), z, idle))
+			_counter(u, xf * (foot - Vector2(0, 42)), z, idle)
 		else:
 			_tag(u, xf * (foot + Vector2(0, 62)), z, idle, used)
 			var body := Rect2(xf * (foot + Vector2(-120, -130)), Vector2(240, 190) * z)
@@ -323,7 +480,7 @@ func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 		var at: Vector2 = s["at"]
 		if view.grow(300).has_point(at):
 			if small:
-				used.append(_symbol(xf * at, z, "JP", "ship", ""))
+				_symbol(xf * at, z, "JP", "ship", "")
 			else:
 				used.append(Rect2(xf * (at + Vector2(-260, -120)), Vector2(520, 140) * z))
 
@@ -362,23 +519,32 @@ func _works(u: BattleUnit) -> int:
 	return held_works.get(u.cell, 0 if f.is_empty() else f["hp"])
 
 
-func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> Rect2:
+func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
 	var r := _symbol(at, z, u.side, u.kind, str(held.get(u.id, u.strength)), idle)
 	var works := _works(u)
 	if works > 0:
-		var q := Rect2(r.position + Vector2(r.size.x * 0.56, -r.size.y * 0.42), Vector2(r.size.x * 0.5, r.size.y * 0.5))
+		var q := _works_box(r)
 		draw_rect(q, Color("5b574e"))
 		draw_string(font, q.position + Vector2(0, q.size.y * 0.5 + r.size.x * 0.1), str(works), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, int(r.size.x * 0.28), Color("f1ebdc"))
 	if u.id == selected:
 		draw_rect(r.grow(2), Color("f0d890"), false, 3.0)
-	return r
+
+
+func _symbol_box(at: Vector2, z: float) -> Rect2:
+	var w := clampf(map.hex * z * 0.86, 34.0, 62.0)
+	return Rect2(at - Vector2(w, w * 0.66) * 0.5, Vector2(w, w * 0.66))
+
+
+## The number of works, on the upper right corner of a small counter.
+func _works_box(r: Rect2) -> Rect2:
+	return Rect2(r.position + Vector2(r.size.x * 0.56, -r.size.y * 0.42), Vector2(r.size.x * 0.5, r.size.y * 0.5))
 
 
 ## Small sign used when the view is too far away for the models.
 func _symbol(at: Vector2, z: float, side: String, kind: String, num: String, idle := false) -> Rect2:
-	var w := clampf(map.hex * z * 0.86, 34.0, 62.0)
-	var h := w * 0.66
-	var r := Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h))
+	var r := _symbol_box(at, z)
+	var w := r.size.x
+	var h := r.size.y
 	var col := Piece.CN if side == "CN" else Piece.JP
 	draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.45))
 	draw_rect(r, col.darkened(0.35) if idle else col)
