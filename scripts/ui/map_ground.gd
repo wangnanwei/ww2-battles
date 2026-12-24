@@ -5,10 +5,12 @@ extends Node2D
 const TILE := 1024
 const KEEP := 40
 const SHARP_FROM := 0.36
+const AT_ONCE := 2             ## tiles loading at the same time; more would reach the graphics card in one frame and halt it
 
 var folder := ""
 var map_size := Vector2.ZERO
 var _tiles: Dictionary[Vector2i, Sprite2D] = {}
+var _wanted: Array[Vector2i] = []
 var _pending: Dictionary[Vector2i, bool] = {}
 var _sharp := Node2D.new()
 
@@ -40,6 +42,7 @@ func _sprite(tex: Texture2D, at: Vector2) -> Sprite2D:
 ## Call when the view changes. `view` is the visible part of the map.
 func show_view(view: Rect2, zoom: float) -> void:
 	_sharp.visible = zoom >= SHARP_FROM
+	_wanted.clear()
 	if not _sharp.visible:
 		return
 	var last := Vector2i((map_size / TILE).ceil()) - Vector2i.ONE
@@ -49,8 +52,8 @@ func show_view(view: Rect2, zoom: float) -> void:
 		for x in range(a.x, b.x + 1):
 			var t := Vector2i(x, y)
 			if not _tiles.has(t) and not _pending.has(t):
-				_pending[t] = true
-				ResourceLoader.load_threaded_request(_path("a", t))
+				_wanted.append(t)
+	_ask()
 	if _tiles.size() > KEEP:
 		var mid := view.get_center() / TILE - Vector2(0.5, 0.5)
 		var far: Array[Vector2i] = _tiles.keys()
@@ -61,10 +64,22 @@ func show_view(view: Rect2, zoom: float) -> void:
 
 
 func is_loading() -> bool:
-	return not _pending.is_empty()
+	return not (_pending.is_empty() and _wanted.is_empty())
+
+
+func _ask() -> void:
+	while _pending.size() < AT_ONCE and not _wanted.is_empty():
+		var t: Vector2i = _wanted.pop_front()
+		_pending[t] = true
+		ResourceLoader.load_threaded_request(_path("a", t))
 
 
 func _process(_dt: float) -> void:
+	_fetch()
+	_ask()
+
+
+func _fetch() -> void:
 	for t: Vector2i in _pending.keys():
 		var st := ResourceLoader.load_threaded_get_status(_path("a", t))
 		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:

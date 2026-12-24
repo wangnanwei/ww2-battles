@@ -3,6 +3,8 @@ extends Node2D
 
 const BATTLE := Session.BATTLE
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
+const HQ := preload("res://assets/hq.png")
+const HQ_HIT := preload("res://assets/hq_hit.png")      ## ready beforehand: loading it in a fight would halt the picture
 const NIGHT := Color(0.60, 0.67, 0.84)
 const NIGHT_UNITS := Color(1.35, 1.28, 1.12)   ## counters stay readable in the dark
 
@@ -77,6 +79,7 @@ func _ready() -> void:
 	cam.cancelled.connect(_cancel)
 	get_viewport().size_changed.connect(func() -> void: cam.set_view(cam.position, cam.zoom.x))
 	cam.set_view(Vector2(4700, 4300), 0.2)
+	FrameMeter.watch(self, cam)
 	select(null)
 	_refresh()
 	if Session.slot != "":
@@ -100,11 +103,11 @@ func _grade() -> void:
 
 func _refresh() -> void:
 	units.refresh()
-	scars.queue_redraw()
+	scars.refresh()
 	var hf: Dictionary = state.forts.get(map.place("hq")["cell"], {})
 	# a barricade there means that the building's own works are gone
 	var hit: bool = not hf.is_empty() and (hf["kind"] != "fort" or hf["hp"] <= hf["max"] / 2)
-	_hq.texture = load("res://assets/hq_hit.png" if hit else "res://assets/hq.png")
+	_hq.texture = HQ_HIT if hit else HQ
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
 	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
@@ -118,6 +121,7 @@ func _on_view() -> void:
 	units.set_models_visible(cam.zoom.x >= MODELS_FROM)
 	if _asked_cell != HexMap.NONE:       # the forecast stays beside its target
 		hud.place_ask(_cell_on_screen(_asked_cell))
+	units.show_view(cam.visible_rect())
 	over.queue_redraw()
 
 
@@ -406,6 +410,8 @@ func _on_button(what: String) -> void:
 				_show_result()
 			elif Time.get_ticks_msec() >= _calm:
 				_end_turn()
+			else:                      # still hurrying
+				_calm = Time.get_ticks_msec() + 400
 		"stop":
 			if Time.get_ticks_msec() > _stop_until:      # it ends the battle, so it takes two clicks
 				_stop_until = Time.get_ticks_msec() + 4000

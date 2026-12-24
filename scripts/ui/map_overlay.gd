@@ -22,12 +22,22 @@ var held: Dictionary[String, int] = {}                 ## unit id -> strength to
 var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
 var _spots: Array[Dictionary] = []                     ## where the name plates of the far view stand, see _find_spots
 var _spots_for: Array = []                             ## the zoom and counters they were worked out for
+var _under := Node2D.new()                             ## forbidden zone, grid and marks: all that stays the same while the view only moves
+var _under_key: Array = []
+var _under_view := Rect2()                             ## the part of the map that it covers
+var _grid_lines := PackedVector2Array()                ## map coordinates, worked out once
+var _hatch := PackedVector2Array()
+var _shut := PackedVector2Array()                      ## forbidden cells as triangles
+var _border := PackedVector2Array()
 var _flags: Dictionary[String, Texture2D] = {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_under.show_behind_parent = true
+	_under.draw.connect(_paint_under)
+	add_child(_under)
 
 
 func _draw() -> void:
@@ -36,11 +46,13 @@ func _draw() -> void:
 	var z := cam.zoom.x
 	var view := cam.visible_rect()
 	var xf := Transform2D(0, Vector2(z, z), 0, -view.position * z)
-	_forbidden(xf, view, z)
-	if show_grid:
-		_grid(xf, view, z)
-	_marks(xf, view, z)
-	if show_names:
+	_under.position = xf.origin
+	var key := [z, show_grid, marks.hash()]
+	if key != _under_key or not _under_view.encloses(view.intersection(Rect2(Vector2.ZERO, map.size))):
+		_under_key = key
+		_under_view = view.grow(map.hex)      # moving the view by less than a cell only shifts it
+		_under.queue_redraw()
+	if show_names:      # names stay out of it: letters are sharp only on whole pixels
 		_roads(xf, view, z)
 		_areas(xf, view, z)
 	if hover != HexMap.NONE:
@@ -68,52 +80,64 @@ func _outline(xf: Transform2D, c: Vector2i, col: Color, w: float) -> void:
 	draw_polyline(p, col, w, true)
 
 
-func _grid(xf: Transform2D, view: Rect2, z: float) -> void:
-	var lines := PackedVector2Array()
-	var box := view.grow(map.radius)
+## Painted at the present zoom, but without the shift of the view.
+func _paint_under() -> void:
+	if map == null:
+		return
+	if _grid_lines.is_empty():
+		_trace()
+	var z := cam.zoom.x
+	var xf := Transform2D(0, Vector2(z, z), 0, Vector2.ZERO)
+	_forbidden(xf, z)
+	if show_grid:
+		_under.draw_multiline(xf * _grid_lines, Color(0.16, 0.13, 0.07, 0.42 if z > 0.3 else 0.3), 1.6 if z > 0.3 else 1.0)
+	_marks(xf, _under_view, z)
+
+
+## Works out the lines of the grid and of the forbidden zone.
+func _trace() -> void:
 	for y in map.rows:
 		for x in map.cols:
 			var c := Vector2i(x, y)
-			if not box.has_point(map.center(c)):
-				continue
 			var k := map.corners(c)
 			# three sides per cell are enough; the neighbours draw the others
 			for i in 3:
-				lines.append(xf * k[i])
-				lines.append(xf * k[i + 1])
+				_grid_lines.append(k[i])
+				_grid_lines.append(k[i + 1])
 			if y == 0 or x == 0 or x == map.cols - 1:
 				for i in range(3, 6):
-					lines.append(xf * k[i])
-					lines.append(xf * k[(i + 1) % 6])
-	if not lines.is_empty():
-		draw_multiline(lines, Color(0.16, 0.13, 0.07, 0.42 if z > 0.3 else 0.3), 1.6 if z > 0.3 else 1.0)
-
-
-## Hatched, so that it does not depend on colour alone.
-func _forbidden(xf: Transform2D, view: Rect2, z: float) -> void:
-	var fill := PackedVector2Array()
-	for y in map.rows:
-		for x in map.cols:
-			var c := Vector2i(x, y)
-			if map.terrain_key(c) != "X" or not view.grow(map.radius).has_point(map.center(c)):
+					_grid_lines.append(k[i])
+					_grid_lines.append(k[(i + 1) % 6])
+			if map.terrain_key(c) != "X":
 				continue
-			draw_colored_polygon(xf * map.corners(c), Color(0.09, 0.09, 0.1, 0.42))
+			for i in range(1, 5):
+				_shut.append_array([k[0], k[i], k[i + 1]])
 			var o := map.center(c)
 			var h := map.hex * 0.5
 			for i in range(-2, 3):
 				var u := i * h * 0.4
 				var half := (h - absf(u) * 0.62) * 0.98
 				var mid := o + Vector2(u, u) * 0.7071
-				fill.append(xf * (mid + Vector2(half, -half) * 0.7071))
-				fill.append(xf * (mid - Vector2(half, -half) * 0.7071))
-			var k := map.corners(c)
+				_hatch.append(mid + Vector2(half, -half) * 0.7071)
+				_hatch.append(mid - Vector2(half, -half) * 0.7071)
 			var dirs: Array[Vector2i] = [Vector2i((y & 1), 1), Vector2i((y & 1) - 1, 1), Vector2i(-1, 0), Vector2i((y & 1) - 1, -1), Vector2i((y & 1), -1), Vector2i(1, 0)]
 			for i in 6:
 				var n := c + dirs[i]
 				if map.has_cell(n) and map.terrain_key(n) != "X":
-					draw_line(xf * k[i], xf * k[(i + 1) % 6], Color("c9a24a"), 3.5 if z > 0.3 else 2.5, true)
-	if not fill.is_empty():
-		draw_multiline(fill, Color(0.85, 0.8, 0.65, 0.13), 2.0)
+					_border.append(k[i])
+					_border.append(k[(i + 1) % 6])
+
+
+## Hatched, so that it does not depend on colour alone.
+func _forbidden(xf: Transform2D, z: float) -> void:
+	if _shut.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(_under.get_canvas_item(), PackedInt32Array(range(_shut.size())), xf * _shut, PackedColorArray([Color(0.09, 0.09, 0.1, 0.42)]))
+	var box := _under_view.grow(map.radius)
+	for i in range(0, _border.size(), 2):
+		if box.has_point(_border[i]):
+			_under.draw_line(xf * _border[i], xf * _border[i + 1], Color("c9a24a"), 3.5 if z > 0.3 else 2.5, true)
+	_under.draw_multiline(xf * _hatch, Color(0.85, 0.8, 0.65, 0.13), 2.0)
 
 
 func _halo(at: Vector2, text: String, fs: int, col: Color, halo := Color(0.93, 0.89, 0.78, 0.85), hs := 6) -> void:
@@ -396,17 +420,17 @@ func _marks(xf: Transform2D, view: Rect2, z: float) -> void:
 		var inner := PackedVector2Array()
 		for q in k:
 			inner.append(m + (q - m) * 0.94)
-		draw_colored_polygon(inner, Color(col, 0.13 if marks[c] == "place" else 0.24))
+		_under.draw_colored_polygon(inner, Color(col, 0.13 if marks[c] == "place" else 0.24))
 		inner.append(inner[0])
-		draw_polyline(inner, Color(col, 0.35 if marks[c] == "place" else 0.8), 1.5, true)
+		_under.draw_polyline(inner, Color(col, 0.35 if marks[c] == "place" else 0.8), 1.5, true)
 		if marks[c] != "place" or z > 0.3:
 			var r := clampf(z * 14.0, 2.5, 6.0)
 			if stop:
-				draw_rect(Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), DARK)
-				draw_rect(Rect2(m - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), col)
+				_under.draw_rect(Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), DARK)
+				_under.draw_rect(Rect2(m - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), col)
 			else:
-				draw_circle(m, r, DARK, true, -1, true)
-				draw_circle(m, r * 0.7, col, true, -1, true)
+				_under.draw_circle(m, r, DARK, true, -1, true)
+				_under.draw_circle(m, r * 0.7, col, true, -1, true)
 
 
 ## Crosshair on a target, or a dashed frame where work can be done.
@@ -418,16 +442,16 @@ func _aim(xf: Transform2D, c: Vector2i, z: float, hit: bool) -> void:
 		var a := m + (k[i] - m) * 0.93
 		var b := m + (k[(i + 1) % 6] - m) * 0.93
 		if hit:
-			draw_line(a, b, col, 3.0, true)
+			_under.draw_line(a, b, col, 3.0, true)
 		else:
-			draw_dashed_line(a, b, col, 2.5, 8.0, true, true)
+			_under.draw_dashed_line(a, b, col, 2.5, 8.0, true, true)
 	if hit:
 		var r := maxf(map.hex * z * 0.40, 12.0)
-		draw_arc(m, r, 0, TAU, 40, Color(col, 0.9), 2.0, true)
+		_under.draw_arc(m, r, 0, TAU, 40, Color(col, 0.9), 2.0, true)
 		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			draw_line(m + d * r * 0.72, m + d * r * 1.22, col, 2.5, true)
+			_under.draw_line(m + d * r * 0.72, m + d * r * 1.22, col, 2.5, true)
 	else:
-		draw_circle(m, 4.0, col, true, -1, true)
+		_under.draw_circle(m, 4.0, col, true, -1, true)
 
 
 func _mine_signs(xf: Transform2D, view: Rect2, z: float) -> void:
