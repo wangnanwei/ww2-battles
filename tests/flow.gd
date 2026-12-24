@@ -157,9 +157,10 @@ func _run() -> void:
 	for i in 400:
 		if not b._busy:
 			break
-		await _click(b.hud._buttons["end"])
-	for i in 3:
 		b._on_button("end")      # not through _click: on a slow machine its frames take longer than a hurried hand
+		await process_frame
+	for i in 3:
+		b._on_button("end")
 		await process_frame
 	_expect(b.state.turn == 2 and b.state.phase == BattleState.Phase.PLAY, "连点“跳过日军动画”不会把下一回合也结束掉")
 	b.state.from_dict(again.to_dict())

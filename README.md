@@ -10,6 +10,8 @@
 ~/Downloads/Godot.app/Contents/MacOS/Godot --path ~/Downloads/ww2-battles --headless --import && ~/Downloads/Godot.app/Contents/MacOS/Godot --path ~/Downloads/ww2-battles --fullscreen
 ```
 
+**看帧数**：按 F3（Mac 上一般是 fn+F3），左上角显示。再按一次关掉。
+
 - 做到哪一步：见 `docs/改动记录.md`
 - 设计说明：`docs/淞沪会战_第一版.md`
 - 素材授权：`assets/LICENSES.md`
