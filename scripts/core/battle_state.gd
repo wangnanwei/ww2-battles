@@ -797,9 +797,17 @@ func _check_end() -> void:
 	if owners[v["hq"]] == PLAYER and owners[v["wharf"]] == PLAYER:
 		_end("decisive", "攻下陆战队司令部，并占领汇山码头。")
 	elif owners[v["lose"]] == ENEMY:
-		_end("defeat", "上海北站被日军占领。")
+		_lose("上海北站被日军占领。")
 	elif losses(PLAYER) > total(PLAYER) * float(v["loss_limit"]):
-		_end("defeat", "损失超过总兵力的60%。")
+		_lose("损失超过总兵力的60%。")
+
+
+## The battle ends here. A campaign victory already won is kept.
+func _lose(why: String) -> void:
+	if cut or hq_taken:
+		_end("campaign", "%s后来%s" % ["守住过汇山码头，切断了虹口和杨树浦。" if cut else "攻下过陆战队司令部。", why])
+	else:
+		_end("defeat", why)
 
 
 ## After a campaign victory the player may stop here instead of fighting on.

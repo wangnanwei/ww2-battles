@@ -323,6 +323,19 @@ func _fighting() -> void:
 	check(s.cut and s.can_stop_here(), "守住码头2回合")
 	s.stop_here()
 	check(s.result == "campaign", "战役胜利")
+	# a victory already won is kept when the battle turns afterwards
+	for first: String in ["cut", "hq_taken"]:
+		for how: String in ["station", "losses"]:
+			s = _bare()
+			s.set(first, true)
+			if how == "station":
+				s.owners["north"] = "JP"
+			else:
+				for u in s.units:
+					if u.side == "CN":
+						u.strength = 0
+			s._check_end()
+			check(s.phase == BattleState.Phase.OVER and s.result == "campaign", "先胜利，后来 %s：胜利保留，得到 %s" % [how, s.result])
 
 
 ## The "what if" course and the record for the result page.
