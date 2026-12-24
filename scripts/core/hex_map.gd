@@ -10,6 +10,7 @@ const TERRAIN := {
 	"O": {"name": "空地、公园", "infantry": 1, "vehicle": 1, "cover": 0, "shell": true},
 	"A": {"name": "农田和小河浜", "infantry": 2, "vehicle": 3, "cover": 10, "shell": true},
 	"L": {"name": "里弄街区", "infantry": 2, "vehicle": 2, "cover": 30, "shell": true},
+	"U": {"name": "废墟", "infantry": 2, "vehicle": 0, "cover": 40, "shell": true},
 	"F": {"name": "厂房和水泥大楼", "infantry": 2, "vehicle": 0, "cover": 50, "shell": true},
 	"W": {"name": "江河", "infantry": 0, "vehicle": 0, "cover": 0, "shell": true},
 	"N": {"name": "江中沙洲", "infantry": 0, "vehicle": 0, "cover": 0, "shell": true},
@@ -28,6 +29,7 @@ var places: Array[Dictionary] = []
 var roads: Array[Dictionary] = []
 var forbidden := PackedVector2Array()
 var _terrain: PackedStringArray = []
+var _water: Dictionary[Vector2i, int] = {}
 
 
 static func load_file(path: String) -> HexMap:
@@ -153,3 +155,20 @@ func place_in(c: Vector2i) -> Dictionary:
 		if p["cell"] == c and p["level"] > 0 and (best.is_empty() or p["level"] < best["level"]):
 			best = p
 	return best
+
+
+## Cells between here and the nearest river cell.
+func water_distance(c: Vector2i) -> int:
+	if _water.is_empty():
+		var rivers: Array[Vector2i] = []
+		for y in rows:
+			for x in cols:
+				if _terrain[y][x] == "W":
+					rivers.append(Vector2i(x, y))
+		for y in rows:
+			for x in cols:
+				var best := 999
+				for w in rivers:
+					best = mini(best, distance(Vector2i(x, y), w))
+				_water[Vector2i(x, y)] = best
+	return _water[c]

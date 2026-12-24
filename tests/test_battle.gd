@@ -20,13 +20,13 @@ func sane(s: BattleState, when: String) -> void:
 		if u.on_map():
 			check(not seen.has(u.cell), when + "：两个部队在同一格 " + u.name)
 			seen[u.cell] = true
-			check(s.map.can_enter(u.cell, u.mover()), when + "：站在不能进入的地方 " + u.name)
+			check(s.can_enter(u.cell, u) or s.is_ruin(u.cell), when + "：站在不能进入的地方 " + u.name)
 			check(s.unit_at(u.cell) == u, when + "：位置记录不一致 " + u.name)
 			check(s.map.terrain_key(u.cell) != "X", when + "：进了英美防区 " + u.name)
 
 
 func _init() -> void:
-	var s := BattleState.load_battle(F)
+	var s := BattleState.load_battle(F, 1937)
 	sane(s, "开局")
 	var start := s.to_dict()
 	for u in s.units:
@@ -49,7 +49,7 @@ func _init() -> void:
 	check(s.to_dict() == start, "恢复历史部署")
 	# movement rules
 	s.start()
-	check(s.unit("c528").left == 3, "白天步兵3点")
+	check(s.unit("c528").left == 4, "白天步兵4点")
 	var u := s.unit("c527")
 	var r := s.reach(u)
 	for c in r:
@@ -57,29 +57,36 @@ func _init() -> void:
 		var cost := 0
 		for i in range(1, p.size()):
 			check(s.map.distance(p[i - 1], p[i]) == 1, "路线相连")
-			cost += s.map.move_cost(p[i], u.mover())
+			cost += s.enter_cost(p[i], u)
 			check(i == p.size() - 1 or not s.near_enemy(p[i], "CN"), "经过敌军旁边必须停下")
-		check(cost == r[c]["cost"] and cost <= 3, "移动点数")
+		check(cost == r[c]["cost"] and cost <= 4, "移动点数")
 	var before := s.to_dict()
 	for c in r:
 		if s.can_stop(r, c):
-			check(s.move(u, c).size() > 1, "能走就能到")
+			var hidden := s.mines
+			s.mines = {}
+			var e := s.move(u, c)
+			check((e["path"] as Array).size() > 1 and u.cell == c, "能走就能到")
 			check(not r[c]["stop"] or u.left == 0, "停在敌军旁边后不能再走")
 			s.undo()
+			s.mines = hidden
 			check(s.to_dict() == before, "撤销后完全恢复")
 	check(s.move(u, Vector2i(20, 20)).is_empty(), "走不到的地方拒绝")
 	# saving through JSON
 	s.move(u, r.keys().filter(func(c: Vector2i) -> bool: return s.can_stop(r, c))[0])
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
-	var s2 := BattleState.load_battle(F)
+	var s2 := BattleState.load_battle(F, 1937)
 	check(s2.from_dict(saved) and s2.to_dict() == s.to_dict(), "保存再读取一致")
-	check(not s2.from_dict({"version": 9}), "不认识的存档要拒绝")
+	check(not s2.from_dict({"version": 1}), "不认识的存档要拒绝")
+	check(s2.rng.randi() == s.rng.randi(), "读取后随机数接着走")
+	_fighting()
 	# arrivals, with nobody moving
-	var q := BattleState.load_battle(F)
+	var q := BattleState.load_battle(F, 1937)
 	q.start()
 	var log := {}
 	while q.phase == BattleState.Phase.PLAY:
-		for x in q.end_turn():
+		q.end_turn()
+		for x in q.finish_enemy():
 			log[x.id] = q.date_text()
 			check(x.side != "CN" or x.left == q.full_move(x), "到达当回合可以行动 " + x.name)
 		sane(q, q.date_text())
@@ -87,16 +94,17 @@ func _init() -> void:
 	print("到达：", log)
 	check(log["t1"].begins_with("8月15日　白天") and log["c216"].begins_with("8月17日　夜间") and log["t2"].begins_with("8月20日　白天") and log["j7"].begins_with("8月18日　白天") and log["jr1"].begins_with("8月21日"), "到达日期")
 	# taking the wharf keeps the last reinforcement away
-	var w := BattleState.load_battle(F)
+	var w := BattleState.load_battle(F, 1937)
 	w.start()
 	w.owners["huishan"] = "CN"
 	for i in 17:
 		w.end_turn()
+		w.finish_enemy()
 	check(not w.unit("jr1").on_map() and w.unit("j7").on_map(), "占了码头，21日的增援不来")
 	# every player unit can walk to every objective it may enter, enemies aside
 	for pu: String in ["c523", "c522", "c216", "t1"]:
 		for id in s.objectives:
-			var m := BattleState.load_battle(F)
+			var m := BattleState.load_battle(F, 1937)
 			var mu := m.unit(pu)
 			for e in m.units:
 				if e != mu:
@@ -116,28 +124,207 @@ func _init() -> void:
 				turns += 1
 			check(mu.cell == goal, "%s 走不到 %s" % [mu.name, id])
 			print("%s → %s：%d 回合" % [mu.name, m.map.place(id)["name"], turns])
-	# random play
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1937
-	for g in 200:
-		var z := BattleState.load_battle(F)
-		for x in z.side_units("CN"):
-			var cells := z.deploy_cells(x).keys()
-			z.deploy(x, cells[rng.randi() % cells.size()])
-		sane(z, "随机部署")
+	# whole games, computer against computer, checked after every turn
+	for g in 40:
+		var z := BattleState.load_battle(F, g + 1)
+		z.level = (g % 3) as BattleState.Level
 		z.start()
-		while z.phase == BattleState.Phase.PLAY:
-			for x in z.side_units("CN"):
-				var rr := z.reach(x)
-				var ok := rr.keys().filter(func(c: Vector2i) -> bool: return z.can_stop(rr, c))
-				if not ok.is_empty() and rng.randf() < 0.9:
-					z.move(x, ok[rng.randi() % ok.size()])
-					if rng.randf() < 0.1:
-						z.undo()
+		var bot := TestBot.new(z, "history" if g % 4 == 0 else "careful", ["minor", "hq", "wharf"][g % 3])
+		var ai := BattleAI.new(z)
+		var rounds := 0
+		while z.phase != BattleState.Phase.OVER and rounds < 30:
+			rounds += 1
+			bot.play()
+			sane(z, "对局 %d 我方" % g)
 			z.end_turn()
-			sane(z, "随机对局 %d" % g)
+			ai.begin()
+			while not ai.next().is_empty():
+				pass
+			sane(z, "对局 %d 日军" % g)
+			z.finish_enemy()
+			for c in z.forts:
+				check(z.forts[c]["hp"] >= 0 and z.forts[c]["hp"] <= z.forts[c]["max"], "工事值范围")
+			check(z.guns_left >= 0 and z.mines_left >= 0, "次数不能是负的")
+		check(z.phase == BattleState.Phase.OVER and z.result != "", "对局 %d 要分出胜负" % g)
 	print("部队测试：%d 项，%d 项没通过" % [_n, _bad])
 	quit(1 if _bad else 0)
+
+
+func _put(s: BattleState, id: String, c: Vector2i, strength := 10) -> BattleUnit:
+	var u := s.unit(id)
+	if u.on_map():
+		s._by_cell.erase(u.cell)
+	u.cell = c
+	u.arrived = true
+	u.strength = strength
+	u.acted = false
+	u.tired = false
+	u.left = s.full_move(u)
+	s._by_cell[c] = u
+	return u
+
+
+func _bare() -> BattleState:
+	var s := BattleState.load_battle(F, 7)
+	s.start()
+	for u in s.units:
+		if u.on_map():
+			s._by_cell.erase(u.cell)
+			u.cell = HexMap.NONE
+	s.mines.clear()
+	s.forts.clear()
+	return s
+
+
+func _fighting() -> void:
+	# the example in the design document: 3 x 1 x 0.7 = 2.1
+	var s := _bare()
+	var a := _put(s, "c527", Vector2i(3, 16))
+	var b := _put(s, "j1", Vector2i(4, 16))
+	check(absf(s._attack_force(a, b) - 2.1) < 0.001, "例子：满员步兵打里弄里的步兵是2.1")
+	check(s.forecast(a, b)["hit"] == [2, 2], "预测约2点")
+	# works halve the damage, and a strongpoint keeps its garrison alive
+	s.forts[b.cell] = {"hp": 5, "max": 5, "side": "JP", "kind": "fort", "name": "x"}
+	check(absf(s._attack_force(a, b) - 1.05) < 0.001, "工事没破，伤害减半")
+	b.strength = 1
+	check(s.forecast(a, b)["hit"] == [0, 0], "工事没破，守军不会被消灭")
+	s.attack(a, b)
+	check(b.strength == 1 and a.acted and s.attack(a, b).is_empty(), "每回合只能进攻一次")
+	# tank alone or with infantry
+	s = _bare()
+	var t := _put(s, "t1", Vector2i(3, 16))
+	b = _put(s, "j1", Vector2i(4, 16))
+	var alone := s._answer_force(t, b)
+	_put(s, "c528", Vector2i(2, 16))
+	check(absf(alone / s._answer_force(t, b) - 1.5) < 0.001, "战车单独行动，损失多一半")
+	# forecast always covers what happens
+	for i in 300:
+		s = _bare()
+		s.rng.seed = i + 1
+		a = _put(s, "c527", Vector2i(3, 16), 1 + i % 10)
+		b = _put(s, "j1", Vector2i(4, 16), 1 + i / 10 % 10)
+		if i % 3 == 0:
+			s.forts[b.cell] = {"hp": 6, "max": 6, "side": "JP", "kind": "fort", "name": "x"}
+		a.tired = false
+		var f := s.forecast(a, b)
+		var e := s.attack(a, b)
+		check(e["hit"] >= f["hit"][0] and e["hit"] <= f["hit"][1] and e["back"] >= f["back"][0] and e["back"] <= f["back"][1], "实际损失在预测范围内")
+		check(e["fort"] >= f["fort"][0] and e["fort"] <= f["fort"][1], "工事损失在预测范围内")
+	# heavy guns: observers, number of shots, night
+	s = _bare()
+	b = _put(s, "j1", Vector2i(10, 16))
+	var far: Array = s.gun_forecast(b.cell)["hit"]
+	_put(s, "c527", Vector2i(9, 16))
+	check(s.observed(b.cell) and s.gun_forecast(b.cell)["hit"][1] > far[1], "有步兵观察打得更准")
+	check(not s.fire_guns(b.cell).is_empty() and not s.fire_guns(b.cell).is_empty() and s.fire_guns(b.cell).is_empty(), "重炮每个白天2次")
+	check(s.fire_guns(Vector2i(2, 25)).is_empty(), "不能炮击英美防区")
+	s.end_turn()
+	s.finish_enemy()
+	check(s.is_night() and s.gun_targets().is_empty(), "夜间重炮不能开火")
+	# lane blocks become ruins
+	s = _bare()
+	var lane := Vector2i(10, 17)
+	s.shelled[lane] = 3
+	check(s.is_ruin(lane) and s.terrain(lane)["cover"] == 40 and not s.can_enter(lane, s.unit("t1")), "废墟：减伤40%，战车不能进")
+	# barricade
+	s = _bare()
+	a = _put(s, "c527", Vector2i(3, 16))
+	check(not s.build(a).is_empty() and s.enter_cost(a.cell, s.unit("j1")) == 4 and s.enter_cost(a.cell, s.unit("c528")) == 2, "街垒让敌人多花2点")
+	# mines: the player's stop and hurt the Japanese, the Japanese ones are found by infantry beside them
+	s = _bare()
+	a = _put(s, "c527", Vector2i(3, 16))
+	check(not s.lay_mine(a, Vector2i(4, 16)).is_empty() and s.mines_left == 5, "埋一处地雷")
+	b = _put(s, "j1", Vector2i(6, 16))
+	s.phase = BattleState.Phase.ENEMY
+	b.left = 9
+	var m := s.move(b, Vector2i(4, 16))
+	check(m["mine"] and b.strength == 7 and b.left == 0 and b.cell == Vector2i(4, 16), "日军踩雷损失3点并停下")
+	s = _bare()
+	s.mines[Vector2i(6, 16)] = {"side": "JP", "known": false}
+	a = _put(s, "c527", Vector2i(3, 16))
+	a.left = 4
+	m = s.move(a, Vector2i(5, 16))
+	check((m["found"] as Array).size() == 1 and not s.can_undo(), "走到旁边发现地雷，之后不能撤销")
+	a.left = 4
+	check(not s.reach(a).has(Vector2i(6, 16)), "知道有雷就不会走上去")
+	check(not s.sweep(a, Vector2i(6, 16)).is_empty() and s.mines.is_empty(), "排雷")
+	# weak units
+	s = _bare()
+	a = _put(s, "c527", Vector2i(3, 16), 3)
+	s._hurt(a, 1)
+	check(a.tired and not s.can_attack(a), "兵力降到3点以下不能进攻")
+	s.end_turn()
+	s.finish_enemy()
+	check(not a.tired and a.strength == 3 and s.can_attack(a), "休整一回合后可以进攻，恢复1点")
+	# ships
+	s = _bare()
+	a = _put(s, "c527", Vector2i(14, 18))
+	b = _put(s, "c528", Vector2i(8, 1))
+	check(s.in_ship_range(a.cell) and not s.in_ship_range(b.cell), "舰炮射程8格")
+	for lv: int in 3:
+		s.level = lv as BattleState.Level
+		s.turn = 1
+		check(s.ship_shots() == (3 if lv == 2 else 2), "白天舰炮次数")
+		s.turn = 2
+		check(s.ship_shots() == 1, "夜间舰炮1次")
+	# the computer must not know about the player's mines
+	for g in 25:
+		var plain := BattleState.load_battle(F, g + 1)
+		plain.start()
+		TestBot.new(plain, "careful").play()
+		var mined := BattleState.load_battle(F, g + 1)
+		mined.from_dict(JSON.parse_string(JSON.stringify(plain.to_dict())))
+		for y in plain.map.rows:
+			for x in plain.map.cols:
+				var c := Vector2i(x, y)
+				if mined.unit_at(c) == null and not mined.mines.has(c) and mined.map.can_enter(c, HexMap.Mover.INFANTRY):
+					mined.mines[c] = {"side": "CN", "known": true}
+		var one := _enemy_log(plain)
+		var two := _enemy_log(mined)
+		for i in mini(one.size(), two.size()):
+			if two[i].get("mine", false):
+				check((one[i]["path"] as Array).slice(0, two[i]["path"].size()) == two[i]["path"], "电脑不知道地雷：路线应当一样")
+				break
+			check(one[i] == two[i], "电脑不知道地雷：行动应当一样")
+	# results
+	s = _bare()
+	s.owners["huishan"] = "CN"
+	s.owners["hq"] = "CN"
+	s._check_end()
+	check(s.result == "decisive", "决定性胜利")
+	s = _bare()
+	s.owners["north"] = "JP"
+	s._check_end()
+	check(s.result == "defeat", "丢失北站就失败")
+	for k: Array in [[[], "defeat"], [["bazi"], "near"], [["bazi", "hujiang", "aiguo", "chizhi"], "partial"], [["bazi", "hujiang", "gongda"], "near"]]:
+		s = _bare()
+		for id: String in k[0]:
+			s.owners[id] = "CN"
+		s.turn = 18
+		s.end_turn()
+		s.finish_enemy()
+		check(s.result == k[1], "结算 %s 应为 %s，得到 %s" % [k[0], k[1], s.result])
+	s = _bare()
+	s.owners["huishan"] = "CN"
+	for i in 2:
+		s.end_turn()
+		s.finish_enemy()
+	check(s.cut and s.can_stop_here(), "守住码头2回合")
+	s.stop_here()
+	check(s.result == "campaign", "战役胜利")
+
+
+func _enemy_log(s: BattleState) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	s.end_turn()
+	var ai := BattleAI.new(s)
+	ai.begin()
+	while true:
+		var e := ai.next()
+		if e.is_empty():
+			return out
+		out.append_array(e)
+	return out
 
 
 ## Walks along the cheapest road by looking ahead over the whole map.

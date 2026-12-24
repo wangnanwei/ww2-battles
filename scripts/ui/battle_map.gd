@@ -1,39 +1,58 @@
 extends Node2D
-## The battle screen: joins the rules (BattleState) to the map, the counters and the panel.
+## The battle screen: joins the rules (BattleState), the computer player and the effects to the map and the panel.
 
 const BATTLE := "res://battles/shanghai_1937"
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
 const NIGHT := Color(0.60, 0.67, 0.84)
 const NIGHT_UNITS := Color(1.35, 1.28, 1.12)   ## counters stay readable in the dark
 
+const RESULTS := {
+	"decisive": ["决定性胜利", true], "campaign": ["战役胜利", true], "partial": ["局部胜利", true],
+	"near": ["接近历史", false], "defeat": ["失败", false]}
+
 var state: BattleState
 var map: HexMap
+var ai: BattleAI
+var settings := GameSettings.new()
 var ground := MapGround.new()
+var scars := Scars.new()
 var units := UnitLayer.new()
 var cam := MapCamera.new()
 var over := MapOverlay.new()
 var hud := Hud.new()
+var show_ := ActionShow.new()
 var font: Font = preload("res://assets/font_full.otf")
 var _world := Node2D.new()
+var _hq := Sprite2D.new()
 var _reach: Dictionary[Vector2i, Dictionary] = {}
 var _busy := false
+var _mode := ""                 ## "" normal, "guns" choosing a gun target, "lay" / "sweep" choosing a cell
+var _asked := Callable()        ## what happens when the forecast is confirmed
+var _asked_cell := HexMap.NONE
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	state = BattleState.load_battle(BATTLE)
 	map = state.map
+	ai = BattleAI.new(state)
 	add_child(_world)
 	ground.setup(BATTLE + "/map", map.size)
 	_world.add_child(ground)
-	var hq := Sprite2D.new()
-	hq.texture = load("res://assets/hq.png")
-	hq.scale = Vector2.ONE * 0.30
-	hq.position = map.center(map.place("hq")["cell"]) + Vector2(20, -72)
-	hq.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_world.add_child(hq)
+	scars.state = state
+	_world.add_child(scars)
+	_hq.scale = Vector2.ONE * 0.30
+	_hq.position = map.center(map.place("hq")["cell"]) + Vector2(20, -72)
+	_hq.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var under := Node2D.new()
+	_world.add_child(under)
+	_world.add_child(_hq)
 	units.setup(state, font)
 	_world.add_child(units)
+	add_child(show_)
+	show_.redraw = over.queue_redraw
+	show_.over = over
+	show_.setup(state, units, cam, settings, font, under)
 	_grade()
 	var ui := CanvasLayer.new()
 	ui.layer = 2
@@ -45,16 +64,17 @@ func _ready() -> void:
 	over.layer = units
 	ui.add_child(over)
 	hud.layer = 3
-	hud.setup(state, font)
+	hud.setup(state, font, settings)
 	add_child(hud)
 	hud.pressed.connect(_on_button)
 	hud.place_chosen.connect(_go)
+	hud.settings_changed.connect(func() -> void: show_.apply_settings(); settings.save())
 	cam.map_size = map.size
 	cam.panel = Hud.WIDTH
 	add_child(cam)
 	cam.view_changed.connect(_on_view)
 	cam.clicked.connect(_on_click)
-	cam.cancelled.connect(func() -> void: select(null))
+	cam.cancelled.connect(_cancel)
 	get_viewport().size_changed.connect(func() -> void: cam.set_view(cam.position, cam.zoom.x))
 	cam.set_view(Vector2(4700, 4300), 0.2)
 	select(null)
@@ -77,10 +97,13 @@ func _grade() -> void:
 
 func _refresh() -> void:
 	units.refresh()
+	scars.queue_redraw()
+	var hf: Dictionary = state.forts.get(map.place("hq")["cell"], {})
+	_hq.texture = load("res://assets/hq_hit.png" if not hf.is_empty() and hf["hp"] <= hf["max"] / 2 else "res://assets/hq.png")
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
 	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
-	hud.update(state.can_undo(), state.waiting().size() if state.phase == BattleState.Phase.PLAY else 0)
+	hud.update(_selected(), _mode == "guns")
 	over.queue_redraw()
 
 
@@ -90,7 +113,17 @@ func _on_view() -> void:
 	over.queue_redraw()
 
 
-# ---- choosing and moving
+# ---- choosing, moving and attacking
+
+func _selected() -> BattleUnit:
+	return state.unit(over.selected) if over.selected != "" else null
+
+
+func _cancel() -> void:
+	if _busy:
+		return
+	select(null)
+
 
 func select(u: BattleUnit) -> void:
 	over.selected = u.id if u else ""
@@ -98,6 +131,8 @@ func select(u: BattleUnit) -> void:
 	over.marks.clear()
 	over.route.clear()
 	_reach = {}
+	_mode = ""
+	_forget()
 	if u and u.side == BattleState.PLAYER:
 		if state.phase == BattleState.Phase.DEPLOY:
 			for c in state.deploy_cells(u):
@@ -107,20 +142,55 @@ func select(u: BattleUnit) -> void:
 			for c in _reach:
 				if state.can_stop(_reach, c):
 					over.marks[c] = "stop" if _reach[c]["stop"] else "go"
+			for o in state.targets(u):
+				over.marks[o.cell] = "hit"
 	hud.describe(_unit_text(u) if u else _hint())
+	hud.update(u, false)
 	over.queue_redraw()
+
+
+func _forget() -> void:
+	_asked = Callable()
+	_asked_cell = HexMap.NONE
+	hud.hide_ask()
+
+
+func _ask(c: Vector2i, text: String, yes: String, what: Callable) -> void:
+	_asked = what
+	_asked_cell = c
+	hud.ask(text, yes, (map.center(c) - cam.visible_rect().position) * cam.zoom.x)
+
+
+func _confirm() -> void:
+	var f := _asked
+	_forget()
+	if f.is_valid():
+		f.call()
 
 
 func _on_click(at: Vector2) -> void:
 	if _busy or hud.card_open():
 		return
 	var c := map.cell_at(at)
-	var sel := state.unit(over.selected) if over.selected != "" else null
+	if _asked_cell != HexMap.NONE:
+		if c == _asked_cell:         # a second click on the target confirms
+			_confirm()
+			return
+		_forget()
+	var sel := _selected()
+	if _mode != "":
+		if over.marks.has(c):
+			_special(sel, c)
+		else:
+			select(sel)
+		return
 	if sel and over.marks.has(c):
 		if state.phase == BattleState.Phase.DEPLOY:
 			state.deploy(sel, c)
 			_refresh()
 			select(sel)
+		elif over.marks[c] == "hit":
+			_ask_attack(sel, state.unit_at(c))
 		else:
 			_move(sel, c)
 		return
@@ -134,21 +204,101 @@ func _on_click(at: Vector2) -> void:
 		hud.describe(_cell_text(c, {}))
 
 
+func _span(a: Array) -> String:
+	return str(a[0]) if a[0] == a[1] else "%d到%d" % [a[0], a[1]]
+
+
+func _ask_attack(u: BattleUnit, o: BattleUnit) -> void:
+	var f := state.forecast(u, o)
+	var t := "[font_size=21]%s 进攻 %s[/font_size]\n" % [u.name, o.name]
+	t += "预计敌军损失　[color=#e8a090]%s[/color]（现有%d）\n" % [_span(f["hit"]), o.strength]
+	t += "预计我军损失　[color=#8fb7d6]%s[/color]（现有%d）" % [_span(f["back"]), u.strength]
+	var w := state.fort_for(o.cell, o.side)
+	if not w.is_empty():
+		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
+		t += "\n[color=#b8aa84]工事没破，守军受到的伤害减半%s。[/color]" % ("，也不会被消灭" if w["kind"] == "fort" else "")
+	if u.is_vehicle() and not state.infantry_beside(u.cell, u.side, u):
+		t += "\n[color=#d9a441]战车旁边没有步兵，损失会增加一半。[/color]"
+	_ask(o.cell, t, "进攻", func() -> void: _do(state.attack(u, o), u))
+
+
+func _ask_guns(c: Vector2i) -> void:
+	var f := state.gun_forecast(c)
+	var o := state.unit_at(c)
+	var t := "[font_size=21]重炮轰击%s[/font_size]" % (" " + o.name if o else "工事")
+	if o:
+		t += "\n预计敌军损失　[color=#e8a090]%s[/color]（现有%d）" % [_span(f["hit"]), o.strength]
+	var w := state.fort_for(c, BattleState.ENEMY)
+	if not w.is_empty():
+		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
+	t += "\n[color=#b8aa84]有步兵在旁边观察，打得准。[/color]" if f["observed"] else "\n[color=#d9a441]旁边没有步兵观察，伤害减半。[/color]"
+	_ask(c, t, "开火", func() -> void: _do(state.fire_guns(c), _selected()))
+
+
+func _special(u: BattleUnit, c: Vector2i) -> void:
+	match _mode:
+		"guns":
+			_ask_guns(c)
+		"lay":
+			_do(state.lay_mine(u, c), u)
+		"sweep":
+			_do(state.sweep(u, c), u)
+
+
 func _move(u: BattleUnit, c: Vector2i) -> void:
-	var held := state.owners.duplicate()
-	var path := state.move(u, c)
-	if path.is_empty():
+	_do(state.move(u, c), u)
+
+
+## Shows something the player's side has just done, then brings the screen up to date.
+func _do(e: Dictionary, u: BattleUnit) -> void:
+	if e.is_empty():
 		return
 	_busy = true
-	select(null)
-	if units.visible or cam.zoom.x < MODELS_FROM:
-		await units.walk(u, path, over.queue_redraw).finished
+	over.marks.clear()
+	over.route.clear()
+	over.picked = HexMap.NONE
+	hud.update(null, false)
+	over.queue_redraw()
+	await show_.play(e)
 	_busy = false
+	select(u if u and u.on_map() and state.phase == BattleState.Phase.PLAY else null)
 	_refresh()
-	select(u)
-	for id in state.owners:
-		if state.owners[id] != held[id]:
-			hud.toast("%s 占领 %s" % [u.name, map.place(id)["name"]])
+	_news(e)
+	if state.phase == BattleState.Phase.OVER:
+		_show_result()
+
+
+## A line at the top for things that are easy to miss.
+func _news(e: Dictionary) -> void:
+	var t: Array[String] = []
+	match e["k"]:
+		"move":
+			var u := state.unit(e["id"])
+			if e["mine"]:
+				t.append("%s 踩到地雷，损失 %d" % [u.name, e["hit"]])
+			if not (e["found"] as Array).is_empty():
+				t.append("%s 发现了日军地雷" % u.name)
+			if e["took"] != "":
+				t.append("%s 占领 %s" % [u.name, map.place(e["took"])["name"]])
+			if e["took"] == "hq" and state.phase == BattleState.Phase.PLAY:
+				t.append("已达到战役胜利，可以继续打，也可以收兵结算")
+		"attack", "guns", "ships":
+			if e["broke"]:
+				t.append("工事被打破了")
+			if e["dead"]:
+				t.append("%s 被消灭" % state.unit(e["target"]).name)
+			if e.get("lost", false):
+				t.append("%s 被消灭" % state.unit(e["id"]).name)
+			if e.get("ruin", false):
+				t.append("这片街区变成了废墟，战车不能进入")
+		"build":
+			t.append("街垒修好了")
+		"lay":
+			t.append("那里已经有日军地雷，没有埋成" if e["met"] else "地雷埋好了，还剩 %d 处" % state.mines_left)
+		"sweep":
+			t.append("地雷已排除")
+	if not t.is_empty():
+		hud.toast("；".join(t), 3.0)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -157,13 +307,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		if c != over.hover:
 			over.hover = c
 			over.route.clear()
-			if not _reach.is_empty() and state.can_stop(_reach, c):
-				over.route = state.path(state.unit(over.selected), _reach, c)
+			if not _busy and not _reach.is_empty() and over.selected != "" and state.can_stop(_reach, c):
+				over.route = state.path(_selected(), _reach, c)
 			over.queue_redraw()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE:
-				select(null)
+				_cancel()
 			KEY_N, KEY_TAB:
 				_on_button("next")
 			KEY_Z:
@@ -173,13 +323,26 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---- buttons
 
 func _on_button(what: String) -> void:
-	if _busy:
+	if what == "end" and state.phase == BattleState.Phase.ENEMY:
+		show_.skip = true
 		return
-	if hud.card_open() and what != "card_ok":
+	if _busy or (hud.card_open() and not what in ["card_ok", "again", "settings_ok"]):
 		return
+	if not what in ["ask_yes", "ask_no"]:
+		_forget()
 	match what:
+		"ask_yes":
+			_confirm()
+		"ask_no":
+			_forget()
 		"card_ok":
 			hud.hide_card()
+		"again":
+			get_tree().reload_current_scene()
+		"settings":
+			hud.show_settings(true)
+		"settings_ok":
+			hud.show_settings(false)
 		"restore":
 			state.restore_deployment()
 			select(null)
@@ -198,8 +361,26 @@ func _on_button(what: String) -> void:
 			if u:
 				_refresh()
 				select(u)
+		"build":
+			var u := _selected()
+			if u:
+				_do(state.build(u), u)
+		"lay", "sweep":
+			var u := _selected()
+			if u:
+				_choose(what, state.mine_cells(u) if what == "lay" else state.sweep_cells(u))
+		"guns":
+			if _mode == "guns":
+				select(null)
+			else:
+				_choose("guns", state.gun_targets())
 		"end":
 			_end_turn()
+		"stop":
+			state.stop_here()
+			select(null)
+			_refresh()
+			_show_result()
 		"save":
 			hud.toast("已保存" if SaveFile.write("manual", state.to_dict()) else "保存失败，磁盘可能写不进去")
 		"load":
@@ -214,6 +395,19 @@ func _on_button(what: String) -> void:
 			over.queue_redraw()
 		"all":
 			cam.fly_to(map.size * 0.5, cam.limits().x)
+
+
+func _choose(mode: String, cells: Array[Vector2i]) -> void:
+	over.marks.clear()
+	over.route.clear()
+	_reach = {}
+	_mode = mode
+	for c in cells:
+		over.marks[c] = "hit" if mode == "guns" else "work"
+	hud.update(_selected(), mode == "guns")
+	hud.describe({"guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
+		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]"}[mode])
+	over.queue_redraw()
 
 
 func _next() -> void:
@@ -232,19 +426,43 @@ func _end_turn() -> void:
 	if state.phase != BattleState.Phase.PLAY:
 		return
 	var last := state.turn
-	var come := state.end_turn()
+	select(null)
+	state.end_turn()
+	_busy = true
+	show_.skip = false
+	_refresh()
+	hud.toast("日军行动")
+	ai.begin()
+	var lost: Array[String] = []
+	while true:
+		var list := ai.next()
+		if list.is_empty():
+			break
+		for e in list:
+			await show_.play(e, true)
+			if e["k"] in ["attack", "ships"] and e["dead"]:
+				lost.append(state.unit(e["target"]).name)
+			if not show_.off():
+				_news(e)
+				hud.update(null, false)
+	var cut := state.cut
+	var come := state.finish_enemy()
+	show_.skip = false
+	_busy = false
 	select(null)
 	_refresh()
 	if state.phase == BattleState.Phase.OVER:
-		hud.show_card("[font_size=30]本章结束[/font_size]\n\n8月23日，日军第3、第11师团在吴淞、川沙一带登陆，战局改变。\n\n[color=#b8aa84]胜负和结算画面还没有做，会在后面的步骤加入。[/color]")
+		_show_result()
 		return
 	_autosave()
-	if state.day() != state.day(last):
+	if state.day() != state.day(last) or not come.is_empty():
 		_show_day(come)
 	else:
-		hud.toast(state.date_text() + "　" + ("移动力减1" if state.is_night() else ""))
-		if not come.is_empty():
-			_show_day(come)
+		hud.toast(state.date_text() + "　" + ("移动力减1，重炮不能开火" if state.is_night() else ""))
+	if not lost.is_empty():
+		hud.toast("被消灭：" + "、".join(lost), 4.0)
+	if state.cut and not cut:
+		hud.toast("守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算", 5.0)
 
 
 func _show_day(come: Array[BattleUnit]) -> void:
@@ -258,6 +476,18 @@ func _show_day(come: Array[BattleUnit]) -> void:
 		for u in come:
 			t += "\n%s　%s" % ["中国军队" if u.side == "CN" else "日军", u.full]
 	hud.show_card(t)
+
+
+func _show_result() -> void:
+	hud.hide_toast()
+	var r: Array = RESULTS[state.result]
+	var t := "[font_size=36]%s[/font_size]\n%s　%s" % [r[0], state.date_text(), state.reason]
+	t += "\n\n中国军队损失 %d / %d　　日军损失 %d / %d" % [state.losses("CN"), state.total("CN"), state.losses("JP"), state.total("JP")]
+	t += "\n\n[color=#b8aa84]历史上[/color]　到8月22日，中国军队没有攻下司令部，曾攻到汇山码头，因舰炮轰击退回。"
+	t += "8月23日，日军第3、第11师团在吴淞、川沙一带登陆，战局改变。"
+	if r[1]:
+		t += "\n\n[color=#c9a24a]【历史假设】[/color]你的结果好于历史，但这只是这一章的假设，不表示整个战争会因此改变。"
+	hud.show_card(t, true)
 
 
 func _autosave() -> void:
@@ -274,10 +504,12 @@ func _load(slot: String, none: String) -> void:
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))
 	else:
-		hud.toast("这个存档和现在的版本不匹配")
+		hud.toast("这个存档来自旧版本，不能用了")
 
 
 func _go(p: Dictionary) -> void:
+	if _busy:
+		return
 	var area: bool = p["level"] == 0
 	select(null)
 	cam.fly_to(p["pos"], 0.26 if area else minf(0.62, cam.limits().y))
@@ -288,22 +520,36 @@ func _go(p: Dictionary) -> void:
 # ---- texts for the panel
 
 func _hint() -> String:
-	if state.phase == BattleState.Phase.DEPLOY:
-		return "[color=#b8aa84]现在是历史上的位置。可以直接开始，也可以先调整。[/color]"
-	return "[color=#b8aa84]点一个中国部队：圆点是能走到的格子，方块是走到后必须停下的格子。[/color]"
+	match state.phase:
+		BattleState.Phase.DEPLOY:
+			return "[color=#b8aa84]现在是历史上的位置。可以直接开始，也可以先调整。[/color]"
+		BattleState.Phase.ENEMY:
+			return "[color=#b8aa84]日军正在行动。[/color]"
+		BattleState.Phase.OVER:
+			return "[color=#b8aa84]本章已经结束。[/color]"
+	return "[color=#b8aa84]点一个中国部队。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
+
+
+func _fort_text(c: Vector2i) -> String:
+	var f: Dictionary = state.forts.get(c, {})
+	return "" if f.is_empty() else "\n[color=#b8aa84]%s[/color]　工事 %d / %d%s" % [f["name"], f["hp"], f["max"], "，已打破" if f["hp"] <= 0 else ""]
 
 
 func _unit_text(u: BattleUnit) -> String:
-	var t := "[font_size=23]%s[/font_size]\n[color=#b8aa84]%s[/color]\n" % [u.name, u.full]
+	var t := "[font_size=22]%s[/font_size]　[color=#b8aa84]%s[/color]\n" % [u.name, u.full]
 	t += "%s　兵力 %d" % [u.kind_name(), u.strength]
 	if u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY:
-		t += "　移动 %d / %d" % [u.left, state.full_move(u)]
+		t += "　移动 %d / %d%s" % [u.left, state.full_move(u), "　已行动" if u.acted else ""]
 	else:
 		t += "　移动 %d" % BattleUnit.KINDS[u.kind]["move"]
-	t += "\n%s\n[color=#c9a24a]【%s】[/color]\n" % [u.note, u.tag]
-	var d := map.terrain(u.cell)
-	t += "[color=#b8aa84]所在地形[/color]　%s，减伤 %d%%" % [d["name"], d["cover"]]
-	return t
+	if u.tired:
+		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
+	var d := state.terrain(u.cell)
+	t += "\n[color=#b8aa84]地形[/color]　%s，减伤 %d%%" % [d["name"], d["cover"]]
+	t += _fort_text(u.cell)
+	if u.side == BattleState.PLAYER and state.in_ship_range(u.cell):
+		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
+	return t + "\n[font_size=15][color=#8f866f]%s【%s】[/color][/font_size]" % [u.note, u.tag]
 
 
 func _cell_text(c: Vector2i, p: Dictionary) -> String:
@@ -311,12 +557,15 @@ func _cell_text(c: Vector2i, p: Dictionary) -> String:
 		p = map.place_in(c)
 	var t := ""
 	if not p.is_empty():
-		t += "[font_size=23]%s[/font_size]\n%s\n[color=#c9a24a]【%s】[/color]\n" % [p["name"], p["note"], p["tag"]]
+		t += "[font_size=22]%s[/font_size]\n%s[color=#c9a24a]【%s】[/color]\n" % [p["name"], p["note"], p["tag"]]
 		if p["level"] == 0:
 			return t
-	var d := map.terrain(c)
+	var d := state.terrain(c)
 	t += "[color=#b8aa84]地形[/color]　%s\n" % d["name"]
 	if d["infantry"] == 0:
 		return t + "部队不能进入" + ("" if d["shell"] else "，也不能炮击")
 	t += "[color=#b8aa84]步兵移动[/color] %d　[color=#b8aa84]战车移动[/color] %s　[color=#b8aa84]减伤[/color] %d%%" % [d["infantry"], str(d["vehicle"]) if d["vehicle"] > 0 else "不能进入", d["cover"]]
+	t += _fort_text(c)
+	if state.in_ship_range(c):
+		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
 	return t

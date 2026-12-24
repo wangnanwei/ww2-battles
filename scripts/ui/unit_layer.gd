@@ -9,6 +9,7 @@ var state: BattleState
 var font: Font
 var _pieces: Dictionary[String, Piece] = {}
 var _ships: Array[Piece] = []
+var _walls: Dictionary[Vector2i, Node2D] = {}
 
 
 func setup(p_state: BattleState, p_font: Font) -> void:
@@ -74,10 +75,32 @@ func _ship(d: Dictionary) -> Piece:
 	return p
 
 
+## Sandbags across the lower edge of the cell.
+func _wall(c: Vector2i) -> Node2D:
+	var n := Node2D.new()
+	n.position = state.map.center(c) + Vector2(0, 88)
+	for x: float in [-82.0, 0.0, 82.0]:
+		var s := Sprite2D.new()
+		s.texture = preload("res://assets/sandbags.png")
+		s.scale = Vector2.ONE * 50.0 / s.texture.get_height()
+		s.position = Vector2(x, -22.0 - (6.0 if x == 0.0 else 0.0))
+		n.add_child(s)
+	add_child(n)
+	return n
+
+
 ## Puts every counter where the rules say it is.
 func refresh() -> void:
+	for c in _walls.keys():
+		if not state.forts.has(c) or state.forts[c]["hp"] <= 0:
+			_walls[c].queue_free()
+			_walls.erase(c)
+	for c in state.forts:
+		if state.forts[c]["kind"] == "barricade" and state.forts[c]["hp"] > 0 and not _walls.has(c):
+			_walls[c] = _wall(c)
 	for u in state.units:
 		var p := _pieces[u.id]
+		p.modulate.a = 1.0
 		p.visible = u.on_map()
 		if u.on_map():
 			p.position = spot(u.cell)
@@ -91,8 +114,16 @@ func piece(id: String) -> Piece:
 	return _pieces[id]
 
 
-func walk(u: BattleUnit, path: Array[Vector2i], each_step: Callable) -> Tween:
-	var p := _pieces[u.id]
+func ship() -> Piece:
+	return _ships[0]
+
+
+func is_vehicle(p: Piece) -> bool:
+	return not p.guns.is_empty()
+
+
+func walk(id: String, path: Array[Vector2i], each_step: Callable) -> Tween:
+	var p := _pieces[id]
 	var t := create_tween()
 	for i in range(1, path.size()):
 		t.tween_property(p, "position", spot(path[i]), STEP_TIME).set_trans(Tween.TRANS_SINE)

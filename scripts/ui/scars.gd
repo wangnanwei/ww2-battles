@@ -1,0 +1,25 @@
+class_name Scars
+extends Node2D
+## Lane blocks that shell fire has turned into ruins.
+
+var state: BattleState
+
+
+func _draw() -> void:
+	for c in state.shelled:
+		if not state.is_ruin(c):
+			continue
+		var r := RandomNumberGenerator.new()
+		r.seed = c.x * 100 + c.y
+		var o := state.map.center(c)
+		for i in 26:
+			var p := o + Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf()) * 135.0
+			draw_circle(p, r.randf_range(18, 46), Color(0.12, 0.10, 0.08, 0.20))
+		for i in 230:
+			var p := o + Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf()) * 146.0
+			draw_set_transform(p, r.randf() * TAU)
+			var s := Vector2(r.randf_range(4, 17), r.randf_range(3, 8))
+			var g := r.randf_range(0.24, 0.5)
+			draw_rect(Rect2(-s * 0.5 + Vector2(2, 2), s), Color(0.08, 0.07, 0.06, 0.6))
+			draw_rect(Rect2(-s * 0.5, s), Color(g * 1.05, g * 0.94, g * 0.82))
+		draw_set_transform(Vector2.ZERO)

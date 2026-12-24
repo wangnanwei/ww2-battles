@@ -16,8 +16,10 @@ var picked := HexMap.NONE
 var state: BattleState
 var layer: UnitLayer
 var selected := ""                                     ## unit id
-var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there) or "place"
+var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there), "place", "hit" (can be attacked) or "work"
 var route: Array[Vector2i] = []
+var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
+var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
 var _flags: Dictionary[String, Texture2D] = {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
@@ -45,6 +47,8 @@ func _draw() -> void:
 		_outline(xf, picked, Color("f0d890"), 4.0)
 	_route(xf, z)
 	var used: Array[Rect2] = []
+	if state:
+		_mine_signs(xf, view, z)
 	_units(xf, view, z, used)
 	if show_names:
 		_places(xf, view, z, used)
@@ -225,6 +229,9 @@ func _marks(xf: Transform2D, view: Rect2, z: float) -> void:
 		var o := map.center(c)
 		if not box.has_point(o):
 			continue
+		if marks[c] == "hit" or marks[c] == "work":
+			_aim(xf, c, z, marks[c] == "hit")
+			continue
 		var stop := marks[c] == "stop"
 		var col := Color("d9a441") if stop else Color("8fb7d6")
 		var k := xf * map.corners(c)
@@ -243,6 +250,42 @@ func _marks(xf: Transform2D, view: Rect2, z: float) -> void:
 			else:
 				draw_circle(m, r, DARK, true, -1, true)
 				draw_circle(m, r * 0.7, col, true, -1, true)
+
+
+## Crosshair on a target, or a dashed frame where work can be done.
+func _aim(xf: Transform2D, c: Vector2i, z: float, hit: bool) -> void:
+	var col := Color("e0604a") if hit else Color("d8c890")
+	var m := xf * map.center(c)
+	var k := xf * map.corners(c)
+	for i in 6:
+		var a := m + (k[i] - m) * 0.93
+		var b := m + (k[(i + 1) % 6] - m) * 0.93
+		if hit:
+			draw_line(a, b, col, 3.0, true)
+		else:
+			draw_dashed_line(a, b, col, 2.5, 8.0, true, true)
+	if hit:
+		var r := maxf(map.hex * z * 0.40, 12.0)
+		draw_arc(m, r, 0, TAU, 40, Color(col, 0.9), 2.0, true)
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			draw_line(m + d * r * 0.72, m + d * r * 1.22, col, 2.5, true)
+	else:
+		draw_circle(m, 4.0, col, true, -1, true)
+
+
+func _mine_signs(xf: Transform2D, view: Rect2, z: float) -> void:
+	for c in state.mines:
+		if not state.mines[c]["known"] or not view.grow(200).has_point(map.center(c)):
+			continue
+		var own: bool = state.mines[c]["side"] == BattleState.PLAYER
+		var o := xf * (map.center(c) + Vector2(map.hex * 0.24, map.radius * 0.38))
+		var r := clampf(z * 26.0, 7.0, 15.0)
+		var col := Color("8fb7d6") if own else Color("e0604a")
+		for i in 8:
+			draw_line(o, o + Vector2.from_angle(i * PI / 4) * r * 1.4, Color("1a1815"), 3.0, true)
+		draw_circle(o, r, Color("1a1815"), true, -1, true)
+		draw_circle(o, r, col, false, 2.0, true)
+		draw_string(font, o + Vector2(-r, r * 0.42), "雷", HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(r * 1.15), col)
 
 
 func _route(xf: Transform2D, z: float) -> void:
@@ -269,7 +312,7 @@ func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 		if not u.on_map() or not view.grow(200).has_point(map.center(u.cell)):
 			continue
 		var foot := layer.piece(u.id).position
-		var idle: bool = u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY and u.left == 0
+		var idle: bool = u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY and (u.acted or (u.left == 0 and state.targets(u).is_empty()))
 		if small:
 			used.append(_counter(u, xf * (foot - Vector2(0, 42)), z, idle))
 		else:
@@ -292,21 +335,40 @@ func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) 
 	var tw := font.get_string_size(u.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var h := fs + 9.0
 	var fw := h * 0.95
-	var full := tw + fw + h + 18.0
+	var works := _works(u)
+	var wf := h * 1.5 if works > 0 else 0.0       # works still standing
+	var full := tw + fw + h + wf + 18.0
 	var o := at - Vector2(full * 0.5, 0)
 	var box := Rect2(o, Vector2(full, h))
 	draw_rect(box, Color(0.1, 0.095, 0.085, 0.94))
 	draw_texture_rect(_flags[u.side], Rect2(o + Vector2(5, h * 0.18), Vector2(fw, h * 0.64)), false)
 	draw_string(font, o + Vector2(fw + 10, h * 0.5 + fs * 0.36), u.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("8f866f") if idle else PAPER)
 	draw_rect(Rect2(o + Vector2(full - h - 2, 0), Vector2(h + 2, h)), side)
-	draw_string(font, o + Vector2(full - h - 2, h * 0.5 + fs * 0.36), str(u.strength), HORIZONTAL_ALIGNMENT_CENTER, h + 2, fs, Color("f1ebdc"))
+	draw_string(font, o + Vector2(full - h - 2, h * 0.5 + fs * 0.36), str(held.get(u.id, u.strength)), HORIZONTAL_ALIGNMENT_CENTER, h + 2, fs, Color("f1ebdc"))
+	if wf > 0.0:
+		var q := Rect2(o + Vector2(full - h - 2 - wf, 0), Vector2(wf, h))
+		draw_rect(q, Color("5b574e"))
+		_wall_icon(q.position + Vector2(h * 0.42, h * 0.5), h * 0.26)
+		draw_string(font, q.position + Vector2(h * 0.7, h * 0.5 + fs * 0.36), str(works), HORIZONTAL_ALIGNMENT_CENTER, wf - h * 0.7, fs, Color("f1ebdc"))
+	if u.tired:
+		draw_string(font, o + Vector2(fw + 10 + tw - fs, -3), "疲", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("d9a441"))
 	var on := u.id == selected
 	draw_rect(box, Color("f0d890") if on else side.lightened(0.12), false, 3.0 if on else 2.0)
 	used.append(box)
 
 
+func _works(u: BattleUnit) -> int:
+	var f := state.fort_for(u.cell, u.side)
+	return held_works.get(u.cell, 0 if f.is_empty() else f["hp"])
+
+
 func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> Rect2:
-	var r := _symbol(at, z, u.side, u.kind, str(u.strength), idle)
+	var r := _symbol(at, z, u.side, u.kind, str(held.get(u.id, u.strength)), idle)
+	var works := _works(u)
+	if works > 0:
+		var q := Rect2(r.position + Vector2(r.size.x * 0.56, -r.size.y * 0.42), Vector2(r.size.x * 0.5, r.size.y * 0.5))
+		draw_rect(q, Color("5b574e"))
+		draw_string(font, q.position + Vector2(0, q.size.y * 0.5 + r.size.x * 0.1), str(works), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, int(r.size.x * 0.28), Color("f1ebdc"))
 	if u.id == selected:
 		draw_rect(r.grow(2), Color("f0d890"), false, 3.0)
 	return r
@@ -345,3 +407,12 @@ func _arm(kind: String, o: Vector2, r: float) -> void:
 				draw_circle(o + Vector2(r * s, r * 0.6), r * 0.38, c, true, -1, true)
 		"ship":
 			_icon("军舰", o, r * 1.1)
+
+
+func _wall_icon(o: Vector2, r: float) -> void:
+	var c := Color("d8cfb8")
+	for i in 3:
+		var y := o.y - r + i * r * 0.72
+		for j in 2:
+			var x := o.x - r + j * r * 1.05 + (r * 0.3 if i == 1 else 0.0)
+			draw_rect(Rect2(Vector2(x, y), Vector2(r * 0.9, r * 0.56)), c)

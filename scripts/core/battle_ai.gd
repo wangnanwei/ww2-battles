@@ -1,0 +1,240 @@
+class_name BattleAI
+extends RefCounted
+## The Japanese side. Works out one action at a time, so that the screen can show each of them.
+## It sees the units and works on the map, as the player does. It never reads the player's mines.
+
+const EASY_SLIP := 0.40        ## how often the easy level makes a poor choice
+const WEAK_FOE := 5
+const CAUTION := 2.0
+const KEEP := ["hq", "huishan", "chizhi", "gongda", "aiguo"]    ## places to hold, most important first
+
+var s: BattleState
+var _queue: Array[BattleUnit] = []
+var _goal: Dictionary[String, Vector2i] = {}    ## unit id -> cell it should make for
+var _guard: Dictionary[String, bool] = {}       ## units that must stay on their place
+var _pushing := false
+
+
+func _init(state: BattleState) -> void:
+	s = state
+
+
+func begin() -> void:
+	var w: Array = s._rules["counterattack"]
+	_pushing = s.level != BattleState.Level.EASY and s.turn >= int(w[0]) and s.turn <= int(w[1])
+	_goal.clear()
+	_guard.clear()
+	_queue = s.side_units(BattleState.ENEMY)
+	_assign()
+	# units already in contact act first, then those that come up
+	_queue.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return _contact(a) > _contact(b))
+
+
+## The next action as a list of events; empty when the turn is over.
+func next() -> Array[Dictionary]:
+	if s.phase != BattleState.Phase.ENEMY:
+		return []
+	if s.ships_left > 0:
+		var c := _ship_target()
+		if c != HexMap.NONE:
+			return [s.fire_ships(c)]
+		s.ships_left = 0
+	while not _queue.is_empty() and s.phase == BattleState.Phase.ENEMY:
+		var u: BattleUnit = _queue.pop_front()
+		if u.on_map():
+			var e := _act(u)
+			if not e.is_empty():
+				return e
+	return []
+
+
+func _slip() -> bool:
+	return s.level == BattleState.Level.EASY and s.rng.randf() < EASY_SLIP
+
+
+func _contact(u: BattleUnit) -> int:
+	var n := 0
+	for c in s.map.neighbors(u.cell):
+		var o := s.unit_at(c)
+		if o and o.side != u.side:
+			n += 1
+	return n
+
+
+# ---- ships: exposed units near the river, crowds, and whoever threatens the two main places
+
+func _ship_target() -> Vector2i:
+	var list := s.ship_targets()
+	if list.is_empty():
+		return HexMap.NONE
+	if _slip():
+		return list[s.rng.randi() % list.size()].cell
+	var best := HexMap.NONE
+	var top := -INF
+	for u in list:
+		var x: float = (1.0 - s.terrain(u.cell)["cover"] / 100.0) * 3.0 + _friends(u.cell, u.side) * 0.5 + (10 - u.strength) * 0.12
+		if s.fort_for(u.cell, u.side).is_empty():
+			x += 1.0
+		if u.is_vehicle() and not s.infantry_beside(u.cell, u.side, u):
+			x += 0.8
+		for id in ["hq", "huishan"]:
+			var d := s.map.distance(u.cell, _at(id))
+			if d <= 2:
+				x += 2.0 - d * 0.5
+		if x > top:
+			top = x
+			best = u.cell
+	return best
+
+
+func _friends(c: Vector2i, side: String) -> int:
+	var n := 0
+	for k in s.map.neighbors(c):
+		var o := s.unit_at(k)
+		if o and o.side == side:
+			n += 1
+	return n
+
+
+func _at(id: String) -> Vector2i:
+	return s.map.place(id)["cell"]
+
+
+# ---- who does what this turn
+
+func _assign() -> void:
+	var free: Array[BattleUnit] = []
+	for u in _queue:
+		free.append(u)
+		_goal[u.id] = u.post
+	for id: String in KEEP:
+		var c := _at(id)
+		var there := s.unit_at(c)
+		if there and there.side == BattleState.ENEMY and not there.is_vehicle():
+			_guard[there.id] = true
+			free.erase(there)
+			continue
+		# lost or empty: send whoever is near; the headquarters and the wharf get two
+		var want := 2 if id in ["hq", "huishan"] else 1
+		var far := 7 if id in ["hq", "huishan"] else 3 + (3 if _pushing else 0)
+		free.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return s.map.distance(a.cell, c) < s.map.distance(b.cell, c))
+		for u: BattleUnit in free.duplicate():
+			if want > 0 and s.map.distance(u.cell, c) <= far and (not u.is_vehicle() or s.owners[id] == BattleState.PLAYER):
+				_goal[u.id] = c
+				free.erase(u)
+				want -= 1
+	if _pushing:      # one limited counter-attack after the reinforcements of the 18th
+		var weak := _weakest()
+		if weak != HexMap.NONE:
+			for u in free:
+				if s.map.distance(u.cell, weak) <= 6:
+					_goal[u.id] = weak
+
+
+func _weakest() -> Vector2i:
+	var best := HexMap.NONE
+	var top := -INF
+	for u in s.side_units(BattleState.PLAYER):
+		var d := s.map.distance(u.cell, Vector2i(10, 17))
+		var x: float = (10 - u.strength) * 1.0 - d * 1.5 - s.terrain(u.cell)["cover"] * 0.05
+		if d <= 7 and x > top:
+			top = x
+			best = u.cell
+	return best
+
+
+# ---- one unit
+
+func _act(u: BattleUnit) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var slip := _slip()
+	var r := s.reach(u)
+	var spots: Array[Vector2i] = [u.cell]
+	if not _guard.has(u.id) and not slip:
+		for c in r:
+			if s.can_stop(r, c):
+				spots.append(c)
+	var from_cell := u.cell
+	var best := from_cell
+	var foe: BattleUnit = null
+	var top := -INF
+	for c in spots:
+		var place := _place_value(u, c)
+		var hit := _best_attack(u, c)
+		var x := place + maxf(0.0, hit[1])
+		if x > top + 0.001:
+			top = x
+			best = c
+			foe = hit[0] if hit[1] > 0.0 else null
+	if best != u.cell:
+		var e := s.move(u, best)
+		if not e.is_empty():
+			out.append(e)
+		if u.cell != best:
+			return out              # stopped by a mine or destroyed
+	if foe and foe.on_map() and s.can_attack(u):
+		var e := s.attack(u, foe)
+		if not e.is_empty():
+			out.append(e)
+	return out
+
+
+## Best opponent from a cell and how good the attack is; at or below zero it is better not to attack.
+func _best_attack(u: BattleUnit, c: Vector2i) -> Array:
+	var best: BattleUnit = null
+	var top := 0.0
+	if not s.can_attack(u):
+		return [best, top]
+	var was := u.cell
+	for n in s.map.neighbors(c):
+		var o := s.unit_at(n)
+		if o == null or o.side == u.side:
+			continue
+		u.cell = c                  # reckon as if it stood there
+		var hit := s._attack_force(u, o)
+		var back := s._answer_force(u, o)
+		u.cell = was
+		var x := hit - back * 0.75 + (3.0 if hit >= o.strength - 0.4 else 0.0) + (10 - o.strength) * 0.12
+		if back >= u.strength:
+			x -= 4.0
+		if o.is_vehicle() and u.is_vehicle():
+			x += 0.5
+		if _pushing:
+			x += 0.5
+		# it is the defender: apart from the counter-attack it strikes weak units and those at its gates
+		var gate := s.place_at(o.cell) in KEEP or s.map.distance(o.cell, _at("hq")) <= 1 or s.map.distance(o.cell, _at("huishan")) <= 1
+		if gate:
+			x += 0.8
+		elif not _pushing and o.strength > WEAK_FOE:
+			x -= CAUTION
+		if x > top:
+			top = x
+			best = o
+	return [best, top]
+
+
+func _place_value(u: BattleUnit, c: Vector2i) -> float:
+	var goal := _goal[u.id]
+	var x := -0.9 * s.map.distance(c, goal)
+	var strayed := s.map.distance(c, u.post) - (3 if not u.is_vehicle() else 5) - (3 if _pushing else 0)
+	if goal == u.post and strayed > 0:
+		x -= strayed * 2.0          # do not run after the enemy
+	x += s.terrain(c)["cover"] * 0.02
+	if not s.fort_for(c, u.side).is_empty():
+		x += 0.8
+	var foes := 0
+	for n in s.map.neighbors(c):
+		var o := s.unit_at(n)
+		if o and o.side != u.side:
+			foes += 1
+	x -= maxi(0, foes - 1) * 0.7
+	if u.strength <= 3 and foes > 0:
+		x -= 3.0
+	if u.is_vehicle() and not s.infantry_beside(c, u.side, u):
+		x -= 1.2
+	var id := s.place_at(c)
+	if id != "" and s.owners[id] == BattleState.PLAYER:
+		x += 4.0
+	elif id in KEEP and s.unit_at(c) == null and not u.is_vehicle():
+		x += 1.0
+	return x
