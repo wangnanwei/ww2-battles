@@ -23,6 +23,7 @@ var _hq := Sprite2D.new()
 var _reach: Dictionary[Vector2i, Dictionary] = {}
 var _busy := false
 var _mode := ""                 ## "" normal, "guns" choosing a gun target, "lay" / "sweep" choosing a cell
+var _calm := 0                  ## until this moment (ms) "end turn" is deaf: the click was still meant for "skip"
 var _result: ResultPage
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
@@ -390,7 +391,7 @@ func _on_button(what: String) -> void:
 		"end":
 			if state.phase == BattleState.Phase.OVER:
 				_show_result()
-			else:
+			elif Time.get_ticks_msec() >= _calm:
 				_end_turn()
 		"stop":
 			state.stop_here()
@@ -457,6 +458,8 @@ func _end_turn() -> void:
 				hud.update(null, false)
 	var cut := state.cut
 	var come := state.finish_enemy()
+	if show_.skip:
+		_calm = Time.get_ticks_msec() + 800
 	show_.skip = false
 	_busy = false
 	select(null)

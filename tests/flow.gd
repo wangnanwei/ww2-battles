@@ -143,6 +143,21 @@ func _run() -> void:
 	_expect(b._hq.texture.resource_path.ends_with("hq_hit.png"), "在攻下的司令部修街垒，大楼仍是破损的样子")
 	await _click(b.hud._buttons["load"])
 	_expect(b._hq.texture.resource_path.ends_with("hq.png") and not b.units._walls.has(hq) and b.show_.fx._marks.is_empty(), "读取以后，司令部的街垒和弹坑不留在画面上")
+	# clicking on and on to skip the enemy's turn must not end the player's next turn as well
+	var again := BattleState.load_battle(Session.BATTLE, 3)
+	again.start()
+	b.state.from_dict(again.to_dict())
+	b._refresh()
+	await _click(b.hud._buttons["end"])
+	for i in 400:
+		if not b._busy:
+			break
+		await _click(b.hud._buttons["end"])
+	for i in 3:
+		await _click(b.hud._buttons["end"])
+	_expect(b.state.turn == 2 and b.state.phase == BattleState.Phase.PLAY, "连点“跳过日军动画”不会把下一回合也结束掉")
+	b.state.from_dict(again.to_dict())
+	await create_timer(1.0).timeout
 	# several pieces of news at the end of a turn are shown together
 	b.settings.speed = 2
 	b.state.owners["huishan"] = "CN"
