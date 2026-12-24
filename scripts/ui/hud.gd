@@ -33,6 +33,7 @@ var _toast_tween: Tween
 var _theme := Look.theme()
 var _ask := PanelContainer.new()
 var _ask_text := RichTextLabel.new()
+var _ask_cell := Rect2()       ## the target on the screen, which the forecast must not cover
 var _set: SettingsBox
 var _levels: Array[Button] = []
 var _shown_level := -1
@@ -258,14 +259,34 @@ func _ask_box() -> void:
 	_button(h, "ask_no", "取消", 40)
 
 
-func ask(text: String, yes: String, at: Vector2) -> void:
+## `cell` is the target on the screen. The window stays beside it, because a second click there confirms.
+func ask(text: String, yes: String, cell: Rect2) -> void:
 	_ask_text.text = text
 	_buttons["ask_yes"].text = yes
 	_ask.reset_size()
 	_ask.visible = true
-	var screen := get_viewport().get_visible_rect().size
-	await get_tree().process_frame
-	_ask.position = Vector2(clampf(at.x + 70, 10, screen.x - WIDTH - _ask.size.x - 10), clampf(at.y - _ask.size.y * 0.5, 10, screen.y - _ask.size.y - 10))
+	place_ask(cell)
+	await get_tree().process_frame     # the height of the text is known only now
+	place_ask(_ask_cell)
+
+
+## Right of the target, else left, else below or above; always on the screen and clear of the side panel.
+func place_ask(cell: Rect2) -> void:
+	_ask_cell = cell
+	var gap := 14.0
+	var free := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size - Vector2(WIDTH, 0)).grow(-10)
+	var box := _ask.size
+	var last := (free.end - box).max(free.position)
+	var at := (cell.get_center() - box * 0.5).clamp(free.position, last)
+	if cell.end.x + gap <= last.x:
+		at.x = maxf(cell.end.x + gap, free.position.x)
+	elif cell.position.x - gap - box.x >= free.position.x:
+		at.x = minf(cell.position.x - gap - box.x, last.x)
+	elif cell.end.y + gap <= last.y:
+		at.y = maxf(cell.end.y + gap, free.position.y)
+	else:
+		at.y = clampf(cell.position.y - gap - box.y, free.position.y, last.y)
+	_ask.position = at
 
 
 func hide_ask() -> void:

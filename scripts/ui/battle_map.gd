@@ -111,6 +111,8 @@ func _refresh() -> void:
 func _on_view() -> void:
 	ground.show_view(cam.visible_rect(), cam.zoom.x)
 	units.set_models_visible(cam.zoom.x >= MODELS_FROM)
+	if _asked_cell != HexMap.NONE:       # the forecast stays beside its target
+		hud.place_ask(_cell_on_screen(_asked_cell))
 	over.queue_redraw()
 
 
@@ -159,7 +161,12 @@ func _forget() -> void:
 func _ask(c: Vector2i, text: String, yes: String, what: Callable) -> void:
 	_asked = what
 	_asked_cell = c
-	hud.ask(text, yes, (map.center(c) - cam.visible_rect().position) * cam.zoom.x)
+	hud.ask(text, yes, _cell_on_screen(c))
+
+
+func _cell_on_screen(c: Vector2i) -> Rect2:
+	var full := Vector2(map.hex, map.radius * 2.0)
+	return Rect2((map.center(c) - full * 0.5 - cam.visible_rect().position) * cam.zoom.x, full * cam.zoom.x)
 
 
 func _confirm() -> void:
