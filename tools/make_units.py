@@ -1,0 +1,160 @@
+"""Unit artwork, version 2: realistic proportions, volumetric shading, weathering.
+Every part is a flat vector shape; the script turns each part into a rounded, lit surface."""
+import cairosvg, io, math, numpy as np, cv2
+from PIL import Image
+OUT='assets/units/'; S=4
+rng=np.random.default_rng(37)
+def limb(x1,y1,x2,y2,w1,w2,f):
+    a=math.atan2(y2-y1,x2-x1); n=(-math.sin(a),math.cos(a)); r1,r2=w1/2,w2/2
+    return (f'<path d="M{x1+n[0]*r1:.1f} {y1+n[1]*r1:.1f} L{x2+n[0]*r2:.1f} {y2+n[1]*r2:.1f} A{r2} {r2} 0 0 0 {x2-n[0]*r2:.1f} {y2-n[1]*r2:.1f} L{x1-n[0]*r1:.1f} {y1-n[1]*r1:.1f} A{r1} {r1} 0 0 0 {x1+n[0]*r1:.1f} {y1+n[1]*r1:.1f}z" fill="{f}"/>')
+P=lambda d,f:f'<path d="{d}" fill="{f}"/>'
+C=lambda x,y,r,f:f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{f}"/>'
+R=lambda x,y,w,h,f,rx=0:f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{f}"/>'
+def noise(h,w,scales=((90,.5),(28,.3),(7,.2))):
+    o=np.zeros((h,w),np.float32)
+    for s,k in scales: o+=cv2.resize(rng.standard_normal((h//s+3,w//s+3)).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)*k
+    return o
+def raster(body,w,h):
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">{body}</svg>'
+    return np.asarray(Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(),output_width=w*S,output_height=h*S))).convert('RGBA')).astype(np.float32)/255
+def build(name,w,h,layers,dust=0.0,out=3):
+    """layer = (svg, bevel radius, metal 0..1, options)"""
+    H,W=h*S,w*S; col=np.zeros((H,W,3),np.float32); al=np.zeros((H,W),np.float32); L=np.array([-.45,-.72,.53]); L/=np.linalg.norm(L)
+    for ly in layers:
+        body,bev,metal=ly[:3]; o=ly[3] if len(ly)>3 else {}
+        im=raster(body,w,h); a=im[...,3]; c=np.where(a[...,None]>0,im[...,:3],0)
+        if 'camo' in o:
+            n1=noise(H,W,((60,1),)); n2=noise(H,W,((75,1),))
+            base=c.copy(); lum=base.mean(2,keepdims=True)
+            for n_,cc in((n1,o['camo'][0]),(n2,o['camo'][1])):
+                m=cv2.GaussianBlur((n_>.55).astype(np.float32),(0,0),1.6)[...,None]; c=c*(1-m)+np.array(cc,np.float32)*(lum/.42)*m
+        d=cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5); b=bev*S; hgt=np.sqrt(np.maximum(b*b-(b-np.minimum(d,b))**2,0)); hgt=cv2.GaussianBlur(hgt,(0,0),max(1.2,b*.16))+noise(H,W,((14,.5),(5,.35)))*(.55 if metal<.5 else .3)
+        gx=cv2.Sobel(hgt,cv2.CV_32F,1,0,ksize=3)/8; gy=cv2.Sobel(hgt,cv2.CV_32F,0,1,ksize=3)/8; nz=1/np.sqrt(gx*gx+gy*gy+1); nx,ny=-gx*nz,-gy*nz
+        lam=np.clip(nx*L[0]+ny*L[1]+nz*L[2],0,1); spec=np.clip(nx*-.3+ny*-.5+nz*.81,0,1)**24*metal
+        sh=(.36+.98*lam)*(1+.07*noise(H,W))
+        c=np.clip(c*sh[...,None]+spec[...,None]*.26,0,1)
+        if metal>.5: # chipped edges
+            e=((d>0)&(d<2.2)&(noise(H,W,((9,1),))>.8))[...,None]; c=np.where(e,c*.4+.36,c)
+        if o.get('shadow',True) and al.any():
+            sm=cv2.GaussianBlur(np.roll(np.roll(a,int(2.2*S),0),int(1.4*S),1),(0,0),2.2*S)*.55; col*=(1-sm*(1-a))[...,None]
+        col=col*(1-a[...,None])+c*a[...,None]; al=al*(1-a)+a
+    if dust:
+        yy=np.linspace(0,1,H,dtype=np.float32)[:,None]; m=np.clip((yy-.45)*1.6+noise(H,W)*.35,0,1)*dust; col=col*(1-m[...,None])+np.array([.47,.41,.31],np.float32)*m[...,None]*(.55+.6*col.mean(2,keepdims=True))
+    g=col.mean(2,keepdims=True); col=np.clip((g+(col-g)*.82-.02)*1.06,0,1); col*=(1+rng.standard_normal((H,W,1)).astype(np.float32)*.022)
+    pm=np.dstack([np.clip(col,0,1)*al[...,None],al]); pm=cv2.resize(pm,(w*out,h*out),interpolation=cv2.INTER_AREA); aa=pm[...,3:]
+    Image.fromarray((np.dstack([np.where(aa>1e-3,pm[...,:3]/np.maximum(aa,1e-3),0),aa]).clip(0,1)*255).astype(np.uint8),'RGBA').save(OUT+name+'.png')
+
+def soldier(name,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,pose):
+    shade=lambda k:'#%02x%02x%02x'%tuple(min(255,int(int(uni[i:i+2],16)*k)) for i in(1,3,5)); dk=shade(.7); LY=[]; A=LY.append
+    kneel=pose!='stand'
+    if kneel: hip=(112,212); kb,fb=(98,284),(44,301); kf,ff=(166,222),(168,298)
+    else:     hip=(114,176); kb,fb=(88,240),(56,303); kf,ff=(152,236),(154,303)
+    dy=hip[1]-176; T=lambda x,y:(x,y+dy)
+    def fold(x,y,w,ang,c): # short darker crease
+        a_=math.radians(ang); return limb(x,y,x+w*math.cos(a_),y+w*math.sin(a_),3.4,1.2,c)
+    boot=lambda f:P(f'M{f[0]-8} {f[1]-4} L{f[0]+7} {f[1]-6} Q{f[0]+10} {f[1]+2} {f[0]+22} {f[1]+6} Q{f[0]+26} {f[1]+13} {f[0]+20} {f[1]+14} H{f[0]-8} Q{f[0]-12} {f[1]+6} {f[0]-8} {f[1]-4}z',shoe)
+    A((boot(fb),4,.25)); A((limb(*kb,*fb,22,13,wrap),6,0)); A((limb(*hip,kb[0],kb[1],36,25,dk),11,0)); A((fold(kb[0]-8,kb[1]-6,17,15,shade(.5))+fold(hip[0]-16,hip[1]+22,18,40,shade(.52)),1.6,0,dict(shadow=False)))
+    A((P(f'M74 {92+dy} Q74 {84+dy} 82 {83+dy} L108 {82+dy} L110 {134+dy} L84 {137+dy} Q76 {136+dy} 75 {128+dy}z','#584d36')+limb(*T(78,84),*T(106,80),15,15,'#6b5f44'),8,0))
+    A((limb(*T(80,77),*T(80,92),3,3,'#352a1c')+limb(*T(100,74),*T(100,90),3,3,'#352a1c'),1.5,.2))
+    A((boot(ff),4,.25)); A((limb(*kf,*ff,23,13,wrap),6,0)); A((''.join(limb(kf[0]+(ff[0]-kf[0])*t-9,kf[1]+(ff[1]-kf[1])*t+3,kf[0]+(ff[0]-kf[0])*t+9,kf[1]+(ff[1]-kf[1])*t-3,1.6,1.6,'#4a4538') for t in(.25,.42,.59,.76)),.8,0,dict(shadow=False)))
+    A((limb(hip[0]+8,hip[1],*kf,38,26,uni),11,0)); A((fold(kf[0]-14,kf[1]-9,20,25,shade(.55))+fold(hip[0]+12,hip[1]+14,20,30,shade(.55)),1.6,0,dict(shadow=False)))
+    A((limb(*T(126,90),*T(166,116),23,18,dk)+limb(*T(166,116),*T(206,103),17,12,dk),7,0))
+    A((P(f'M100 {80+dy} Q112 {66+dy} 134 {70+dy} Q152 {78+dy} 153 {102+dy} Q153 {126+dy} 146 {146+dy} L150 {186+dy} Q126 {197+dy} 94 {188+dy} L97 {146+dy} Q90 {112+dy} 100 {80+dy}z',uni),17,0))
+    A((fold(122,132+dy,24,-12,shade(.6))+fold(104,140+dy,22,14,shade(.6))+fold(128,166+dy,16,70,shade(.62))+fold(108,166+dy,18,95,shade(.62))+fold(136,108+dy,16,35,shade(.62)),1.8,0,dict(shadow=False)))
+    A((P(f'M95 {147+dy} L147 {146+dy} L148 {155+dy} L95 {157+dy}z','#33271a')+R(128,141+dy,13,15,'#46351f',2)+R(113,142+dy,13,15,'#46351f',2)+limb(*T(104,82),*T(140,146),4.4,4.4,'#33271a')+R(143,147+dy,5,7,'#7d7050',1),3,.25))
+    A((R(88,160+dy,24,27,uni2,4)+R(88,160+dy,24,10,shade(.8),3),5,0)); A((C(106,181+dy,10,'#4a4836')+R(103,168+dy,6,6,'#2f2c20',1),6,.2))
+    A((limb(*T(125,78),*T(134,62),21,19,skin),7,0)); A((P(f'M108 {76+dy} Q124 {68+dy} 140 {74+dy} L142 {81+dy} Q124 {77+dy} 108 {84+dy}z',shade(.88)),4,0))
+    A((P(f'M124 {42+dy} Q150 {36+dy} 154 {51+dy} L158 {59+dy} L154 {61+dy} Q154 {65+dy} 152 {70+dy} Q146 {76+dy} 137 {73+dy} Q125 {70+dy} 123 {58+dy}z',skin),9,0))
+    A((P(f'M148 {53+dy} l5 -.6 l0 2 l-5 .8z','#2a1d15')+P(f'M126 {56+dy} L142 {72+dy} L139.5 {74+dy} L123 {59+dy}z','#33271a')+P(f'M150 {66.5+dy} l4 -.4 l0 1.2 l-4 .6z','#6d4733'),.8,0,dict(shadow=False)))
+    if m35: A((P(f'M117 {62+dy} Q109 {30+dy} 134 {25+dy} Q157 {26+dy} 159 {45+dy} L166 {50+dy} L147 {50+dy} Q138 {52+dy} 135 {63+dy} Q126 {66+dy} 117 {62+dy}z',helm),13,.4)); A((C(131,43+dy,1.6,'#2c302b')+limb(*T(118,60),*T(134,61),1.3,1.3,'#2c302b'),.8,.4,dict(shadow=False)))
+    else:   A((P(f'M116 {53+dy} Q112 {25+dy} 137 {24+dy} Q159 {26+dy} 160 {47+dy} L167 {52+dy} Q142 {51+dy} 112 {57+dy}z',helm),13,.35)); A((C(153,41+dy,2.2,'#a08a4c'),1,.8,dict(shadow=False)))
+    if kneel and pose!='kneel':
+        A((limb(*T(120,92),*T(148,130),24,18,uni)+limb(*T(148,130),*T(192,120),17,11,uni),8,0)); A((C(197,119+dy,6.5,skin),4,0))
+    else:
+        x0=126; m=x0+rifle_len; y0,y1=93+dy,82+dy; yl=lambda x:y0+(y1-y0)*(x-x0)/(m-x0)
+        A((P(f'M{x0-6} {y0-6} L{x0+30} {yl(x0+30)-2} L{m-26} {yl(m-26)-1} L{m-26} {yl(m-26)+4.4} L{x0+62} {yl(x0+62)+7.5} L{x0+36} {yl(x0+36)+9} L{x0} {y0+14}z','#523520'),4,.25))
+        A((P(f'M{x0+34} {yl(x0+34)-3.6} L{m} {yl(m)-2.2} L{m} {yl(m)+1.4} L{x0+34} {yl(x0+34)+.8}z','#2a2b2c')+R(m-8,yl(m)-6,2.4,5,'#2a2b2c')+limb(x0+42,yl(x0+42)-2,x0+45,yl(x0+42)+8,3,4,'#3a3b3c')+limb(x0+36,yl(x0+36)+9,x0+44,yl(x0+36)+9,2,2,'#2a2b2c'),1.8,1))
+        A((P(f'M200 {yl(204)+1} q10 -5 16 1 q3 8 -4 11 q-10 2 -14 -4z',skin),4,0))
+        A((limb(*T(120,92),*T(136,130),25,19,uni)+limb(*T(136,130),*T(158,107),18,13,uni),8,0)); A((fold(126,112+dy,16,20,shade(.58))+fold(134,132+dy,15,-30,shade(.58))+fold(116,98+dy,14,60,shade(.62)),1.5,0,dict(shadow=False))); A((P(f'M154 {yl(158)+3} q8 -5 13 0 q2 8 -4 11 q-8 2 -11 -4z',skin),4,0))
+    build(name,360,322,LY,dust=.3)
+cn=dict(uni='#74796b',uni2='#6a6448',helm='#4d554e',wrap='#62665a',shoe='#2a2521',skin='#b08562',m35=True,rifle_len=186)
+jp=dict(uni='#8b7f55',uni2='#77704e',helm='#605a3b',wrap='#958b6e',shoe='#2f2720',skin='#b48b66',m35=False,rifle_len=212)
+for s_,d_ in(('cn',cn),('jp',jp)):
+    soldier(s_+'_rifle',pose='stand',**d_); soldier(s_+'_kneel',pose='kneel',**d_); soldier(s_+'_crew',pose='prone_crew',**d_)
+
+# ---- Vickers 6-ton, single turret ----
+G='#6c7154'; D='#4c4f3d'; K='#25261f'
+trk=P('M20 128 Q14 104 42 100 H304 Q338 101 340 122 Q340 134 322 147 Q312 155 294 155 H78 Q38 154 20 128z',K)
+LY=[(trk,9,.6),(P('M32 127 Q28 110 46 108 H302 Q328 109 330 122 Q328 131 314 141 Q306 147 292 147 H80 Q46 146 32 127z','#1a1b17'),3,.3)]
+LY.append((''.join(R(24+i*9.6,98.5,5.6,4.2,'#3b3c34') for i in range(31))+''.join(R(80+i*9.6,152.5,5.6,4.2,'#3b3c34') for i in range(23)),1.5,.8))
+LY.append((''.join(C(84+i*27.5,138,11.4,'#54573f') for i in range(8)),5,.6)); LY.append((''.join(C(84+i*27.5,138,4,'#33342a') for i in range(8))+''.join(P(f'M{84+i*55} 126 L{111.5+i*55} 126 L{104+i*55} 119 H{91+i*55}z','#54573f') for i in range(4)),2,.7))
+LY.append((C(316,121,14,'#54573f')+C(44,124,12,'#54573f')+''.join(C(106+i*52,107,5,'#54573f') for i in range(4)),4,.6)); LY.append((C(316,121,5,K)+C(44,124,4.5,K)+''.join(C(316+9.5*math.cos(k*1.05),121+9.5*math.sin(k*1.05),1.6,K) for k in range(6)),1.5,.6))
+cam=dict(camo=((.35,.27,.19),(.52,.48,.34)))
+LY.append((P('M16 99 L20 90 L330 92 L344 99z',D),2.5,.8,cam))
+LY.append((P('M30 90 L34 72 L92 68 L104 55 H232 L242 71 L322 78 L328 91z',G),5,.75,cam))
+LY.append((P('M242 71 L322 78 L323 82 L243 76z M34 72 L92 68 L92 72 L35 76z','#7d8266')+R(262,80,24,7,'#1c1d18',1)+''.join(R(42,76+i*4,40,2,'#34362a') for i in range(3)),1,.6))
+LY.append((''.join(C(108+i*12,86,1.3,'#8b8f72') for i in range(11))+''.join(C(110+i*12,60,1.2,'#8b8f72') for i in range(10))+limb(96,64,150,60,3,3,'#3a3b30')+R(152,72,46,10,'#3b3227',2),1,.7))
+LY.append((P('M136 56 L141 22 Q142 18 146 18 H208 Q212 18 213 22 L219 56z',G),9,.8,cam))
+LY.append((P('M156 18 Q157 11 163 11 H188 Q194 11 195 18z',D)+P('M206 32 H220 Q225 32 225 37 V46 Q225 51 220 51 H208z',D),4,.8)); LY.append((R(168,31,18,4,'#171813',1)+''.join(C(147+i*9.5,51,1.2,'#8b8f72') for i in range(8)),1,.5))
+build('cn_tank',360,160,LY,dust=.42)
+build('cn_tank_gun',96,16,[(R(0,2,20,12,D,2),4,.8),(R(16,5,70,6.4,'#40422f'),3,.95),(R(82,3.6,9,9.2,'#2c2d24',1.5),3,.95)])
+
+# ---- naval landing force armoured car ----
+G='#767052'; D='#565139'
+LY=[(''.join(C(x,140,25,'#1c1c1a') for x in(76,232,286)),8,.35),(''.join(C(x,140,15,'#5d583f') for x in(76,232,286)),5,.6),(''.join(C(x,140,5.5,'#2f2d22')+''.join(C(x+10*math.cos(k*1.05),140+10*math.sin(k*1.05),1.5,'#2f2d22') for k in range(6)) for x in(76,232,286)),2,.6)]
+LY.append((P('M24 132 L28 116 H330 L334 132 H314 Q310 112 286 112 Q264 112 259 126 Q254 112 232 112 Q208 112 205 132 H103 Q100 112 76 112 Q52 112 49 132z',D),3,.8))
+LY.append((P('M26 118 L31 90 L112 82 L120 48 H242 L256 80 L326 88 L332 118z',G),5,.75))
+LY.append((P('M120 48 H242 L245 54 H119z M31 90 L112 82 L111 87 L30 94z M256 80 L326 88 L327 92 L257 85z','#8d8767')+''.join(R(x,62,26,6,'#171611',1) for x in(134,196))+R(166,60,24,52,D,1)+''.join(R(272,97+i*5,44,2,'#2e2b1f') for i in range(4)),1,.7))
+LY.append((''.join(C(40+i*13,112,1.3,'#99936f') for i in range(22))+''.join(C(126+i*12,55,1.2,'#99936f') for i in range(10)),1,.7))
+LY.append((P('M140 48 Q140 14 184 14 Q228 14 228 48z',G),13,.8)); LY.append((P('M172 14 Q172 8 184 8 Q196 8 196 14z',D)+''.join(C(148+i*10.4,44,1.3,'#99936f') for i in range(8)),2,.8))
+build('jp_car',360,168,LY,dust=.38)
+build('jp_car_gun',72,14,[(R(0,1,16,12,D,2),4,.8),(R(14,5,50,4,'#1f1f1c'),2,.95),(R(20,3,26,8,'#2c2b26',3),3,.9)])
+
+# ---- 150 mm sFH 18 ----
+G='#656b55'; D='#474c3c'
+sp=''.join(limb(182+9*math.cos(k*math.pi/6),142+9*math.sin(k*math.pi/6),182+32*math.cos(k*math.pi/6),142+32*math.sin(k*math.pi/6),6,5,G) for k in range(12))
+LY=[(limb(12,174,160,122,12,18,G),6,.75),(P('M4 166 L18 158 L30 184 L20 190z',D),3,.8),(limb(60,160,86,151,20,20,D),3,.7),(P('M126 98 L206 108 L212 130 L136 134z',G),5,.75),(C(182,142,43,'#1d1d1a'),6,.4),(C(182,142,36,D),3,.7),(C(182,142,31,'#22231d'),2,.3),(sp,2.5,.7),(C(182,142,11,G),5,.8),(C(182,142,4.5,'#2a2c22'),2,.8),(R(120,92,26,8,D,2)+C(128,96,9,'#33362a'),3,.7)]
+build('cn_howitzer',240,192,LY,dust=.36)
+build('cn_howitzer_gun',256,44,[(R(0,9,46,24,D,3),6,.8),(P('M40 12 L236 16.5 L236 25.5 L40 30z',G),7,.85),(R(232,14,16,14,D,3),5,.85),(R(34,31,110,8,D,3),3,.8),(R(96,11,5,21,D)+R(160,13,4,17,D),2,.8)])
+
+# ---- armoured cruiser Izumo ----
+G='#6b7377'; D='#4b5256'; LT='#7f888c'
+LY=[(P('M8 150 L30 148 L36 142 H872 L914 134 L906 168 Q898 196 868 204 H60 Q26 198 16 172z',G),10,.6)]
+LY.append((P('M12 186 H899 Q888 200 868 204 H60 Q28 199 12 186z','#4d2a24')+P('M10 183 H902 L901 187 H11z','#1b1d1e'),3,.5)); LY.append((P('M36 142 H872 L914 134 L913 138 L872 147 H33z',LT)+''.join(C(90+i*19,163,1.8,'#15181a') for i in range(41))+''.join(limb(60+i*180,186,130+i*180,182,2,4,'#5a4a3e') for i in range(5)),1,.5))
+LY.append((R(212,122,498,20,G),4,.6)); LY.append((R(212,121,498,3,LT)+''.join(R(232+i*66,127,30,11,D,2) for i in range(7)),2,.6)); LY.append((''.join(R(250+i*66,131,30,3,'#2a2e30',1) for i in range(7)),1.4,.9))
+for x in(334,438,542): LY.append((P(f'M{x} 122 L{x+3} 40 H{x+39} L{x+42} 122z',G),16,.6)); LY.append((P(f'M{x+2.4} 54 L{x+3} 40 H{x+39} L{x+39.6} 54z','#191b1c')+R(x+1,58,40,2,D)+R(x+.6,84,41,2,D)+limb(x+21,40,x+21,30,3,2,D),2,.5))
+LY.append((R(640,92,70,30,G,2)+R(238,100,50,22,G,2),4,.6)); LY.append((R(632,88,86,5,D,1)+R(646,76,54,13,G,2)+R(650,98,52,6,'#16191b',1)+R(232,97,62,4,D),2,.6))
+LY.append((limb(672,90,668,-2,6,3,'#4a463e')+limb(262,98,264,4,6,3,'#4a463e')+limb(646,28,694,28,2.4,2.4,'#4a463e')+limb(242,34,286,34,2.4,2.4,'#4a463e'),2,.4)); LY.append((R(660,42,20,12,D,2)+R(253,46,20,11,D,2)+''.join(R(300+i*92,112,26,7,'#8d8a7c',3) for i in range(4)),2.5,.5))
+LY.append((''.join(limb(*a,.8,.8,'#2a2c2d') for a in((668,2,264,8),(668,2,890,138),(264,8,40,146),(672,40,740,140),(262,44,190,142))),.6,0,dict(shadow=False)))
+LY.append((R(738,130,78,12,D,2)+R(112,130,78,12,D,2),3,.7)); LY.append((P('M744 130 Q744 106 768 106 H790 Q808 107 812 130z M186 130 Q186 106 162 106 H140 Q122 107 118 130z',G),10,.7))
+build('jp_izumo',920,212,LY,out=2)
+build('jp_naval_gun',92,12,[(P('M0 1.5 L84 3.6 V8.4 L0 10.5z',D),4,.9),(R(82,2.6,7,6.8,'#2b2f31',1),2,.9)],out=2)
+
+# ---- flags of 1937 ----
+def flag(name,w,h,body):
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">{body}</svg>'; im=np.asarray(Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(),output_width=w*6))).convert('RGB')).astype(np.float32)/255
+    H,W=im.shape[:2]; im*=(1+.03*noise(H,W))[...,None]; im*=(1+.02*np.sin(np.arange(W)*1.6))[None,:,None]; Image.fromarray((im.clip(0,1)*255).astype(np.uint8)).save(f'assets/{name}.png')
+star=' '.join(f'{22.5+(11.25 if k%2==0 else 5.82)*math.sin(k*math.pi/12):.3f},{15-(11.25 if k%2==0 else 5.82)*math.cos(k*math.pi/12):.3f}' for k in range(24))
+flag('flag_cn',90,60,R(0,0,90,60,'#b3202a')+R(0,0,45,30,'#1b2f6b')+f'<polygon points="{star}" fill="#ece7da"/>'+C(22.5,15,6.375,'#1b2f6b')+C(22.5,15,5.625,'#ece7da'))
+flag('flag_jp',90,63,R(0,0,90,63,'#ece7da')+C(44.1,31.5,18.9,'#a81f2b'))
+
+# ---- bases: earth and rubble on a metal tray with a thin side-coloured rim ----
+for n_,rim in(('cn','#35526f'),('jp','#7a3328')):
+    el=lambda rx,ry,f,cy=52:f'<path d="M{170-rx} {cy} C{170-rx} {cy-ry*1.18} {170-rx*.62} {cy-ry} 170 {cy-ry} C{170+rx*.62} {cy-ry} {170+rx} {cy-ry*1.18} {170+rx} {cy} C{170+rx} {cy+ry*1.18} {170+rx*.62} {cy+ry} 170 {cy+ry} C{170-rx*.62} {cy+ry} {170-rx} {cy+ry*1.18} {170-rx} {cy}z" fill="{f}"/>'
+    rub=''.join(R(170+(rng.random()-.5)*250,52+(rng.random()-.5)*44,3+rng.random()*7,2+rng.random()*4,['#6f675a','#4b4338','#7d5a48'][int(rng.integers(3))],1) for _ in range(46))
+    build('base_'+n_,340,106,[(el(166,40,'#1f1e1c',60),5,.7),(el(164,39,rim),4,.8),(el(152,33,'#6a604a'),3,0),(rub,1.6,.1)])
+# ---- concrete strongpoint ----
+def hq(name,dmg):
+    W_='#827d70'; LY=[(P('M20 196 V66 H304 V196z',W_),2,.1),(P('M304 66 L334 82 V196 H304z','#55524a'),1.5,.1),(P('M116 66 V24 H206 V66z',W_)+P('M206 24 L222 33 V66 H206z','#55524a'),2,.1),(R(16,62,290,7,'#9a9586')+R(112,20,96,7,'#9a9586')+R(18,190,288,6,'#6a665b'),2,.1)]
+    win=lambda x,y,w=15,h=18:R(x,y,w,h,'#15140f')
+    LY.append((''.join(win(36+i*30,y) for y in(84,113,142) for i in range(9))+win(132,38,17,11)+win(172,38,17,11)+R(148,170,26,26,'#15140f')+''.join(P(f'M{312+i*10} {y+i*4} h5 v15 h-5z','#15140f') for y in(92,121,150) for i in range(2)),1,0))
+    LY.append((''.join(R(34+i*30,y+18,19,3,'#9a9586') for y in(84,113,142) for i in range(9)),1,.1))
+    if dmg:
+        LY.append((P('M20 64 H98 L88 88 L104 98 L80 116 L92 134 L56 126 L42 146 L20 134z','#1c1a16'),3,0)); LY.append((P('M112 20 H156 L146 38 L156 50 L134 62 L112 66z','#1c1a16'),3,0))
+        LY.append((''.join(limb(26+i*13,66+i*2,32+i*12,92+(i*7)%24,2.4,1.4,'#4a3d30') for i in range(6))+P('M96 64 l9 28 l-10 22 l12 26 l-6 30 M95 64 l7 28 l-10 22 l12 26 l-8 30z','#1c1a16')+P('M250 66 l-9 24 l13 20 l-11 32 l3 0 l11 -32 l-13 -20 l9 -24z','#1c1a16'),1,.2))
+        LY.append((''.join(R(2+rng.random()*110,176+rng.random()*24-(16 if i%3==0 else 0),6+rng.random()*17,5+rng.random()*10,['#8c8778','#6b675c','#4d4a42'][i%3],1) for i in range(46)),2.5,.1))
+    LY.append((''.join(f'<ellipse cx="{30+i*23}" cy="{199-(i%2)*2}" rx="14" ry="7" fill="#7f7354"/>' for i in range(13)),6,0)); LY.append((''.join(f'<ellipse cx="{42+i*23}" cy="{189-(i%2)*2}" rx="13" ry="6.5" fill="#8a7d5b"/>' for i in range(11) if not 110<42+i*23<190),6,0))
+    build(name,344,212,LY,dust=.35); os.replace(OUT+name+'.png',f'assets/{name}.png')
+import os
+hq('hq',0); hq('hq_hit',1)
+build('sandbags',176,60,[(''.join(f'<ellipse cx="{20+i*27}" cy="46" rx="16" ry="9" fill="#7f7354"/>' for i in range(6)),8,0),(''.join(f'<ellipse cx="{33+i*27}" cy="32" rx="16" ry="9" fill="#887b5a"/>' for i in range(5)),8,0),(''.join(f'<ellipse cx="{47+i*27}" cy="18" rx="15" ry="8.5" fill="#8d8060"/>' for i in range(4)),8,0)]); os.replace(OUT+'sandbags.png','assets/sandbags.png')
