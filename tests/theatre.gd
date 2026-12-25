@@ -36,10 +36,14 @@ func _run() -> void:
 	current_scene._buttons["theatre"].pressed.emit()
 	var t := _page(current_scene)
 	_expect(t != null and t.day == 0, "主菜单能打开战区全图")
-	for i in 8:
+	for i in t._d["days"].size():
 		t.buttons["day%d" % i].pressed.emit()
 		_expect(t.day == i and t._text.text.contains("来源"), "翻到" + t.buttons["day%d" % i].text)
 		await _shot("t_day%d" % i)
+	t.buttons["lost"].pressed.emit()
+	await _shot("t_lost3")
+	_expect(t._text.text.contains("为什么要守松江"), "讲清楚松江丢了会怎样")
+	t.buttons["day7"].pressed.emit()
 	t.buttons["lost"].pressed.emit()
 	await _shot("t_lost2")
 	_expect(t._text.text.contains("为什么要守大场"), "讲清楚大场丢了会怎样")
@@ -62,7 +66,7 @@ func _run() -> void:
 	for i in 4:
 		await process_frame
 	_expect(_page(current_scene) == null, "能返回")
-	for id: String in ["luodian_1937", "shanghai_1937", "dachang_1937"]:
+	for id: String in ["luodian_1937", "shanghai_1937", "dachang_1937", "hangzhouwan_1937"]:
 		Session.battle = id
 		change_scene_to_file(Session.FIGHT)
 		for i in 60:

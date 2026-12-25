@@ -32,7 +32,7 @@ func _init(p_state: BattleState = null) -> void:
 	state = p_state
 	layer = 6
 	_d = JSON.parse_string(FileAccess.get_file_as_string("res://battles/theatre.json"))
-	var now: int = state.date() if state else {"luodian_1937": 823, "dachang_1937": 1014}.get(Session.battle, 814)
+	var now: int = state.date() if state else {"luodian_1937": 823, "dachang_1937": 1014, "hangzhouwan_1937": 1105}.get(Session.battle, 814)
 	for i in (_d["days"] as Array).size():
 		if int(_d["days"][i]["date"]) <= now:
 			day = i
@@ -92,15 +92,14 @@ func _ready() -> void:
 	_world.add_child(_ground)
 	for id: String in _d["maps"]:
 		_sizes[id] = HexMap.load_file("res://battles/%s/map.json" % id).size
-	_mid = _area().get_center()
 	_box.gui_input.connect(_on_box)
 	_box.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_ink.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ink.draw.connect(_paint)
 	_box.add_child(_ink)
-	_box.resized.connect(_fit)
-	_fit()
+	_box.resized.connect(func() -> void: _home())
+	_home()
 	show_day(day)
 
 
@@ -108,6 +107,14 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		closed.emit()
+
+
+## Shows the part of the map that belongs to the day.
+func _home() -> void:
+	var v: Array = _d["days"][day].get("view", _d["view"])
+	_mid = Vector2(v[0], v[1])
+	_z = maxf(1.0, _box.size.x) / float(v[2])
+	_fit()
 
 
 func _fit() -> void:
@@ -157,7 +164,10 @@ func _on_box(e: InputEvent) -> void:
 
 
 func show_day(i: int) -> void:
+	var moved: bool = _d["days"][i].get("view", _d["view"]) != _d["days"][day].get("view", _d["view"])
 	day = i
+	if moved:
+		_home()
 	_lost = false
 	_tell()
 
@@ -224,8 +234,11 @@ func _paint() -> void:
 		var k: Array = _d["maps"][id]
 		var a := _p([k[0], k[1]])
 		var size := _sizes[id] * float(k[2]) * _world.scale.x
+		var turn: float = k[3] if k.size() > 3 else 0.0            # one map stands a little askew to the others
 		var here := id == Session.battle
-		_ink.draw_rect(Rect2(a, size), Color("c9a24a", 0.95 if here else 0.5), false, 2.5 if here else 1.5)
+		_ink.draw_set_transform(a, turn)
+		_ink.draw_rect(Rect2(Vector2.ZERO, size), Color("c9a24a", 0.95 if here else 0.5), false, 2.5 if here else 1.5)
+		_ink.draw_set_transform(Vector2.ZERO)
 		_write(a + Vector2(8, 14), Session.about(id)["name"], 17, Color("e6c878", 1.0 if here else 0.75), 0.0)
 	var d: Dictionary = _d["days"][day]
 	if d.has("front") and not _lost:
@@ -279,7 +292,7 @@ func _troops() -> void:
 	for u in state.units:
 		if not u.on_map():
 			continue
-		var c := state.map.center(u.cell) * float(k[2]) + Vector2(k[0], k[1])
+		var c := state.map.center(u.cell).rotated(k[3] if k.size() > 3 else 0.0) * float(k[2]) + Vector2(k[0], k[1])
 		var o := _p([c.x, c.y]) - s * 0.5
 		_ink.draw_rect(Rect2(o, s), (BLUE if u.side == "CN" else RED).lightened(0.08))
 		_ink.draw_rect(Rect2(o, s), Color(0.95, 0.92, 0.84, 0.9), false, 1.0)

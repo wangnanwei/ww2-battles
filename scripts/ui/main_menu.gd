@@ -233,6 +233,16 @@ func _choice_page() -> Control:
 		_buttons["last"] = b
 		foot.add_child(b)
 		foot.move_child(b, 1)
+	if Session.json("texts.json").has("ending"):     # the campaign in one minute
+		var b := Look.button("看总结：会战的三个月", 46, 19)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.custom_minimum_size.x = 260
+		b.pressed.connect(func() -> void:
+			Session.film = "ending.json"
+			get_tree().change_scene_to_file(Session.OPENING))
+		_buttons["ending"] = b
+		foot.add_child(b)
+		foot.move_child(b, 1)
 	a[1].add_child(foot)
 	return a[0]
 
@@ -265,7 +275,7 @@ func _card(kind: String, heading: String, sub: String, text: String, facts: Arra
 	if sub != "":
 		box.add_child(Look.text(Label.new(), sub, 21, Look.DIM))
 	var r := Look.rich(RichTextLabel.new(), 20)
-	r.custom_minimum_size = Vector2(600 if _cards < 3 else 460, 250)
+	r.custom_minimum_size = Vector2(600 if _cards < 3 else 460 if _cards == 3 else 360, 250 if _cards < 4 else 330)
 	r.text = text + "\n\n" + "\n".join(facts.map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
 	box.add_child(r)
 	var b := Look.main(Look.button(yes, 54))

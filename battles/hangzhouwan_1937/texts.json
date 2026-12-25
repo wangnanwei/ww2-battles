@@ -1,1 +1,62 @@
-{"year":1937,"title":"淞沪会战"}
+{
+ "title": "淞沪会战",
+ "year": 1937,
+ "sub": "1937年11月　杭州湾登陆与大撤退",
+ "levels": [
+  "简单：日军飞机每个白天1次，11月9日起2次，日军有时判断失误。",
+  "普通：日军飞机每个白天2次，11月9日起3次，夜里不主动进攻。",
+  "困难：日军飞机每个白天3次，11月9日起4次，夜里也会进攻。"
+ ],
+ "deploy": {
+  "history": "先用很少的兵拖住日军，再让大部队从昆山、太仓公路和往苏州的小路撤走。绿色的是大部队，不能进攻，接到命令以前不能动。\n\n松江和黄浦江一带的部队可以重新摆放，别的部队留在原地。",
+  "early": "先用很少的兵拖住日军，再让大部队从昆山、太仓公路和往苏州的小路撤走。绿色的是大部队，不能进攻，接到命令以前不能动。\n\n松江和黄浦江一带的部队可以重新摆放，别的部队留在原地。"
+ },
+ "first_day": {
+  "early": "这一局里，撤退命令5日夜就下达，右翼6日白天就能走。苏州河北岸的日军也会提前追过来。"
+ },
+ "not_history": {
+  "early": "撤退命令早三天下达，没有在历史上发生。"
+ },
+ "short": {
+  "baihe": "白鹤港",
+  "zhaotun": "赵屯桥"
+ },
+ "shorter": {},
+ "unlisted": [
+  "kunshantie",
+  "jinsi",
+  "ganxiang",
+  "lvxiang",
+  "xincang",
+  "yexie",
+  "litahui",
+  "huayang",
+  "tianmashan",
+  "guangfulin",
+  "liantang",
+  "zhonggu",
+  "zhudi",
+  "jiwang",
+  "xinzhuang",
+  "lujiabang",
+  "qiandun",
+  "waigang",
+  "caojing",
+  "to_suzhou",
+  "to_taicang",
+  "to_luzhi",
+  "to_shanghai",
+  "bay",
+  "dianshan"
+ ],
+ "view": [
+  4300,
+  8400,
+  0.2
+ ],
+ "dig": "挖战壕",
+ "night": "日军飞机不出动，纵队在路上安全，但是所有部队走得慢；日军移动力减1",
+ "ruin": "这一片房屋成了废墟，掩护反而多了一点",
+ "full": "旅",
+ "ending": "接着看：淞沪会战的三个月"
+}

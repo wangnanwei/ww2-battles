@@ -11,6 +11,7 @@ const RED := Color("96402f")
 
 var time := 0.0
 var _film: Dictionary
+var _file := ""
 var _region: Dictionary
 var _size := Vector2.ZERO
 var _world := Node2D.new()
@@ -31,7 +32,9 @@ var _flags := {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://a
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(WATER)
-	_film = Session.json("opening.json")
+	_file = Session.film
+	Session.film = "opening.json"
+	_film = Session.json(_file)
 	_region = Session.json("region.json")
 	var m := HexMap.load_file(Session.folder() + "/map.json")
 	_size = m.size
@@ -103,7 +106,7 @@ func _leave() -> void:
 	if _over:
 		return
 	_over = true
-	if not Session.battle in _settings.seen:
+	if _file == "opening.json" and not Session.battle in _settings.seen:
 		_settings.seen.append(Session.battle)
 		_settings.save()
 	get_tree().change_scene_to_file.call_deferred(Session.MENU)
@@ -127,7 +130,8 @@ func _look(t: float) -> void:
 	_view = Rect2(at - screen * 0.5 / _z, screen / _z)
 	_world.scale = Vector2(_z, _z)
 	_world.position = -_view.position * _z
-	_ground.modulate.a = smoothstep(0.022, 0.05, _z)
+	var fade: Array = _film.get("fade", [0.022, 0.05])        # from which scale on the painted map shows
+	_ground.modulate.a = smoothstep(fade[0], fade[1], _z)
 	_ground.visible = _ground.modulate.a > 0.0
 	_rivers.queue_redraw()
 	_signs.queue_redraw()
@@ -150,9 +154,10 @@ func _paint_coast() -> void:
 func _paint_rivers() -> void:
 	for i in _shores.size():
 		_line(_shores[i], _boxes[i], Color8(45, 55, 54), 2.0 / _z)
+	var wide: Array = _film.get("river", [330.0, 70.0])
 	for i in _streams.size():
 		var big: bool = i in _region.get("wide", [3, 5])        # the Huangpu
-		_line(_streams[i], _boxes[_shores.size() + i], WATER, maxf((330.0 if big else 70.0), (3.0 if big else 1.8) / _z))
+		_line(_streams[i], _boxes[_shores.size() + i], WATER, maxf((wide[0] if big else wide[1]), (3.0 if big else 1.8) / _z))
 
 
 ## The lines keep their width on the screen, so they are drawn anew in every frame; those out of sight are left out.
@@ -183,7 +188,7 @@ func _write(at: Vector2, s: String, fs: int, col: Color, halo: Color, hs := 8, a
 func _paint_signs() -> void:
 	var screen := _signs.size
 	var frame := Rect2(_at(0, 0), _size * _z)
-	if frame.size.x < screen.x * 0.98:
+	if frame.size.x < screen.x * 0.98 and _film.get("fade", [0])[0] < 1:
 		_signs.draw_rect(frame, Color("c9a24a", 0.85), false, 2.0)
 	for a: Array in _film["areas"]:
 		var s := _seen(a[0], a[1])
@@ -201,6 +206,8 @@ func _paint_signs() -> void:
 		var s := _seen(a[0], a[1])
 		if s > 0:
 			_plate(_at(a[2], a[3]), a[4], a[5], a[6], s)
+	for c: Array in _film.get("cards", []):
+		_card(c, _seen(c[0], c[1]))
 	var bar := screen.y * BAR
 	_signs.draw_rect(Rect2(0, 0, screen.x, bar), Color("0e0d0b"))
 	_signs.draw_rect(Rect2(0, screen.y - bar, screen.x, bar), Color("0e0d0b"))
@@ -217,6 +224,18 @@ func _paint_signs() -> void:
 	var dark := maxf(1.0 - time / 0.8, clampf((time - _film["length"] + 0.7) / 0.6, 0.0, 1.0))
 	if dark > 0:
 		_signs.draw_rect(Rect2(Vector2.ZERO, screen), Color(0.05, 0.045, 0.04, dark))
+
+
+## A few lines over the darkened map: the first is the heading.
+func _card(c: Array, s: float) -> void:
+	if s <= 0:
+		return
+	var screen := _signs.size
+	_signs.draw_rect(Rect2(Vector2.ZERO, screen), Color(0.055, 0.05, 0.043, 0.82 * s))
+	var lines: Array = c[2]
+	var y := screen.y * 0.5 - (lines.size() - 1) * 36.0
+	for i in lines.size():
+		_write(Vector2(screen.x * 0.5, y + i * 72.0), lines[i], 40 if i == 0 else 30, Color(0.86, 0.72, 0.4, s) if i == 0 else Color(0.92, 0.88, 0.78, s), Color.BLACK, 0)
 
 
 ## Flag, sign of the arm and name.
