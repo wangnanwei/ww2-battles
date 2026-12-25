@@ -5,23 +5,26 @@ extends CanvasLayer
 
 signal closed
 
-const LAND := Color8(150, 141, 116)
-const WATER := Color8(67, 83, 84)
 const BLUE := Color("3f6d99")
 const RED := Color("96402f")
 const SIDE := 470.0
+const NEAREST := 0.42             ## the most the map can be enlarged
 
 var buttons: Dictionary[String, Button] = {}
 var state: BattleState             ## null in the main menu
 var day := 0                       ## index into the days of the data
 var _d: Dictionary
-var _region: Dictionary
+var _ground := MapGround.new()
+var _z := 0.0                     ## pixels on the screen for one unit of the map
+var _mid := Vector2.ZERO           ## the point of the map in the middle
+var _drag := false
 var _today := -1                   ## the day that fits the battle now
 var _lost := false                 ## showing what the loss of Luodian would mean
 var _box := Control.new()
 var _world := Node2D.new()
 var _ink := Control.new()
 var _text := RichTextLabel.new()
+var _sizes: Dictionary[String, Vector2] = {}
 var _flags := {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
@@ -29,8 +32,7 @@ func _init(p_state: BattleState = null) -> void:
 	state = p_state
 	layer = 6
 	_d = JSON.parse_string(FileAccess.get_file_as_string("res://battles/theatre.json"))
-	_region = JSON.parse_string(FileAccess.get_file_as_string("res://battles/luodian_1937/region.json"))
-	var now := state.date() if state else 823 if Session.battle != BattleState.FIRST else 814
+	var now: int = state.date() if state else {"luodian_1937": 823, "dachang_1937": 1014}.get(Session.battle, 814)
 	for i in (_d["days"] as Array).size():
 		if int(_d["days"][i]["date"]) <= now:
 			day = i
@@ -70,7 +72,7 @@ func _init(p_state: BattleState = null) -> void:
 	_text.add_theme_constant_override("line_separation", 5)
 	_text.meta_clicked.connect(func(url: Variant) -> void: OS.shell_open(str(url)))
 	right.add_child(_text)
-	var what := Look.button(_d["if_lost"]["button"], 52, 21)
+	var what := Look.button("", 52, 21)
 	what.toggle_mode = true
 	what.pressed.connect(func() -> void: show_loss(not _lost))
 	buttons["lost"] = what
@@ -83,15 +85,16 @@ func _init(p_state: BattleState = null) -> void:
 
 func _ready() -> void:
 	_box.add_child(_world)
-	_world.draw.connect(_paint_land)
+	var k: Array = _d["ground"]
+	_ground.setup("res://battles/theatre", Vector2(k[3], k[4]))
+	_ground.position = Vector2(k[0], k[1])
+	_ground.scale = Vector2.ONE * float(k[2])
+	_world.add_child(_ground)
 	for id: String in _d["maps"]:
-		var k: Array = _d["maps"][id]
-		var g := MapGround.new()
-		g.setup("res://battles/%s/map" % id, HexMap.load_file("res://battles/%s/map.json" % id).size)
-		g.position = Vector2(k[0], k[1])
-		g.scale = Vector2.ONE * float(k[2])
-		g.modulate = Color(0.94, 0.94, 0.9)
-		_world.add_child(g)
+		_sizes[id] = HexMap.load_file("res://battles/%s/map.json" % id).size
+	_mid = _area().get_center()
+	_box.gui_input.connect(_on_box)
+	_box.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_ink.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ink.draw.connect(_paint)
@@ -108,10 +111,49 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _fit() -> void:
-	var z := _box.size.x / float(_d["view"][2])
-	_world.scale = Vector2.ONE * z
-	_world.position = _box.size * 0.5 - Vector2(_d["view"][0], _d["view"][1]) * z
+	var a := _area()
+	_z = clampf(_z, maxf(_box.size.x / a.size.x, _box.size.y / a.size.y), NEAREST)
+	var half := _box.size * 0.5 / _z
+	_mid = _mid.clamp(a.position + half, a.end - half)
+	_world.scale = Vector2.ONE * _z
+	_world.position = _box.size * 0.5 - _mid * _z
+	var u: float = _d["ground"][2]
+	_ground.show_view(Rect2((_mid - half - a.position) / u, half * 2.0 / u), _z * u)
 	_ink.queue_redraw()
+
+
+## The painted part of the map.
+func _area() -> Rect2:
+	var k: Array = _d["ground"]
+	return Rect2(k[0], k[1], float(k[3]) * k[2], float(k[4]) * k[2])
+
+
+## Enlarges the map around a point of the box.
+func zoom_at(at: Vector2, by: float) -> void:
+	var under := _mid + (at - _box.size * 0.5) / _z
+	_z *= by
+	_fit()
+	_mid = under - (at - _box.size * 0.5) / _z
+	_fit()
+
+
+func _on_box(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		match e.button_index:
+			MOUSE_BUTTON_LEFT:
+				_drag = e.pressed
+			MOUSE_BUTTON_WHEEL_UP:
+				zoom_at(e.position, 1.12)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				zoom_at(e.position, 1.0 / 1.12)
+	elif e is InputEventMagnifyGesture:
+		zoom_at(e.position, e.factor)
+	elif e is InputEventPanGesture:
+		_mid += e.delta * 14.0 / _z
+		_fit()
+	elif e is InputEventMouseMotion and _drag:
+		_mid -= e.relative / _z
+		_fit()
 
 
 func show_day(i: int) -> void:
@@ -129,9 +171,10 @@ func _tell() -> void:
 	for i in (_d["days"] as Array).size():
 		buttons["day%d" % i].button_pressed = i == day
 	buttons["lost"].button_pressed = _lost
+	buttons["lost"].text = _loss()["button"]
 	var d: Dictionary = _d["days"][day]
-	var from: Dictionary = _d["if_lost"] if _lost else d
-	var t := "[font_size=27][color=#c9a24a]%s[/color][/font_size]\n\n%s\n" % ["为什么要守罗店" if _lost else d["name"] + "　" + d["title"], from["text"]]
+	var from: Dictionary = _loss() if _lost else d
+	var t := "[font_size=27][color=#c9a24a]%s[/color][/font_size]\n\n%s\n" % [_loss()["title"] if _lost else d["name"] + "　" + d["title"], from["text"]]
 	if _live() and not _lost:
 		t += "\n[color=#8fb7d6]小方块是你这一局里部队现在的位置，数字是兵力。其余各师按史料画。[/color]\n"
 	t += "\n[font_size=15][color=#8f866f]来源：\n"
@@ -142,31 +185,21 @@ func _tell() -> void:
 	_ink.queue_redraw()
 
 
+## The question that belongs to this day: first Luodian, from October on Dachang.
+func _loss() -> Dictionary:
+	var out: Dictionary = _d["if_lost"][0]
+	for l: Dictionary in _d["if_lost"]:
+		if int(l["from"]) <= int(_d["days"][day]["date"]):
+			out = l
+	return out
+
+
 ## Does the page show the troops of the battle that is being played, instead of the history?
 func _live() -> bool:
 	return state != null and day == _today
 
 
 # ---- drawing
-
-func _poly(a: Array) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for q: Array in a:
-		p.append(Vector2(q[0], q[1]))
-	return p
-
-
-func _paint_land() -> void:
-	_world.draw_rect(Rect2(-90000, -90000, 200000, 200000), WATER)
-	for a: Array in _region["land"]:
-		_world.draw_colored_polygon(_poly(a), LAND)
-	for a: Array in _region["lakes"]:
-		_world.draw_colored_polygon(_poly(a), WATER)
-	var i := 0
-	for a: Array in _region["rivers"]:
-		_world.draw_polyline(_poly(a), WATER, 300.0 if i in _region["wide"] else 70.0, true)
-		i += 1
-
 
 func _p(a: Array) -> Vector2:
 	return _world.position + Vector2(a[0], a[1]) * _world.scale.x
@@ -186,28 +219,11 @@ func _write(at: Vector2, s: String, fs: int, col: Color, align := 0.5) -> void:
 	_ink.draw_string(Look.FONT, o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
-func _along(way: Dictionary, col: Color) -> void:
-	if way["name"] == "":
-		return
-	var at := _p(way["at"])
-	_ink.draw_set_transform(at, way["at"][2])
-	_write(Vector2.ZERO, way["name"], 16, col)
-	_ink.draw_set_transform(Vector2.ZERO)
-
-
 func _paint() -> void:
-	for r: Dictionary in _d["roads"]:
-		_ink.draw_polyline(_line(r["line"]), Color(0.16, 0.13, 0.08, 0.75), 5.0, true)
-		_ink.draw_polyline(_line(r["line"]), Color("d9cba0"), 2.6, true)
-	for r: Dictionary in _d["rails"]:
-		var p := _line(r["line"])
-		_ink.draw_polyline(p, Color("211d18"), 5.0, true)
-		for i in p.size() - 1:
-			_ink.draw_dashed_line(p[i], p[i + 1], Color("e8e0cc"), 2.4, 9.0)
 	for id: String in _d["maps"]:
 		var k: Array = _d["maps"][id]
 		var a := _p([k[0], k[1]])
-		var size := Vector2(9920, 8314) * float(k[2]) * _world.scale.x
+		var size := _sizes[id] * float(k[2]) * _world.scale.x
 		var here := id == Session.battle
 		_ink.draw_rect(Rect2(a, size), Color("c9a24a", 0.95 if here else 0.5), false, 2.5 if here else 1.5)
 		_write(a + Vector2(8, 14), Session.about(id)["name"], 17, Color("e6c878", 1.0 if here else 0.75), 0.0)
@@ -218,8 +234,10 @@ func _paint() -> void:
 		_ink.draw_polyline(p, BLUE, 6.0, true)
 	for w: Array in _d["waters"]:
 		_write(_p([w[1], w[2]]), w[0], 24, Color("a9c8cb"))
-	for r: Dictionary in _d["roads"] + _d["rails"]:
-		_along(r, Color("efe4c4"))
+	for r: Array in _d["names"]:
+		_ink.draw_set_transform(_p([r[1], r[2]]), r[3])
+		_write(Vector2.ZERO, r[0], 16, Color("efe4c4"))
+	_ink.draw_set_transform(Vector2.ZERO)
 	for t: Array in _d["places"]:
 		var at := _p([t[1], t[2]])
 		var big := int(t[3])
@@ -233,8 +251,9 @@ func _paint() -> void:
 			_plate(_p(u["at"]), u["side"], u["name"] + ("？" if u["tag"] != "史实" else ""))
 	if _live():
 		_troops()
+	_write(Vector2(12, _box.size.y - 16), "滚轮放大缩小，按住拖动", 16, Look.DIM, 0.0)
 	if _lost:
-		for a: Dictionary in _d["if_lost"]["arrows"]:
+		for a: Dictionary in _loss()["arrows"]:
 			_arrow(_line(a["line"]), a["text"])
 
 
@@ -242,7 +261,9 @@ func _plate(at: Vector2, side: String, text: String) -> void:
 	var fs := 18
 	var h := 27.0
 	var w := Look.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 46.0
-	var o := (at - Vector2(w, h) * 0.5).clamp(Vector2(4, 4), _box.size - Vector2(w + 4, h + 4))
+	if not Rect2(Vector2.ZERO, _box.size).grow(60).has_point(at):
+		return
+	var o := at - Vector2(w, h) * 0.5
 	var col := BLUE if side == "CN" else RED
 	_ink.draw_rect(Rect2(o + Vector2(2, 3), Vector2(w, h)), Color(0, 0, 0, 0.4))
 	_ink.draw_rect(Rect2(o, Vector2(w, h)), Color(0.1, 0.095, 0.085, 0.95))

@@ -36,18 +36,33 @@ func _run() -> void:
 	current_scene._buttons["theatre"].pressed.emit()
 	var t := _page(current_scene)
 	_expect(t != null and t.day == 0, "主菜单能打开战区全图")
-	for i in 5:
+	for i in 8:
 		t.buttons["day%d" % i].pressed.emit()
 		_expect(t.day == i and t._text.text.contains("来源"), "翻到" + t.buttons["day%d" % i].text)
 		await _shot("t_day%d" % i)
 	t.buttons["lost"].pressed.emit()
+	await _shot("t_lost2")
+	_expect(t._text.text.contains("为什么要守大场"), "讲清楚大场丢了会怎样")
+	t.buttons["day2"].pressed.emit()
+	t.buttons["lost"].pressed.emit()
 	await _shot("t_lost")
 	_expect(t._text.text.contains("为什么要守罗店"), "讲清楚罗店丢了会怎样")
+	t.buttons["day5"].pressed.emit()
+	for i in 20:
+		t.zoom_at(t._p(t._d["places"][3].slice(1)), 1.12)
+	for i in 90:
+		await process_frame
+	await _shot("t_near")
+	_expect(t._z > 0.3, "能放大")
+	for i in 40:
+		t.zoom_at(Vector2(10, 10), 0.8)
+	var k: Array = t._d["ground"]
+	_expect(t._p([k[0], k[1]]).x <= 0.5 and t._p([k[0], k[1]]).y <= 0.5, "缩到最小，也不露出边")
 	t.buttons["back"].pressed.emit()
 	for i in 4:
 		await process_frame
 	_expect(_page(current_scene) == null, "能返回")
-	for id: String in ["luodian_1937", "shanghai_1937"]:
+	for id: String in ["luodian_1937", "shanghai_1937", "dachang_1937"]:
 		Session.battle = id
 		change_scene_to_file(Session.FIGHT)
 		for i in 60:
