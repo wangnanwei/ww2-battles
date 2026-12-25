@@ -700,7 +700,7 @@ func _cell_text(c: Vector2i, p: Dictionary) -> String:
 	if state is FieldState and not hud.only_map():
 		var f := state as FieldState
 		if f.is_town(c):
-			t += "\n[color=#d9a441]镇里不能挖战壕，挨飞机和炮弹时伤害加倍[/color]"
+			t += "\n[color=#d9a441]镇里不能挖战壕，挨飞机和炮弹时，损失是镇外的两倍多[/color]"
 		elif f.is_camp(c):
 			t += "\n[color=#8fb7d6]集结地：不动时恢复2点，每回合最多3个部队[/color]"
 	if state.in_ship_range(c):
@@ -722,7 +722,7 @@ func _field_text(u: BattleUnit) -> String:
 		elif not state.near_enemy(u.cell, u.side):
 			t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点；到集结地恢复2点[/color]"
 	if u.side == BattleState.PLAYER and f.is_town(u.cell):
-		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸加倍[/color]"
+		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸时损失是镇外的两倍多[/color]"
 	return t
 
 

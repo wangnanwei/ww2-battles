@@ -217,7 +217,7 @@ func _air_target(seen_only := false) -> Vector2i:
 	var best := HexMap.NONE
 	var top := -INF
 	for u in list:
-		var hit := s._force(2.0 * (FieldState.IN_TOWN if f.is_town(u.cell) else 1.0), 10, u)
+		var hit := s._force(2.0 * (f.town_share() if f.is_town(u.cell) else 1.0), 10, u)
 		var x := minf(hit, u.strength) * 1.2 + (2.0 if hit >= u.strength else 0.0)
 		if _attack:
 			x += maxf(0.0, 3.0 - s.map.distance(u.cell, _aim))

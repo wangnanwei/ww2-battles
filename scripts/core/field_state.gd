@@ -6,7 +6,6 @@ extends BattleState
 const RAID_BACK := 0.5         ## share of the return fire that Chinese infantry takes when it attacks at night
 const LANDED := 1.5            ## a battalion that has just come ashore suffers this much more
 const LANDING_LOSS := 2        ## lost by those who land beside Chinese troops
-const IN_TOWN := 2.0           ## bombs and shells on a town
 const TRENCH := 2
 const QUIET := 2               ## an enemy this near keeps replacements away
 
@@ -72,6 +71,11 @@ func _force(base: float, strength: int, target: BattleUnit, cover_share := 1.0) 
 
 # ---- the town
 
+## Bombs and shells hurt so much more in a town.
+func town_share() -> float:
+	return float(_f["town"])
+
+
 func is_town(c: Vector2i) -> bool:
 	return map.has_cell(c) and map.terrain_key(c) == "T"
 
@@ -88,7 +92,9 @@ func flips(id: String) -> int:
 # ---- bombs and shells
 
 func air_shots() -> int:
-	return 0 if is_night() else int(_f["air"]["sorties"][level])
+	if is_night():
+		return 0
+	return int(_f["air"]["sorties"][level]) + (int(_f["air"]["more"][level]) if date() >= int(_f["air"]["more_from"]) else 0)
 
 
 func battery_shots() -> int:
@@ -104,8 +110,8 @@ func _refresh(side: String) -> void:
 
 func _bomb(kind: String, c: Vector2i, g: Dictionary, share: float) -> Dictionary:
 	var o := unit_at(c)
-	var twice := IN_TOWN if is_town(c) else 1.0
-	var e := {"k": kind, "at": c, "target": o.id, "hit": mini(_most(o), _roll(_force(g["soft"] * share * twice, 10, o))), "dead": false, "fort": 0, "broke": false}
+	var more := town_share() if is_town(c) else 1.0
+	var e := {"k": kind, "at": c, "target": o.id, "hit": mini(_most(o), _roll(_force(g["soft"] * share * more, 10, o))), "dead": false, "fort": 0, "broke": false}
 	e.merge(_hit_fort(c, o.side, g["fort"] * share), true)
 	_hurt(o, e["hit"])
 	e["dead"] = o.strength <= 0
@@ -376,7 +382,7 @@ func _end(r: String, why: String) -> void:
 	var i := steps.find(r)
 	if i >= 0 and i < 3 and losses(PLAYER) > total(PLAYER) * float(_f["heavy_loss"]):
 		r = steps[i + 1]
-		why += "但损失超过总兵力的四分之三，结果降一级。"
+		why += "损失超过总兵力的四分之三，结果降一级。"
 	super(r, why)
 
 
