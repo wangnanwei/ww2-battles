@@ -21,7 +21,7 @@ var _z := 0.0                     ## pixels on the screen for one unit of the ma
 var _mid := Vector2.ZERO           ## the point of the map in the middle
 var _drag := false
 var _today := -1                   ## the day that fits the battle now
-var _lost := false                 ## showing what the loss of Luodian would mean
+var _lost := false                 ## showing what the loss of the key place of this day would mean
 var _box := Control.new()
 var _world := Node2D.new()
 var _ink := Control.new()
@@ -34,7 +34,7 @@ func _init(p_state: BattleState = null) -> void:
 	state = p_state
 	layer = 6
 	_d = JSON.parse_string(FileAccess.get_file_as_string("res://battles/theatre.json"))
-	var now: int = state.date() if state else {"luodian_1937": 823, "dachang_1937": 1014, "hangzhouwan_1937": 1105}.get(Session.battle, 814)
+	var now: int = state.date() if state else {"luodian_1937": 823, "dachang_1937": 1014, "hangzhouwan_1937": 1105}.get(Session.battle, 813)
 	for i in (_d["days"] as Array).size():
 		if int(_d["days"][i]["date"]) <= now:
 			day = i
@@ -55,16 +55,19 @@ func _init(p_state: BattleState = null) -> void:
 	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_box.clip_contents = true
 	left.add_child(_box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := HFlowContainer.new()          # nineteen days: they wrap onto a second line
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
 	left.add_child(row)
 	for i in (_d["days"] as Array).size():
 		var b := Look.button(_d["days"][i]["name"], 46, 20)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN      # a short second line keeps their width
 		b.toggle_mode = true
 		b.pressed.connect(show_day.bind(i))
 		buttons["day%d" % i] = b
 		row.add_child(b)
 	var wide := Look.button("大图", 46, 20)
+	row.add_child(VSeparator.new())
 	wide.toggle_mode = true
 	wide.custom_minimum_size.x = 110
 	wide.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -210,8 +213,10 @@ func show_loss(on: bool) -> void:
 func _tell() -> void:
 	for i in (_d["days"] as Array).size():
 		buttons["day%d" % i].button_pressed = i == day
+	_lost = _lost and not _loss().is_empty()
+	buttons["lost"].visible = not _loss().is_empty()
 	buttons["lost"].button_pressed = _lost
-	buttons["lost"].text = _loss()["button"]
+	buttons["lost"].text = _loss().get("button", "")
 	var d: Dictionary = _d["days"][day]
 	var from: Dictionary = _loss() if _lost else d
 	var t := "[font_size=27][color=#c9a24a]%s[/color][/font_size]\n\n%s\n" % [_loss()["title"] if _lost else d["name"] + "　" + d["title"], from["text"]]
@@ -225,13 +230,14 @@ func _tell() -> void:
 	_ink.queue_redraw()
 
 
-## The question that belongs to this day: first Luodian, from October on Dachang.
+## The question that belongs to this day: Luodian from the landing on Aug 23 to mid-October, then Dachang, then Songjiang;
+## none on the days when nothing hung on one place (the city battle, the warehouse, the last days).
 func _loss() -> Dictionary:
-	var out: Dictionary = _d["if_lost"][0]
+	var date := int(_d["days"][day]["date"])
 	for l: Dictionary in _d["if_lost"]:
-		if int(l["from"]) <= int(_d["days"][day]["date"]):
-			out = l
-	return out
+		if int(l["from"]) <= date and date <= int(l.get("to", 9999)):
+			return l
+	return {}
 
 
 ## Does the page show the troops of the battle that is being played, instead of the history?

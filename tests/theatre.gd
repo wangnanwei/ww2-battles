@@ -40,18 +40,31 @@ func _run() -> void:
 		t.buttons["day%d" % i].pressed.emit()
 		_expect(t.day == i and t._text.text.contains("来源"), "翻到" + t.buttons["day%d" % i].text)
 		await _shot("t_day%d" % i)
+	var at := func(date: int) -> int:
+		for i in t._d["days"].size():
+			if int(t._d["days"][i]["date"]) == date:
+				return i
+		return -1
+	# every day tells its own story and which chapter plays it; the "if it falls" question only on its own days
+	for i in t._d["days"].size():
+		t.buttons["day%d" % i].pressed.emit()
+		var date := int(t._d["days"][i]["date"])
+		var own := "" if date < 823 or date > 1108 or date == 1027 else "罗店" if date < 1014 else "大场" if date <= 1026 else "松江"
+		_expect(t.buttons["lost"].visible == (own != "") and (own == "" or t.buttons["lost"].text.contains(own)), "%s：要点按钮%s" % [t.buttons["day%d" % i].text, "是“如果%s丢了”" % own if own != "" else "不出现"])
+		_expect(t._text.text.contains("游戏里："), t.buttons["day%d" % i].text + "：说明哪一场在打这一天")
+	t.buttons["day%d" % at.call(1107)].pressed.emit()
 	t.buttons["lost"].pressed.emit()
 	await _shot("t_lost3")
 	_expect(t._text.text.contains("为什么要守松江"), "讲清楚松江丢了会怎样")
-	t.buttons["day7"].pressed.emit()
+	t.buttons["day%d" % at.call(1021)].pressed.emit()
 	t.buttons["lost"].pressed.emit()
 	await _shot("t_lost2")
 	_expect(t._text.text.contains("为什么要守大场"), "讲清楚大场丢了会怎样")
-	t.buttons["day2"].pressed.emit()
+	t.buttons["day%d" % at.call(828)].pressed.emit()
 	t.buttons["lost"].pressed.emit()
 	await _shot("t_lost")
 	_expect(t._text.text.contains("为什么要守罗店"), "讲清楚罗店丢了会怎样")
-	t.buttons["day5"].pressed.emit()
+	t.buttons["day%d" % at.call(917)].pressed.emit()
 	for i in 20:
 		t.zoom_at(t._p(t._d["places"][3].slice(1)), 1.12)
 	for i in 90:
