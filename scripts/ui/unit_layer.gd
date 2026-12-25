@@ -1,6 +1,8 @@
 class_name UnitLayer
 extends Node2D
 ## The model counters standing on the map. They use the approved sample's piece.gd unchanged.
+## Infantry is not a plate with three men: close up it is a company of small groups spread over its cell, men kneeling
+## and standing behind sandbags; seen from far away it is a crowd under a large flag. Both thin out as the unit loses men.
 
 const SCALE := 1.32          ## sample size -> map size, so that one base fits one cell
 const STEP_TIME := 0.24
@@ -12,6 +14,12 @@ var _ships: Array[Piece] = []
 var _looks: Dictionary = {}
 var _walls: Dictionary[Vector2i, Node2D] = {}
 var _view := Rect2()
+var models_on := true               ## close up: the models; far away: the crowds (and small signs for vehicles)
+var _drawn: Dictionary[String, String] = {}       ## unit id -> what its men were last drawn for (strength, works)
+var _crowds: Dictionary[String, Node2D] = {}
+
+
+const FLAGS := {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
 func setup(p_state: BattleState, p_font: Font) -> void:
@@ -45,12 +53,9 @@ func _make(u: BattleUnit) -> Piece:
 	var look := _look(u)
 	match u.kind:
 		"infantry":
-			var k := {"south": "gx", "sichuan": "sc"}.get(look, s) as String
-			p.add_art("units/%s_rifle" % k, 118, 44 if cn else 38, -10)
-			p.add_art("units/%s_rifle" % k, 118, -34 if cn else -38, 0)
-			p.add_art("units/%s_kneel" % k, 118, 10 if cn else 2, 13)
-			if not cn:
-				p.add_art("sandbags", 44, 58, 24)
+			p.show_plate = false          # no base: the men stand on the ground itself
+			p.flag_at = Vector2(0, -42 / SCALE)         # in the middle of the cell, among the groups
+			p.pole = 100
 		"column":          # a division on the march: a file of men, rifles on the shoulder
 			var k := "gx" if look == "south" else "cn"
 			for i in [3, 2, 1, 0]:        # the last man first, so that the leading ones stand in front
@@ -61,7 +66,101 @@ func _make(u: BattleUnit) -> Piece:
 		"car":
 			p.add_gun("units/jp_car_gun", 3, 0.6, Vector2(6, 7), Vector2(24.5, -69), 0.0)
 			p.add_art("units/jp_car", 100, 0, 10)
+	if u.kind in ["infantry", "column"]:
+		var c := Node2D.new()          # the crowd seen from far away; drawn in refresh()
+		c.visible = false
+		p.add_child(c)
+		_crowds[u.id] = c
 	return p
+
+
+## The men of a unit: how many and with what cover. Drawn again only when one of these changes.
+func _men_key(u: BattleUnit) -> String:
+	return "%d|%s" % [u.strength, not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN"]
+
+
+func _kit(u: BattleUnit) -> String:
+	if u.side != "CN":
+		return "jp"
+	return {"south": "gx", "sichuan": "sc"}.get(_look(u), "cn")
+
+
+## Close up: two men for each point of strength, in groups of two to four spread over the cell, kneeling and standing;
+## behind sandbags where the unit has works (the Japanese always have some cover).
+func _groups(p: Piece, u: BattleUnit) -> void:
+	for c in p.art.get_children():
+		c.queue_free()
+	var R := state.map.radius / SCALE
+	var o := Vector2(0, -42 / SCALE)               # the middle of the cell, in the piece's own measure
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(u.id)
+	var men := clampi(u.strength * 2, 2, 20)
+	var groups := clampi(ceili(men / 3.0), 1, 7)
+	var cover := not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN"
+	var spots: Array[Vector2] = []
+	for g in groups:
+		var a := TAU * g / groups + r.randf_range(-0.3, 0.3) + 0.4
+		var far := 0.5 if groups > 1 else 0.0
+		spots.append(o + Vector2(cos(a) * R * far, sin(a) * R * far * 0.62 + R * 0.08))
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)       # the far ones first
+	var kit := _kit(u)
+	var left := men
+	for i in spots.size():
+		var q := spots[i]
+		var k := ceili(left / float(spots.size() - i))
+		left -= k
+		p.art.add_child(_ground(q + Vector2(0, R * 0.02), Vector2(R * 0.27, R * 0.12), u.side))
+		for j in k:
+			var at := q + Vector2((j - (k - 1) * 0.5) * R * 0.15, r.randf_range(-1, 1) * R * 0.04)
+			p.add_art("units/%s_%s" % [kit, "rifle" if j % 3 == 0 else "kneel"], R * 0.36, at.x, at.y)
+		if cover:
+			p.add_art("sandbags", R * 0.13, q.x + R * 0.16, q.y + R * 0.05)
+
+
+## Far away: a crowd of small men under a large flag, four for each point of strength.
+func _crowd(c: Node2D, u: BattleUnit) -> void:
+	for n in c.get_children():
+		n.queue_free()
+	var R := state.map.radius / SCALE
+	var o := Vector2(0, -42 / SCALE)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(u.id) + 7
+	c.add_child(_ground(o + Vector2(0, R * 0.12), Vector2(R * 1.0, R * 0.6), u.side))
+	var men := clampi(u.strength * 5, 8, 50)
+	var pts: Array[Vector2] = []
+	for i in men:
+		pts.append(o + Vector2(clampf(r.randfn(0, R * 0.42), -R * 0.85, R * 0.85), clampf(r.randfn(0, R * 0.22), -R * 0.45, R * 0.45) + R * 0.12))
+	pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
+	var kit := _kit(u)
+	var flip := -1.0 if u.side != "CN" else 1.0
+	for q in pts:
+		var t: Texture2D = load("res://assets/units/%s_%s.png" % [kit if u.kind != "column" else ("gx" if kit == "gx" else "cn"), "march" if u.kind == "column" else "rifle"])
+		var sp := Sprite2D.new()
+		sp.texture = t
+		var k := R * 0.62 / t.get_height()
+		sp.scale = Vector2(k * flip, k)
+		sp.position = q - Vector2(0, R * 0.31)
+		c.add_child(sp)
+	var flag := Node2D.new()             # a large flag in the middle: what the eye finds first from far away
+	var tex: Texture2D = FLAGS[u.side]
+	flag.draw.connect(func() -> void:
+		var foot := o + Vector2(0, R * 0.05)
+		var top := foot - Vector2(0, R * 1.4)
+		flag.draw_line(foot, top, Color("1d1a16"), 9.0, true)
+		var w := R * 0.9
+		flag.draw_texture_rect(tex, Rect2(top + Vector2(0 if flip > 0 else -w, 0), Vector2(w, w * tex.get_height() / tex.get_width())), false))
+	c.add_child(flag)
+
+
+## A soft shadow under a group, tinted blue for the Chinese and red for the Japanese, so the sides tell apart.
+func _ground(at: Vector2, size: Vector2, side: String) -> Node2D:
+	var n := Node2D.new()
+	var tint := (Piece.CN if side == "CN" else Piece.JP).darkened(0.35)
+	n.draw.connect(func() -> void:
+		n.draw_set_transform(at, 0, Vector2(1.0, size.y / size.x))
+		for i in 6:
+			n.draw_circle(Vector2.ZERO, size.x * (1.0 - i * 0.09), Color(tint, 0.09)))
+	return n
 
 
 ## Which army a Chinese counter comes from, as battles/looks.json says: "south", "sichuan" or "" (the Central Army).
@@ -120,14 +219,39 @@ func refresh() -> void:
 	for u in state.units:
 		var p := _pieces[u.id]
 		p.modulate.a = 1.0
-		p.visible = u.on_map()
 		if u.on_map():
 			p.position = spot(u.cell)
-	_rest_flags()
+			var key := _men_key(u)
+			if _drawn.get(u.id, "") != key and u.strength > 0:
+				_drawn[u.id] = key
+				if u.kind == "infantry":
+					_groups(p, u)
+				if _crowds.has(u.id):
+					_crowd(_crowds[u.id], u)
+	_show_models()
 
 
+## Close up the models, far away the crowds; vehicles and ships have no crowd and leave their place to the small signs.
 func set_models_visible(on: bool) -> void:
-	visible = on
+	if on == models_on:
+		return
+	models_on = on
+	_show_models()
+
+
+func _show_models() -> void:
+	for u in state.units:
+		var p := _pieces[u.id]
+		var crowd := _crowds.has(u.id)
+		p.visible = u.on_map() and (models_on or crowd)
+		p.art.visible = models_on
+		if crowd:
+			_crowds[u.id].visible = not models_on
+	for p in _ships:
+		p.visible = models_on
+	for w in _walls.values():
+		w.visible = models_on
+	_rest_flags()
 
 
 ## Call when the view changes. `view` is the visible part of the map.
@@ -138,12 +262,10 @@ func show_view(view: Rect2) -> void:
 
 ## A waving flag is painted anew in every frame; those outside the view need not be.
 func _rest_flags() -> void:
-	if not visible:
-		return
 	for id in _pieces:
-		_pieces[id]._flag_node.visible = _view.has_point(_pieces[id].position)
+		_pieces[id]._flag_node.visible = models_on and _view.has_point(_pieces[id].position)
 	for p in _ships:
-		p._flag_node.visible = _view.has_point(p.position)
+		p._flag_node.visible = models_on and _view.has_point(p.position)
 
 
 func piece(id: String) -> Piece:

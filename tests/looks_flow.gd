@@ -45,7 +45,7 @@ func _run() -> void:
 	_expect(s.units._look(st.unit("c517")) == "south", "桂军第173师是南方部队")
 	_expect(s.units._look(st.unit("c133")) == "sichuan", "川军是川军")
 	_expect(s.units._look(st.unit("c55")) == "", "其他部队是中央军的样子")
-	_expect("gx_rifle" in _art("c517"), "桂军用桂军的画")
+	_expect(s.units._kit(st.unit("c517")) == "gx", "桂军用桂军的画")
 	_expect("sc_rifle" in _art("c133"), "川军用川军的画")
 	_expect("cn_rifle" in _art("c55"), "中央军不变")
 	var ids := {}
@@ -57,6 +57,25 @@ func _run() -> void:
 	for k: String in ids:
 		await _center(st.unit(ids[k]).cell, 0.9)
 		await _shot("dachang_" + k)
+	# a company of small groups close up, men in proportion to strength; a crowd far away
+	var u55 := st.unit("c55")
+	var men := func(id: String) -> int:
+		return (s.units.piece(id).art.get_children().filter(func(c: Node) -> bool: return c is Sprite2D and "units/" in c.texture.resource_path) as Array).size()
+	_expect(men.call("c55") == clampi(u55.strength * 2, 2, 20), "近看：兵力%d的部队画%d个人" % [u55.strength, men.call("c55")])
+	u55.strength = 3
+	s.units.refresh()
+	await _wait(0.1)
+	_expect(men.call("c55") == 6, "打残了，人就少：兵力3只剩6个人")
+	u55.strength = 9
+	s.units.refresh()
+	await _center(st.unit("c133").cell, 0.6)
+	await _shot("near_groups")
+	await _center(st.unit("c133").cell, 0.2)
+	await _wait(0.3)
+	_expect(not s.units.models_on and s.units.piece("c133").visible and not s.units.piece("c133").art.visible and s.units._crowds["c133"].visible, "远看：步兵变成一团人潮")
+	await _shot("far_crowds")
+	await _center(st.unit("c133").cell, 0.6)
+	_expect(s.units.models_on and s.units.piece("c133").art.visible and not s.units._crowds["c133"].visible, "再放大，回到分组的样子")
 	await _open("hangzhouwan_1937")
 	st = s.state
 	var col: BattleUnit = null

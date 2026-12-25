@@ -75,7 +75,7 @@ func _draw() -> void:
 		_mine_signs(xf, view, z)
 	if not massing.is_empty():
 		_gathering(xf, z)
-	if state and not layer.visible:
+	if state and not layer.models_on:
 		if show_names:                     # under the counters, so that a marching one is never hidden either
 			_far_places(xf, view, z)
 		_units(xf, view, z, used)
@@ -582,14 +582,16 @@ func _route(xf: Transform2D, z: float) -> void:
 func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 	if state == null:
 		return
-	var small := not layer.visible
+	var small := not layer.models_on
 	for u in state.units:
 		# a unit that has just been wiped out keeps its label until the shots have landed
 		if not (u.on_map() or held.has(u.id)) or not view.grow(200).has_point(layer.piece(u.id).position):
 			continue
 		var foot := layer.piece(u.id).position
 		var idle: bool = u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY and (u.acted or (u.left == 0 and state.targets(u).is_empty()))
-		if small:
+		if small and u.kind in ["infantry", "column"]:      # a crowd stands there: only its strength under it
+			_mass_tag(u, xf * (foot + Vector2(0, 40)), z, idle)
+		elif small:
 			_counter(u, xf * (foot - Vector2(0, 42)), z, idle)
 		else:
 			_tag(u, xf * (foot + Vector2(0, 62)), z, idle, used)
@@ -669,6 +671,28 @@ func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
 		draw_string(font, q.position + Vector2(0, q.size.y * 0.5 + r.size.x * 0.1), str(works), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, int(r.size.x * 0.28), Color("f1ebdc"))
 	if u.id == selected:
 		draw_rect(r.grow(2), Color("f0d890"), false, 3.0)
+	if vets.has(u.id):
+		_chevrons(r.position + Vector2(-r.size.x * 0.3, r.size.y * 0.5), r.size.x * 0.3, int(vets[u.id]))
+
+
+## Under a crowd seen from far away: a small plate with the strength, the works and the marks of a veteran division.
+func _mass_tag(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
+	var w := clampf(map.hex * z * 0.42, 22.0, 34.0)
+	var r := Rect2(at - Vector2(w * 0.5, 0), Vector2(w, w * 0.72))
+	var col := Piece.CN if u.side == "CN" else Piece.JP
+	if u.kind == "column":
+		col = COLUMN
+	draw_rect(Rect2(r.position + Vector2(2, 2), r.size), Color(0, 0, 0, 0.45))
+	draw_rect(r, col.darkened(0.35) if idle else col)
+	draw_string(font, r.position + Vector2(0, r.size.y * 0.5 + w * 0.2), str(held.get(u.id, u.strength)), HORIZONTAL_ALIGNMENT_CENTER, w, int(w * 0.56), Color("f1ebdc"))
+	draw_rect(r, col.lightened(0.45), false, 1.5)
+	var works := _works(u)
+	if works > 0:
+		var q := _works_box(r)
+		draw_rect(q, Color("5b574e"))
+		draw_string(font, q.position + Vector2(0, q.size.y * 0.5 + r.size.x * 0.1), str(works), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, int(r.size.x * 0.28), Color("f1ebdc"))
+	if u.id == selected:
+		draw_rect(r.grow(3), Color("f0d890"), false, 3.0)
 	if vets.has(u.id):
 		_chevrons(r.position + Vector2(-r.size.x * 0.3, r.size.y * 0.5), r.size.x * 0.3, int(vets[u.id]))
 
