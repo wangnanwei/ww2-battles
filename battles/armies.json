@@ -1,0 +1,1240 @@
+{
+ "note": "中国各军和日军的分类、特长和弱点，供游戏规则使用。fire（火力和进攻）、hold（防守和顽强）、move（机动）、night（夜战）都是1到3的整数，2是当时中国军队的普通水平，日军按同一尺子打分。各军的四项数字是根据 text 里的史料推定的，理由写在 rating_why；tag 只说 text 和单位归属有没有来源。units 里每个单位的 good、weak 是选中部队时给玩家看的短语，why 说明归到哪一军的理由。资料冲突：英文维基作战序列把第3、14师也标为德国训练的整编师，而英文维基德械师条目和中文资料通常只把第36、87、88师算作德械师；游戏只把这三个师和税警总团算作装备最好的一档，第3、14师按中央军算。湘军、粤军、保安队的装备还没有查到专门的资料，四项按普通或偏弱推定。",
+ "armies": {
+  "german": {
+   "name": "德械师",
+   "fire": 3,
+   "hold": 2,
+   "move": 2,
+   "night": 2,
+   "text": "受过德国顾问训练，戴德式钢盔，配德式轻重机枪和迫击炮，是开战时最精锐的部队。但重炮很少，正面强攻日军坚固据点时伤亡很重。",
+   "good": "攻坚、火力强",
+   "weak": "重炮少，伤亡后靠补充兵",
+   "rating_why": "火力定为3：装备是中国军队里最好的。其余按普通算。数字是推定。",
+   "tag": "史实",
+   "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai"
+  },
+  "central": {
+   "name": "中央军",
+   "fire": 2,
+   "hold": 2,
+   "move": 2,
+   "night": 2,
+   "text": "南京政府直属的部队，多数按德国顾问的计划整编过，但装备不齐，例如第67师只有步枪、轻重机枪和迫击炮，没有战防炮和山野炮。",
+   "good": "攻守平衡",
+   "weak": "缺山野炮和战防炮",
+   "rating_why": "作为比较的基准，四项都是2。数字是推定。",
+   "tag": "史实",
+   "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，List of German-trained divisions of the National Revolutionary Army；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年"
+  },
+  "guangxi": {
+   "name": "桂军",
+   "fire": 2,
+   "hold": 2,
+   "move": 3,
+   "night": 2,
+   "text": "广西部队，编为第21集团军，10月中旬从广西赶到，一到就投入战斗。缺少重武器，随军的炮兵只有少量旧式山炮，10月21日夜反攻时冒着日军火网强行冲锋，两位旅长阵亡，第48军伤亡和失踪近万人。",
+   "good": "冲锋勇猛、行动快",
+   "weak": "缺少重武器，冲锋伤亡大",
+   "rating_why": "机动定为3，是根据他们一到就投入战斗、装备轻便推定的；火力不加分，因为缺少重武器，勇猛只抵消了一部分。数字是推定。",
+   "tag": "推定",
+   "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；英文维基百科，Battle of Shanghai"
+  },
+  "sichuan": {
+   "name": "川军",
+   "fire": 1,
+   "hold": 3,
+   "move": 2,
+   "night": 3,
+   "text": "杨森的第20军和郭汝栋第43军的第26师，10月中旬到上海。穿草鞋，装备差，第26师每个步兵连只有三挺机枪，第20军有的阵地靠缴获的日军弹药坚守。他们在顿悟寺、陈家行一带死守，夜里冒雨反击，第20军伤亡七千多人，战斗人员伤亡近半。",
+   "good": "顽强防守、夜战",
+   "weak": "装备差、缺少重武器",
+   "rating_why": "火力定为1，因为装备差；防守定为3，因为在日军炮火下守了七个昼夜；夜战定为3，根据第20军夜间冒雨突击的记载推定。数字是推定。",
+   "tag": "推定",
+   "src": "成都晚报《川军第一仗 20军激战上海蕴藻浜》，抗日战争纪念网转载，2018年；网易《淞沪会战川军：四千人师团几乎打光》（本仓库第三场部队资料已引用）"
+  },
+  "hunan": {
+   "name": "湘军",
+   "fire": 2,
+   "hold": 2,
+   "move": 2,
+   "night": 2,
+   "text": "出身湖南的部队，有第19师、第18师和第28军的第62、63师。第19师守葛家牌楼，第18师在日军飞机轰炸下守大场一线，第62师留在金山卫海边的几百人几乎全部牺牲。还没有查到专门讲湘军装备的资料。",
+   "good": "坚守阵地",
+   "weak": "缺少重武器",
+   "rating_why": "没有查到湘军和中央军装备差别的可靠资料，四项按普通算。数字是推定。",
+   "tag": "推定",
+   "src": "抗日战争纪念网《蕰藻浜战斗》；澎湃《金山卫登陆战》；本仓库各场 units.json、stories.json"
+  },
+  "guangdong": {
+   "name": "粤军",
+   "fire": 2,
+   "hold": 2,
+   "move": 2,
+   "night": 2,
+   "text": "叶肇的第66军，广东部队，属左翼军。10月21日夜总反攻时编为第二路，第159师在马家宅桥头堡苦战，堡里的两排步兵伤亡殆尽。还没有查到专门讲粤军装备的资料。",
+   "good": "攻守平衡",
+   "weak": "缺少重武器",
+   "rating_why": "没有查到粤军装备的可靠资料，四项按普通算。数字是推定。",
+   "tag": "推定",
+   "src": "赵曾俦《一寸山河一寸血》书摘，澎湃；本仓库各场 units.json、stories.json"
+  },
+  "northeast": {
+   "name": "东北军",
+   "fire": 2,
+   "hold": 3,
+   "move": 2,
+   "night": 2,
+   "text": "吴克仁的第67军，原是右翼的总预备队，从河南调来，军容严整，装备齐全。日军金山卫登陆后冒雨急行军赶到松江，奉命死守三天，仓促应战，全军伤亡七八成，两位旅长阵亡、一位重伤。",
+   "good": "装备齐全、死守",
+   "weak": "刚到战场，仓促应战",
+   "rating_why": "防守定为3，根据死守松江、伤亡七八成仍守满任务推定。数字是推定。",
+   "tag": "推定",
+   "src": "人民政协网《谷牧随军参加淞沪抗战》；网易《松江三日》；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+  },
+  "tax": {
+   "name": "税警总团",
+   "fire": 3,
+   "hold": 2,
+   "move": 2,
+   "night": 2,
+   "text": "宋子文财政部所属的税警部队，用德国武器、受德国式训练，装备很好。10月上旬在蕰藻浜南岸伤亡很重，11月初在苏州河南岸又几乎打光，第2支队司令孙立人重伤。",
+   "good": "装备好、火力强",
+   "weak": "人数少，打光难补",
+   "rating_why": "火力定为3，因为装备和德械师相当。数字是推定。",
+   "tag": "史实",
+   "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，Battle of Shanghai；抗日战争纪念网《蕰藻浜战斗》"
+  },
+  "local": {
+   "name": "地方保安队",
+   "fire": 1,
+   "hold": 1,
+   "move": 2,
+   "night": 2,
+   "text": "各县的地方保安部队，平时担任治安，不是野战部队，没有重武器。松江保安部队曾和第67军、第43军残部一起奉命死守松江。",
+   "good": "熟悉本地",
+   "weak": "装备差、没有重武器",
+   "rating_why": "火力和防守都定为1，因为是治安部队、装备差；“熟悉本地”是推定。数字是推定。",
+   "tag": "推定",
+   "src": "人民政协网《谷牧随军参加淞沪抗战》；网易《松江三日》；本仓库各场 units.json、stories.json"
+  },
+  "china_tank": {
+   "name": "装甲兵团",
+   "fire": 3,
+   "hold": 1,
+   "move": 3,
+   "night": 1,
+   "text": "中国军队的战车部队，装备英国造维克斯六吨轻战车，数量很少。在上海被分散使用，常常没有步兵掩护，损失很快。",
+   "good": "冲击、掩护步兵进攻",
+   "weak": "装甲薄、数量少，缺步兵掩护时容易被毁",
+   "rating_why": "按战车算：火力和机动高，防守低，夜里看不清，夜战定为1。数字是推定。",
+   "tag": "史实",
+   "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；机核网《生死地：淞沪会战战役经过小考（一）》；三联生活周刊《汇山码头的“尸山血海”》"
+  },
+  "japan_navy": {
+   "name": "日本海军陆战队",
+   "fire": 3,
+   "hold": 3,
+   "move": 2,
+   "night": 2,
+   "text": "驻上海的海军特别陆战队，司令部是加厚钢筋混凝土的大楼，周围有机枪掩体、沙袋和铁丝网，有装甲车、战车和火炮，黄浦江上的军舰用舰炮支援。开战时只有约两千五百人，加上8月11日到13日的增援约五千人，远少于进攻的第87、88师约两万两千人，靠工事和援军守住虹口。",
+   "good": "坚固工事、舰炮支援",
+   "weak": "开战时人数少",
+   "rating_why": "火力和防守都定为3，因为有混凝土工事和舰炮。数字是推定。",
+   "tag": "史实",
+   "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+  },
+  "japan_army": {
+   "name": "日本陆军",
+   "fire": 3,
+   "hold": 3,
+   "move": 2,
+   "night": 2,
+   "text": "日本陆军的步兵联队，配有山炮、野炮和榴弹炮，又有飞机、舰炮和战车支援，炮弹是中国军队的十几倍。白天靠火力推进；在河网地带渡河伤亡很重，进展有时很慢，夜里常被中国军队反击夺回阵地。",
+   "good": "炮火和飞机支援强",
+   "weak": "河网地带推进慢，夜里怕反击",
+   "rating_why": "火力和防守定为3，因为火力远强于中国军队；夜战按普通算，因为夜里飞机和炮兵帮不上忙。数字是推定。",
+   "tag": "史实",
+   "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；英文维基百科，Battle of Shanghai"
+  },
+  "japan_tank": {
+   "name": "日军战车和装甲车",
+   "fire": 3,
+   "hold": 2,
+   "move": 3,
+   "night": 1,
+   "text": "日军的八九式中战车、九四式轻装甲车和陆战队的装甲车。中国步兵几乎没有战防炮，很难对付它们；但上海郊外河网密布，战车离开道路就难走。",
+   "good": "冲击阵地，中国步兵难对付",
+   "weak": "河网地带难走",
+   "rating_why": "按战车算：火力和机动高；夜战定为1。河网难走是推定。数字是推定。",
+   "tag": "推定",
+   "src": "江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+  }
+ },
+ "units": {
+  "shanghai_1937": {
+   "c523": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第88师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c524": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第88师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c527": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第88师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c528": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第88师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c517": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第87师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c518": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第87师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c521": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第87师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c522": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第87师是德械师，受过德国顾问训练，装备德式武器。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "t1": {
+    "army": "china_tank",
+    "good": "冲击、掩护步兵进攻",
+    "weak": "装甲薄、数量少，缺步兵掩护时容易被毁",
+    "why": "装甲兵团的战车连，装备英国造维克斯六吨轻战车。",
+    "tag": "史实",
+    "src": "机核网《生死地：淞沪会战战役经过小考（一）》；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "t2": {
+    "army": "china_tank",
+    "good": "冲击、掩护步兵进攻",
+    "weak": "装甲薄、数量少，缺步兵掩护时容易被毁",
+    "why": "装甲兵团的战车连，装备英国造维克斯六吨轻战车。",
+    "tag": "史实",
+    "src": "机核网《生死地：淞沪会战战役经过小考（一）》；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c98": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第98师是中央军的师，师长夏楚中，英文维基作战序列没有把它列为德国训练的师。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c215": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第36师是德械师，英文维基的两个条目都把它列为德国顾问训练、装备的师。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c216": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "重炮少，伤亡后靠补充兵",
+    "why": "第36师是德械师，英文维基的两个条目都把它列为德国顾问训练、装备的师。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "ja": {
+    "army": "japan_tank",
+    "good": "冲击阵地，中国步兵难对付",
+    "weak": "河网地带难走",
+    "why": "上海海军陆战队的装甲车和战车分队。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；机核网《生死地：淞沪会战战役经过小考（一）》"
+   },
+   "jt": {
+    "army": "japan_tank",
+    "good": "冲击阵地，中国步兵难对付",
+    "weak": "河网地带难走",
+    "why": "上海海军陆战队的装甲车和战车分队。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；机核网《生死地：淞沪会战战役经过小考（一）》"
+   },
+   "j1": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j3": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j10": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j2": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j9": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j6": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j5": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "上海海军特别陆战队的大队，有混凝土工事、装甲车和舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai"
+   },
+   "j7": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "8月中旬从日本国内赶来增援的海军陆战队，和驻上海的陆战队一样有舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "j8": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "8月中旬从日本国内赶来增援的海军陆战队，和驻上海的陆战队一样有舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "jr1": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "8月中旬从日本国内赶来增援的海军陆战队，和驻上海的陆战队一样有舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "jr2": {
+    "army": "japan_navy",
+    "good": "坚固工事、舰炮支援",
+    "weak": "开战时人数少",
+    "why": "8月中旬从日本国内赶来增援的海军陆战队，和驻上海的陆战队一样有舰炮支援。",
+    "tag": "史实",
+    "src": "西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   }
+  },
+  "luodian_1937": {
+   "c0": {
+    "army": "local",
+    "good": "熟悉本地",
+    "weak": "装备差、没有重武器",
+    "why": "罗店镇上原有的少量守军，一说一个连，一说是保安队，番号没有查到，游戏按装备差的地方部队算。",
+    "tag": "推定",
+    "src": "潘德龙《陈诚指挥罗店战役的手令》，澎湃；本仓库各场 units.json、stories.json"
+   },
+   "c584": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第98师是中央军的师，师长夏楚中，英文维基作战序列没有把它列为德国训练的师。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c587": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第98师是中央军的师，师长夏楚中，英文维基作战序列没有把它列为德国训练的师。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c401": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "没有战防炮和山野炮",
+    "why": "第67师是第18军的中央军师，名为调整师，全师只有步枪、轻重机枪和迫击炮。",
+    "tag": "史实",
+    "src": "江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "c402": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "没有战防炮和山野炮",
+    "why": "第67师是第18军的中央军师，名为调整师，全师只有步枪、轻重机枪和迫击炮。",
+    "tag": "史实",
+    "src": "江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "c79": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第14师是第18军系统的中央军师。英文维基作战序列把它标为德国训练的整编师，但中文资料通常不把它算作德械师，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，List of German-trained divisions of the National Revolutionary Army；本仓库各场 units.json、stories.json"
+   },
+   "c83": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第14师是第18军系统的中央军师。英文维基作战序列把它标为德国训练的整编师，但中文资料通常不把它算作德械师，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，List of German-trained divisions of the National Revolutionary Army；本仓库各场 units.json、stories.json"
+   },
+   "c62": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第11师是陈诚第18军的中央军师，英文维基作战序列列为整编师，但整编师大多缺炮。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c66": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第11师是陈诚第18军的中央军师，英文维基作战序列列为整编师，但整编师大多缺炮。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c61": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第11师是陈诚第18军的中央军师，英文维基作战序列列为整编师，但整编师大多缺炮。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c65": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第11师是陈诚第18军的中央军师，英文维基作战序列列为整编师，但整编师大多缺炮。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c302": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c306": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c172": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c174": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "j432": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第43联队第2大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j431": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第43联队第1大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j441": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第44联队第1大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j433": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第43联队第3大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j442": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第44联队第2大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j443": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第44联队第3大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j221": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第22联队第1大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j222": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第22联队第2大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j223": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团步兵第22联队第3大队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   }
+  },
+  "dachang_1937": {
+   "c133": {
+    "army": "sichuan",
+    "good": "顽强防守、夜战",
+    "weak": "装备差、缺少重武器",
+    "why": "第20军是杨森的川军，穿草鞋、装备差，但在顿悟寺、陈家行一带死守。",
+    "tag": "史实",
+    "src": "成都晚报《川军第一仗 20军激战上海蕴藻浜》，抗日战争纪念网转载，2018年；本仓库各场 units.json、stories.json"
+   },
+   "c134": {
+    "army": "sichuan",
+    "good": "顽强防守、夜战",
+    "weak": "装备差、缺少重武器",
+    "why": "第20军是杨森的川军，穿草鞋、装备差，但在顿悟寺、陈家行一带死守。",
+    "tag": "史实",
+    "src": "成都晚报《川军第一仗 20军激战上海蕴藻浜》，抗日战争纪念网转载，2018年；本仓库各场 units.json、stories.json"
+   },
+   "c1": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第1军是胡宗南的中央军嫡系，英文维基作战序列没有把它的师标为德国训练的师。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "c78": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第1军是胡宗南的中央军嫡系，英文维基作战序列没有把它的师标为德国训练的师。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "c55": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "缺少重武器",
+    "why": "第19师师长李觉，本仓库资料记为湘军；没有查到专门讲它装备的资料。",
+    "tag": "推定",
+    "src": "抗日战争纪念网《蕰藻浜战斗》；本仓库各场 units.json、stories.json"
+   },
+   "c57b": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "缺少重武器",
+    "why": "第19师师长李觉，本仓库资料记为湘军；没有查到专门讲它装备的资料。",
+    "tag": "推定",
+    "src": "抗日战争纪念网《蕰藻浜战斗》；本仓库各场 units.json、stories.json"
+   },
+   "c3": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第3师是中央军，英文维基作战序列把它标为德国训练的整编师，但中文资料通常不把它算作德械师，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，List of German-trained divisions of the National Revolutionary Army"
+   },
+   "c87": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "苦战两月，老兵伤亡多",
+    "why": "第87师是德械师，受过德国顾问训练，装备德式武器。到10月已苦战两个月，伤亡很重。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c36": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "苦战两月，老兵伤亡多",
+    "why": "第36师是德械师，英文维基的两个条目都把它列为德国顾问训练、装备的师。8月底两个团就伤亡两千人。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c88": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "伤亡大，补充兵多",
+    "why": "第88师战前号称德械样板师，但到10月伤亡很重，第524团已经以湖北补充兵为主。",
+    "tag": "史实",
+    "src": "机核网《生死地：淞沪会战战役经过小考（四）》；英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai"
+   },
+   "c18a": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "缺少重武器",
+    "why": "第18师师长朱耀华，本仓库资料记为湘军；没有查到专门讲它装备的资料。",
+    "tag": "推定",
+    "src": "本仓库各场 units.json、stories.json"
+   },
+   "c18b": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "缺少重武器",
+    "why": "第18师师长朱耀华，本仓库资料记为湘军；没有查到专门讲它装备的资料。",
+    "tag": "推定",
+    "src": "本仓库各场 units.json、stories.json"
+   },
+   "c57": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第69军第57师，英文维基作战序列标为整编师，出身还没有查清，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "ctax": {
+    "army": "tax",
+    "good": "装备好、火力强",
+    "weak": "人数少，打光难补",
+    "why": "税警总团用德国武器、受德国式训练，装备很好，但10月上旬在蕰藻浜南岸伤亡很重。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；抗日战争纪念网《蕰藻浜战斗》"
+   },
+   "c26": {
+    "army": "sichuan",
+    "good": "顽强防守、夜战",
+    "weak": "装备差，每连只有三挺机枪",
+    "why": "第26师是川军，每个步兵连只有三挺机枪，却在大场以北守了七个昼夜。",
+    "tag": "史实",
+    "src": "网易《淞沪会战川军：四千人师团几乎打光》（本仓库第三场部队资料已引用）；本仓库各场 units.json、stories.json"
+   },
+   "c66": {
+    "army": "guangdong",
+    "good": "攻守平衡",
+    "weak": "缺少重武器",
+    "why": "第66军是叶肇的粤军，总反攻时编为第二路；没有查到专门讲它装备的资料。",
+    "tag": "推定",
+    "src": "赵曾俦《一寸山河一寸血》书摘，澎湃；本仓库各场 units.json、stories.json"
+   },
+   "jt1": {
+    "army": "japan_tank",
+    "good": "冲击阵地，中国步兵难对付",
+    "weak": "河网地带难走",
+    "why": "战车第5大队的中队，装备八九式中战车和九四式轻装甲车，配属第3师团。",
+    "tag": "史实",
+    "src": "本仓库各场 units.json、stories.json"
+   },
+   "jt2": {
+    "army": "japan_tank",
+    "good": "冲击阵地，中国步兵难对付",
+    "weak": "河网地带难走",
+    "why": "战车第5大队的中队，装备八九式中战车和九四式轻装甲车，配属第3师团。",
+    "tag": "史实",
+    "src": "本仓库各场 units.json、stories.json"
+   },
+   "jt3": {
+    "army": "japan_tank",
+    "good": "冲击阵地，中国步兵难对付",
+    "weak": "河网地带难走",
+    "why": "战车第5大队的中队，装备八九式中战车和九四式轻装甲车，配属第3师团。",
+    "tag": "史实",
+    "src": "本仓库各场 units.json、stories.json"
+   },
+   "c517": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第173师第517旅是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "c519": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第173师第519旅是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "c520": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第174师第520旅是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "c522": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第174师第522旅是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "c511": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第7军第171师第511旅是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "c176": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第176师先头部队是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "c514": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第176师第514旅是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "j7": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第6旅团步兵第7联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j19": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第18旅团步兵第19联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j35": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第6旅团步兵第35联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j36": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第18旅团步兵第36联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j6": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第3师团第5旅团步兵第6联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j68": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第3师团第5旅团步兵第68联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j18": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第3师团第29旅团步兵第18联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j34": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第3师团第29旅团步兵第34联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j101": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第101师团第101旅团步兵第101联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j157": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第101师团第102旅团步兵第157联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j149": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第101师团第101旅团步兵第149联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j65": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第13师团第103旅团步兵第65联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j104": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第13师团第103旅团步兵第104联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j116": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第13师团第26旅团步兵第116联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   }
+  },
+  "hangzhouwan_1937": {
+   "c62a": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "新兵多，有的没领到枪",
+    "why": "第28军第62、63师是湘军；没有查到专门讲它们装备的资料。留在海边的几百人很多是新兵，有的还没领到枪。",
+    "tag": "史实",
+    "src": "澎湃《金山卫登陆战》；本仓库各场 units.json、stories.json"
+   },
+   "c187": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "缺少重武器",
+    "why": "第28军第62、63师是湘军；没有查到专门讲它们装备的资料。",
+    "tag": "推定",
+    "src": "澎湃《金山卫登陆战》；本仓库各场 units.json、stories.json"
+   },
+   "c62": {
+    "army": "hunan",
+    "good": "坚守阵地",
+    "weak": "缺少重武器",
+    "why": "第28军第62、63师是湘军；没有查到专门讲它们装备的资料。",
+    "tag": "推定",
+    "src": "澎湃《金山卫登陆战》；本仓库各场 units.json、stories.json"
+   },
+   "cbao": {
+    "army": "local",
+    "good": "熟悉本地",
+    "weak": "装备差、没有重武器",
+    "why": "松江的地方保安部队，平时担任治安，没有重武器。",
+    "tag": "推定",
+    "src": "人民政协网《谷牧随军参加淞沪抗战》；网易《松江三日》"
+   },
+   "c45": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "独立第45旅属张发奎的第8集团军，出身还没有查到，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "c43": {
+    "army": "sichuan",
+    "good": "顽强防守、夜战",
+    "weak": "只剩残部，装备差",
+    "why": "郭汝栋的第43军是川军，在大场打了七个昼夜，到松江时只剩五百多人的残部。",
+    "tag": "史实",
+    "src": "人民政协网《谷牧随军参加淞沪抗战》；本仓库各场 units.json、stories.json"
+   },
+   "mtax": {
+    "army": "tax",
+    "good": "装备好、火力强",
+    "weak": "几乎打光，人数少",
+    "why": "税警总团用德国武器、受德国式训练，11月初在苏州河南岸几乎打光，孙立人重伤。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "m88": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "伤亡大，补充兵多",
+    "why": "第88师是德械师，但到10月底伤亡很重，补充兵多。",
+    "tag": "史实",
+    "src": "机核网《生死地：淞沪会战战役经过小考（四）》；英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai"
+   },
+   "m87": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "苦战三月，老兵伤亡多",
+    "why": "第87师是德械师，受过德国顾问训练，装备德式武器。到11月已伤亡很重。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "m36": {
+    "army": "german",
+    "good": "攻坚、火力强",
+    "weak": "苦战三月，老兵伤亡多",
+    "why": "第36师是德械师，英文维基的两个条目都把它列为德国顾问训练、装备的师。到11月已伤亡很重。",
+    "tag": "史实",
+    "src": "英文维基百科，List of German-trained divisions of the National Revolutionary Army；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；西点军校现代战争研究所，Urban Warfare Project Case Study 17: Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "m61": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第61师在英文维基作战序列里属黄杰的第8军，没有标为德国训练的师，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "m54": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第54师是中央军，英文维基作战序列没有把它标为德国训练的师。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "m98": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第98师是中央军的师，师长夏楚中，英文维基作战序列没有把它列为德国训练的师。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "m14": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第14师是第18军系统的中央军师。英文维基作战序列把它标为德国训练的整编师，但中文资料通常不把它算作德械师，游戏按中央军算。",
+    "tag": "推定",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；英文维基百科，List of German-trained divisions of the National Revolutionary Army；本仓库各场 units.json、stories.json"
+   },
+   "m11": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第11师是陈诚第18军的中央军师，英文维基作战序列列为整编师，但整编师大多缺炮。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "m1": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第1军是胡宗南的中央军嫡系，英文维基作战序列没有把它的师标为德国训练的师。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "m78": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第1军是胡宗南的中央军嫡系，英文维基作战序列没有把它的师标为德国训练的师。",
+    "tag": "史实",
+    "src": "英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）"
+   },
+   "m171": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第7军第171师是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "m173": {
+    "army": "guangxi",
+    "good": "冲锋勇猛、行动快",
+    "weak": "缺少重武器，冲锋伤亡大",
+    "why": "第48军第173师是桂军第21集团军的部队，从广西赶来，缺少重武器，靠冲锋和日军拼。",
+    "tag": "史实",
+    "src": "吴京昴、杨晓辰《淞沪会战：日军投入“秘密兵器”，中国守军血洒疆场》，澎湃，2015年；机核网《生死地：淞沪会战战役经过小考（四）》；本仓库各场 units.json、stories.json"
+   },
+   "m66": {
+    "army": "guangdong",
+    "good": "攻守平衡",
+    "weak": "缺少重武器",
+    "why": "第66军是叶肇的粤军，反攻失利后在南翔、嘉定一带守左翼；没有查到专门讲它装备的资料。",
+    "tag": "推定",
+    "src": "赵曾俦《一寸山河一寸血》书摘，澎湃；本仓库各场 units.json、stories.json"
+   },
+   "c321": {
+    "army": "northeast",
+    "good": "装备齐全、死守",
+    "weak": "刚到战场，仓促应战",
+    "why": "第67军是东北军，从河南调来，装备齐全，冒雨急行军赶到松江死守。",
+    "tag": "史实",
+    "src": "人民政协网《谷牧随军参加淞沪抗战》；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c319": {
+    "army": "northeast",
+    "good": "装备齐全、死守",
+    "weak": "刚到战场，仓促应战",
+    "why": "第67军是东北军，从河南调来，装备齐全，冒雨急行军赶到松江死守。",
+    "tag": "史实",
+    "src": "人民政协网《谷牧随军参加淞沪抗战》；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c322": {
+    "army": "northeast",
+    "good": "装备齐全、死守",
+    "weak": "刚到战场，仓促应战",
+    "why": "第67军是东北军，从河南调来，装备齐全，冒雨急行军赶到松江死守。",
+    "tag": "史实",
+    "src": "人民政协网《谷牧随军参加淞沪抗战》；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c324": {
+    "army": "northeast",
+    "good": "装备齐全、死守",
+    "weak": "刚到战场，仓促应战",
+    "why": "第67军是东北军，从河南调来，装备齐全，冒雨急行军赶到松江死守。",
+    "tag": "史实",
+    "src": "人民政协网《谷牧随军参加淞沪抗战》；英文维基百科，Battle of Shanghai；本仓库各场 units.json、stories.json"
+   },
+   "c151": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c153": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c172": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "c174": {
+    "army": "central",
+    "good": "攻守平衡",
+    "weak": "缺山野炮和战防炮",
+    "why": "第74军的第51、58师是中央军。有一篇澎湃文章把它们也叫德械师，但英文维基作战序列没有标记，游戏按中央军算。",
+    "tag": "推定",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；英文维基百科，Order of battle of the Battle of Shanghai（[g] 德国训练的整编师，[R] 整编师）；本仓库各场 units.json、stories.json"
+   },
+   "j13": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第6师团（谷寿夫）步兵第13联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j47": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第6师团（谷寿夫）步兵第47联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j41": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军国崎支队（国崎登）步兵第41联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j23": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第6师团（谷寿夫）步兵第23联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j45": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第6师团（谷寿夫）步兵第45联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j6": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第3师团第5旅团步兵第6联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j68": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第3师团第5旅团步兵第68联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j7": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第6旅团步兵第7联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j19": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第18旅团步兵第19联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j36": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第9师团第18旅团步兵第36联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j44": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团第22旅团步兵第44联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j12": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第11师团第10旅团步兵第12联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j65": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第13师团第103旅团步兵第65联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   },
+   "j104": {
+    "army": "japan_army",
+    "good": "炮火和飞机支援强",
+    "weak": "河网地带推进慢，夜里怕反击",
+    "why": "日本陆军第13师团第103旅团步兵第104联队，有炮兵、飞机和战车支援。",
+    "tag": "史实",
+    "src": "杨晓辰《淞沪会战︱真实的“德械师”：火力远不及日军，但意志坚定》，澎湃，2016年；江紫辰《日军档案里地狱般的上海战场》，澎湃，2016年；本仓库各场 units.json、stories.json"
+   }
+  }
+ }
+}
