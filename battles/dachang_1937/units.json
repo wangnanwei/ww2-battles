@@ -56,6 +56,7 @@
   "march_free": 3,
   "grenades": 2.0,
   "withdraw_from": 17,
+  "keep": 0.75,
   "assault_fill": [
    1,
    2,
@@ -1099,10 +1100,21 @@
       "zhaojiajiao",
       "heidahuang",
       "gejiapailou"
-     ]
+     ],
+     "kept": true
     },
     "result": "decisive",
-    "text": "守住了大场，还把日军赶回了蕰藻浜北岸。"
+    "text": "守住了大场，把日军赶回了蕰藻浜北岸，{saved}个部队保住了{kept}个。"
+   },
+   {
+    "if": {
+     "held": [
+      "dachang"
+     ],
+     "kept": true
+    },
+    "result": "campaign",
+    "text": "守住了大场，{saved}个部队保住了{kept}个。"
    },
    {
     "if": {
@@ -1110,8 +1122,8 @@
       "dachang"
      ]
     },
-    "result": "campaign",
-    "text": "大场还在手里，市区部队的退路没有断。"
+    "result": "partial",
+    "text": "守住了大场，但部队伤亡过重：{saved}个部队只保住{kept}个，不到需要的{goal}个。"
    },
    {
     "if": {
@@ -1232,7 +1244,7 @@
    "facts": [
     "10月20日起可以下令总反攻，只有一次",
     "24日起部队可以从两座桥和往南翔的公路撤走",
-    "大场守到26日夜，就是战役胜利；大场丢了，七成部队撤出来，是局部胜利"
+    "大场守到26日夜，并且保住四分之三的部队，是战役胜利；守住了但伤亡过重，或者大场丢了但撤出七成，是局部胜利"
    ]
   },
   {

@@ -6,6 +6,8 @@ const BATTLES := "res://battles"
 const MENU := "res://scenes/main_menu.tscn"
 const OPENING := "res://scenes/opening.tscn"
 const LAST := "res://scenes/warehouse.tscn"        ## the short fight that follows the third battle
+const LAST_DATA := "res://battles/dachang_1937/sihang/sihang.json"
+const LAST_AFTER := "dachang_1937"
 const FIGHT := "res://scenes/battle_map.tscn"
 
 static var battle := BattleState.FIRST    ## folder of the battle that all screens deal with

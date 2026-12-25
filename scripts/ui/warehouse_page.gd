@@ -5,7 +5,6 @@ const S := 0.62                ## size of counters and effects here, against the
 const PANEL := 380.0
 const Z := 1.3                 ## the scene is shown this much enlarged,
 const CORNER := Vector2(60, 249)       ## with this point of it in the upper left corner
-const FILE := "res://battles/dachang_1937/sihang/sihang.json"
 const NIGHT := Color(0.58, 0.65, 0.83)
 const ZONES := {"west": Rect2(632, 520, 120, 176), "north": Rect2(760, 444, 268, 112), "roof": Rect2(764, 574, 124, 122), "inside": Rect2(900, 574, 130, 122), "gate": Rect2(690, 800, 340, 48)}
 const SPOTS := {
@@ -42,7 +41,7 @@ var _shake := 0.0
 
 
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	data = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))
 	state = WarehouseState.new(data)
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	_world.scale = Vector2(Z, Z)

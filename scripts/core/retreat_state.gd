@@ -291,6 +291,14 @@ func main_left() -> int:
 	return bound - saved_main() - dead_main()
 
 
+func kept() -> int:
+	return saved_main()
+
+
+func keep_goal() -> int:
+	return ceili(bound * float(_f["goal"]))
+
+
 func saved_share() -> float:
 	return float(saved_main()) / maxi(1, bound)
 

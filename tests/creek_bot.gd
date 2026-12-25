@@ -5,10 +5,15 @@ extends RefCounted
 ## plan     holds from trenches, rests the weak, strikes together at one place, sends the troops off from the 24th on by turns
 ## flee     lets go of everything as soon as the withdrawal is allowed
 ## hold     never leaves
+## guard    holds Dachang to the end, but sends off the worn units from the 24th on
 ## idle     does nothing at all
 
 var s: CreekState
 var style := ""
+var worn_from := 19             ## turn from which "guard" sends them off
+var stay := 7                  ## so many are kept back for Dachang, however worn they are
+var _off: Dictionary[String, bool] = {}
+var worn := 3                   ## up to this strength a unit counts as worn out
 var ai: CreekAI
 var _tired: Dictionary[String, bool] = {}
 var _post: Dictionary[String, Vector2i] = {}
@@ -80,26 +85,39 @@ func _assign() -> void:
 			men.erase(best)
 	for u: BattleUnit in men:
 		_post[u.id] = Vector2i(17, 13)
+	if style == "guard" and s.turn >= worn_from:
+		# whoever has been told to go does not turn back; enough sound units stay for Dachang
+		var all := s.side_units("CN").filter(func(u: BattleUnit) -> bool: return u.id != "ctax" and not _off.has(u.id))
+		all.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return a.strength < b.strength)
+		for i in all.size() - stay:
+			if all[i].strength <= worn:
+				_off[all[i].id] = true
+		_send(s.side_units("CN").filter(func(u: BattleUnit) -> bool: return _off.has(u.id)), 0)
 	if s.turn >= _leave_from():
 		# by turns: those farthest from the enemy first, the others hold on; everybody in the last three turns
 		var go := s.side_units("CN").filter(func(u: BattleUnit) -> bool: return u.id != "ctax")
 		go.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return _foe(a) > _foe(b))
-		var n := go.size() if style != "plan" or s.turn >= 20 else 7
-		var used := {}
-		for i in n:
-			var u: BattleUnit = go[i]
-			var way := HexMap.NONE
-			var near := 1 << 20
-			for e: Dictionary in s._f["exits"]:
-				for k: Array in e["cells"]:
-					var c := Vector2i(int(k[0]), int(k[1]))
-					var d: int = ai._far(u.cell, c) + int(used.get(e["id"], 0)) * 3
-					if d < near:
-						near = d
-						way = c
-			used[s.exit_at(way)["id"]] = int(used.get(s.exit_at(way)["id"], 0)) + 1
-			_post[u.id] = way
-			_tired.erase(u.id)
+		_send(go, 0 if style != "plan" or s.turn >= 20 else 7)
+
+
+## Gives the first `most` of these units a way out (0: all of them), spread over the exits.
+func _send(go: Array, most: int) -> void:
+	var n := go.size() if most == 0 else mini(most, go.size())
+	var used := {}
+	for i in n:
+		var u: BattleUnit = go[i]
+		var way := HexMap.NONE
+		var near := 1 << 20
+		for e: Dictionary in s._f["exits"]:
+			for k: Array in e["cells"]:
+				var c := Vector2i(int(k[0]), int(k[1]))
+				var d: int = ai._far(u.cell, c) + int(used.get(e["id"], 0)) * 3
+				if d < near:
+					near = d
+					way = c
+		used[s.exit_at(way)["id"]] = int(used.get(s.exit_at(way)["id"], 0)) + 1
+		_post[u.id] = way
+		_tired.erase(u.id)
 
 
 func _foe(u: BattleUnit) -> int:
@@ -131,7 +149,7 @@ func _prey() -> BattleUnit:
 func _unit(u: BattleUnit, prey: BattleUnit) -> void:
 	var night := s.is_night()
 	var rest := _tired.has(u.id)
-	var leaving := s.turn >= _leave_from() and not s.exit_at(_post.get(u.id, Vector2i(18, 13))).is_empty()
+	var leaving := (s.turn >= _leave_from() or _off.has(u.id)) and not s.exit_at(_post.get(u.id, Vector2i(18, 13))).is_empty()
 	var goal: Vector2i = Vector2i(14, 22) if rest else _post.get(u.id, Vector2i(18, 13))
 	if leaving and s.may_leave(u):
 		return

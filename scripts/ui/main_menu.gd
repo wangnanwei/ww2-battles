@@ -13,7 +13,6 @@ var _page: Control
 var _buttons: Dictionary[String, Button] = {}
 var _time := 0.0
 var _history: Dictionary
-var _cards := 2                 ## how many cards stand side by side
 var _texts: Dictionary
 var _size := Vector2.ZERO
 
@@ -194,15 +193,20 @@ func _settings_page() -> Control:
 # ---- choosing the battle
 
 func _battle_page() -> Control:
-	var a := _sheet(Vector2(1480, 0), "打哪一场？")
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
-	a[1].add_child(row)
-	_cards = Session.battles().size()
+	var a := _sheet(Vector2(1780, 0), "打哪一场？")
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 20)
+	a[1].add_child(grid)
 	for b: Dictionary in Session.battles():
-		row.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "先看地图", false, "battle_" + b["id"], func() -> void: _begin(b["id"])))
+		grid.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "先看地图", false, "battle_" + b["id"], func() -> void: _begin(b["id"]), true))
 		_buttons["battle_" + b["id"]].disabled = not b["ready"] and not b["map"]
-	a[1].add_child(_foot("各场战役分开存档，互不影响。", _close))
+		if b["id"] != Session.LAST_AFTER:
+			continue
+		var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))       # the short fight stands beside the battles
+		grid.add_child(_card(w["card"]["date"], w["title"], "", w["card"]["text"], w["card"]["facts"], "选择" + w["title"], false, "last", func() -> void: get_tree().change_scene_to_file(Session.LAST), true))
+	a[1].add_child(_foot("各场战役分开存档，互不影响。四行仓库不存档。", _close))
 	return a[0]
 
 
@@ -213,7 +217,6 @@ func _choice_page() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	a[1].add_child(row)
-	_cards = 2
 	for v: Dictionary in Session.json("units.json")["variants"]:
 		var what_if: bool = v["hypothesis"]
 		row.add_child(_card("【历史假设】" if what_if else "【史实】", v["name"], v["sub"], v["text"], v["facts"], "选择" + v["name"], what_if, "course_" + v["id"], func() -> void:
@@ -225,14 +228,6 @@ func _choice_page() -> Control:
 	if SaveFile.exists(Session.save_name("auto")):
 		note += "开始以后会覆盖这场战役的自动存档，手动保存的不受影响。"
 	var foot := _foot(note, func() -> void: _open(_battle_page()))
-	if Session.json("texts.json").has("last"):       # the short fight can also be played by itself
-		var b := Look.button("只打收尾：四行仓库", 46, 19)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_END
-		b.custom_minimum_size.x = 260
-		b.pressed.connect(func() -> void: get_tree().change_scene_to_file(Session.LAST))
-		_buttons["last"] = b
-		foot.add_child(b)
-		foot.move_child(b, 1)
 	if Session.json("texts.json").has("ending"):     # the campaign in one minute
 		var b := Look.button("看总结：会战的三个月", 46, 19)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -263,19 +258,20 @@ func _foot(note: String, back: Callable) -> Control:
 	return foot
 
 
-func _card(kind: String, heading: String, sub: String, text: String, facts: Array, yes: String, gold: bool, id: String, what: Callable) -> Control:
+func _card(kind: String, heading: String, sub: String, text: String, facts: Array, yes: String, gold: bool, id: String, what: Callable, low := false) -> Control:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Look.box(Color("23201a"), Look.GOLD if gold else Color("5d5238"), 28))
+	p.add_theme_stylebox_override("panel", Look.box(Color("23201a"), Look.GOLD if gold else Color("5d5238"), 20 if low else 28))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 8 if low else 14)
 	p.add_child(box)
 	box.add_child(Look.text(Label.new(), kind, 19, Look.GOLD if gold else Look.DIM))
 	box.add_child(Look.text(Label.new(), heading, 40))
 	if sub != "":
 		box.add_child(Look.text(Label.new(), sub, 21, Look.DIM))
 	var r := Look.rich(RichTextLabel.new(), 20)
-	r.custom_minimum_size = Vector2(600 if _cards < 3 else 460 if _cards == 3 else 360, 250 if _cards < 4 else 330)
+	r.custom_minimum_size = Vector2(510 if low else 600, 0 if low else 250)
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r.text = text + "\n\n" + "\n".join(facts.map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
 	box.add_child(r)
 	var b := Look.main(Look.button(yes, 54))
