@@ -346,7 +346,8 @@ func _finish() -> void:
 
 
 func _true(c: Dictionary) -> bool:
-	return (not c.has("saved") or saved_share() >= float(c["saved"])) and (not c.has("kept") or kept() >= keep_goal()) and super(c)
+	return (not c.has("saved") or saved_share() >= float(c["saved"])) and (not c.has("kept") or kept() >= keep_goal()) \
+		and (not c.has("kept_least") or kept() >= ceili(bound * float(c["kept_least"]))) and super(c)
 
 
 func held_turns() -> int:
@@ -357,6 +358,7 @@ func progress() -> PackedStringArray:
 	var out: PackedStringArray = []
 	if withdrawing():
 		out.append("现在保住 %d 个部队，需要 %d 个（撤走 %d 个，留守 %d 个，留守最多算 %d 个）" % [kept(), keep_goal(), saved.size(), staying(), int(_f["garrison"])])
+		out.append("保住不到 %d 个：守住大场也只算接近历史" % ceili(bound * 0.45))
 		out.append("大场万一丢了：要撤走 %d 个才是局部胜利" % ceili(bound * 0.7))
 	elif push_turn == turn and phase == Phase.PLAY:
 		out.append("总反攻进行中：打同一个目标的部队越多，后面的越狠")

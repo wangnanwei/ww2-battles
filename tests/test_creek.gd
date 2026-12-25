@@ -181,9 +181,10 @@ func _keep() -> void:
 			for id: String in ["chenjiahang", "dunwusi", "zhaojiajiao", "heidahuang", "gejiapailou"]:
 				s.owners[id] = "CN" if bank else "JP"
 			s._finish()
-			var want := "partial" if gone < 6 else "decisive" if bank else "campaign"
+			# fewer than 45% kept (9 of 20): holding to the last man is no victory
+			var want := "near" if gone + 6 < 9 else "partial" if gone < 6 else "decisive" if bank else "campaign"
 			_ok(s.result == want, "守住大场，撤走%d：该是%s，得到%s" % [gone, want, s.result])
-			_ok(gone >= 6 or s.reason.contains("保住的部队不够"), "写明保住的不够")
+			_ok(gone >= 6 or s.reason.contains("保住的部队不够" if want == "partial" else "拼在了阵地上"), "写明保住的不够")
 	var t := _new()
 	t.start()
 	t.bound = 20

@@ -1121,10 +1121,20 @@
     "if": {
      "held": [
       "dachang"
-     ]
+     ],
+     "kept_least": 0.45
     },
     "result": "partial",
     "text": "守住了大场，但保住的部队不够：撤走{gone}个，留守的最多算6个，一共{kept}个，需要{goal}个。"
+   },
+   {
+    "if": {
+     "held": [
+      "dachang"
+     ]
+    },
+    "result": "near",
+    "text": "守住了大场，但部队几乎都拼在了阵地上：撤走{gone}个，留守的最多算6个，一共只保住{kept}个。"
    },
    {
     "if": {

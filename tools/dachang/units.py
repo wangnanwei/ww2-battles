@@ -162,7 +162,8 @@ d = {
         "at_end": [
             {"if": {"held": ["dachang"] + BANK, "kept": True}, "result": "decisive", "text": "守住了大场，把日军赶回了蕰藻浜北岸，{saved}个部队保住了{kept}个。"},
             {"if": {"held": ["dachang"], "kept": True}, "result": "campaign", "text": "守住了大场，{saved}个部队保住了{kept}个。"},
-            {"if": {"held": ["dachang"]}, "result": "partial", "text": "守住了大场，但保住的部队不够：撤走{gone}个，留守的最多算6个，一共{kept}个，需要{goal}个。"},
+            {"if": {"held": ["dachang"], "kept_least": 0.45}, "result": "partial", "text": "守住了大场，但保住的部队不够：撤走{gone}个，留守的最多算6个，一共{kept}个，需要{goal}个。"},
+            {"if": {"held": ["dachang"]}, "result": "near", "text": "守住了大场，但部队几乎都拼在了阵地上：撤走{gone}个，留守的最多算6个，一共只保住{kept}个。"},
             {"if": {"saved": 0.7}, "result": "partial", "text": "大场失守，但{saved}个部队里有{gone}个安全撤走，主力保住了。"},
             {"if": {"saved": 0.4}, "result": "near", "text": "大场失守，{saved}个部队里有{gone}个撤过了苏州河。"},
             {"if": {}, "result": "defeat", "text": "大场失守，{saved}个部队里只有{gone}个撤出来，大部分被围。"},
