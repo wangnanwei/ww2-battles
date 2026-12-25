@@ -20,6 +20,7 @@ func _series(n: int, lv: int, st: String) -> void:
 	var held: Array[Array] = []          ## saved, still here, to be saved: of the games in which Dachang was held
 	var died := {}          ## units lost after the withdrawal was allowed
 	var cut := 0
+	var why := {}
 	for g in n:
 		var s: CreekState = BattleState.load_battle("res://battles/dachang_1937", g + 1, "gather" if OS.get_environment("COURSE") == "gather" else "history")
 		s.level = lv as BattleState.Level
@@ -60,6 +61,7 @@ func _series(n: int, lv: int, st: String) -> void:
 		if guard >= 60:
 			print("卡住了：种子 ", g + 1)
 		count[s.result] = count.get(s.result, 0) + 1
+		why[s.reason.left(12)] = why.get(s.reason.left(12), 0) + 1
 		for e in s.log:
 			if e["k"] == "lost" and e["side"] == "CN" and e["turn"] >= 17:
 				died[e["id"]] = died.get(e["id"], 0) + 1
@@ -93,5 +95,7 @@ func _series(n: int, lv: int, st: String) -> void:
 			for k: float in [0.5, 0.55, 0.6, 0.65, 0.7, 0.75]:
 				t += "　%d%%：%d%%" % [roundi(k * 100), roundi(100.0 * held.filter(func(x: Array) -> bool: return x[0] + mini(most, x[1]) >= ceili(x[2] * k)).size() / n)]
 			print(t)
+	if OS.get_environment("WHY") == "1":
+		print("    ", why)
 	if OS.get_environment("DIED") != "":
 		print("    24日以后被消灭：", died, "　最后被切断：", cut)

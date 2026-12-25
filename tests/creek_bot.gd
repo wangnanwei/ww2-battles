@@ -92,6 +92,10 @@ func _assign() -> void:
 		for i in all.size() - stay:
 			if all[i].strength <= worn:
 				_off[all[i].id] = true
+		if s.owners["dachang"] != "CN":
+			# Dachang is gone: a commander saves what he can instead of holding the rest in place
+			for u in all:
+				_off[u.id] = true
 		_send(s.side_units("CN").filter(func(u: BattleUnit) -> bool: return _off.has(u.id)), 0)
 	if s.turn >= _leave_from():
 		# by turns: those farthest from the enemy first, the others hold on; everybody in the last three turns

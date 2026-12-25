@@ -270,7 +270,8 @@ func _pause() -> void:
 func _winning() -> void:
 	# result by what is held at the end: [town, turns held, cut off, places of the line, losses, expected]
 	for c: Array in [["CN", 13, true, 3, 0, "decisive"], ["CN", 13, false, 3, 0, "campaign"], ["CN", 6, false, 3, 0, "partial"], ["JP", 12, false, 3, 0, "partial"],
-			["JP", 8, false, 3, 0, "near"], ["JP", 8, false, 1, 0, "defeat"], ["JP", 4, false, 3, 0, "defeat"], ["CN", 13, false, 3, 120, "partial"], ["CN", 6, false, 3, 120, "near"], ["JP", 8, false, 3, 120, "near"], ["CN", 13, true, 3, 120, "campaign"]]:
+			["JP", 8, false, 3, 0, "near"], ["JP", 8, false, 1, 0, "defeat"], ["JP", 4, false, 3, 0, "defeat"], ["CN", 13, false, 3, 120, "partial"], ["CN", 6, false, 3, 120, "near"], ["JP", 8, false, 3, 120, "near"], ["CN", 13, true, 3, 120, "campaign"],
+			["CN", 13, true, 3, 130, "near"], ["CN", 13, false, 3, 130, "near"], ["JP", 12, false, 3, 130, "near"]]:
 		var s := _bare(22)
 		s.owners["luodian"] = c[0]
 		s.held["held12"] = c[1] - (1 if c[0] == "CN" else 0)       # this turn counts too

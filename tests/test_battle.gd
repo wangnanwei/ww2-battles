@@ -315,6 +315,17 @@ func _fighting() -> void:
 		s.finish_enemy()
 		check(s.result == k[1], "结算 %s 应为 %s，得到 %s" % [k[0], k[1], s.result])
 		check(not ("huishan" in k[0] and s.reason.contains("没有拿下")), "码头在手里，不能说没有拿下：" + s.reason)
+	# losses over 60%: "near" if a Japanese strongpoint or the wharf was taken, else a defeat
+	for k: Array in [[[], "defeat"], [["bazi"], "defeat"], [["chizhi"], "near"], [["bazi", "gongda"], "near"], [["huishan"], "near"]]:
+		s = _bare()
+		for id: String in k[0]:
+			s.owners[id] = "CN"
+		for u in s.units:
+			if u.side == "CN":
+				u.strength = 0
+		s._check_end()
+		check(s.phase == BattleState.Phase.OVER and s.result == k[1], "损失过六成 %s 应为 %s，得到 %s" % [k[0], k[1], s.result])
+		check(not "{" in s.reason, "说明完整：" + s.reason)
 	s = _bare()
 	s.owners["huishan"] = "CN"
 	for i in 2:
@@ -325,12 +336,14 @@ func _fighting() -> void:
 	check(s.result == "campaign", "战役胜利")
 	# a victory already won is kept when the battle turns afterwards
 	for first: String in ["cut", "hq_taken"]:
-		for how: String in ["station", "losses"]:
+		for how: String in ["station", "losses", "losses_near"]:
 			s = _bare()
 			s.marks[first] = true
 			if how == "station":
 				s.owners["north"] = "JP"
 			else:
+				if how == "losses_near":
+					s.owners["chizhi"] = "CN"
 				for u in s.units:
 					if u.side == "CN":
 						u.strength = 0

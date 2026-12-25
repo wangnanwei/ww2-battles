@@ -375,12 +375,16 @@ func progress() -> PackedStringArray:
 	return out
 
 
-## Very heavy losses take one step off a victory. They never turn it into a defeat.
+## Very heavy losses take one step off a victory; a force almost wiped out gets no more than "near". They never turn
+## it into a defeat.
 func _end(r: String, why: String) -> void:
 	why = why.replace("{held}", str(held_turns())).replace("{line}", str(line_left()))
 	var steps := ["decisive", "campaign", "partial", "near"]
 	var i := steps.find(r)
-	if i >= 0 and i < 3 and losses(PLAYER) > total(PLAYER) * float(_f["heavy_loss"]):
+	if i >= 0 and i < 3 and losses(PLAYER) > total(PLAYER) * float(_f.get("wiped_loss", 2.0)):
+		r = "near"
+		why += "损失超过总兵力的%d%%，部队几乎打光，结果最多算接近历史。" % roundi(100.0 * float(_f["wiped_loss"]))
+	elif i >= 0 and i < 3 and losses(PLAYER) > total(PLAYER) * float(_f["heavy_loss"]):
 		r = steps[i + 1]
 		why += "损失超过总兵力的四分之三，结果降一级。"
 	super(r, why)

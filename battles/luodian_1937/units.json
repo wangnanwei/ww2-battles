@@ -49,6 +49,7 @@
    "xiqianzhai"
   ],
   "heavy_loss": 0.75,
+  "wiped_loss": 0.85,
   "raid_cover": 0.5,
   "town": 2.25
  },

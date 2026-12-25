@@ -845,10 +845,38 @@
    },
    {
     "if": {
+     "loss_over": 0.6,
+     "some": {
+      "n": 1,
+      "from_enemy": 1,
+      "of": [
+      "bazi",
+      "chizhi",
+      "aiguo",
+      "gongda",
+      "hujiang"
+      ]
+     }
+    },
+    "result": "near",
+    "text": "损失超过六成，无力再攻；占领了{n}处要点，其中有日军原来的据点。"
+   },
+   {
+    "if": {
+     "loss_over": 0.6,
+     "held": [
+      "huishan"
+     ]
+    },
+    "result": "near",
+    "text": "损失超过六成，无力再攻；汇山码头在手里。"
+   },
+   {
+    "if": {
      "loss_over": 0.6
     },
     "result": "defeat",
-    "text": "损失超过总兵力的60%。"
+    "text": "损失超过六成，没有拿下日军的据点。"
    }
   ],
   "at_end": [

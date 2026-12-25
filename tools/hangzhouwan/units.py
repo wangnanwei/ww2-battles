@@ -98,7 +98,7 @@ zones = ["".join("C" if 22 <= y <= 31 and 9 <= x <= 23 and T[y][x] not in "WX" e
 d = {
     "rules": "retreat", "month": 11, "pause": {"after": 99, "days": 0},
     "field": {
-        "air": {"sorties": [1, 2, 3], "more": [1, 1, 1], "more_from": 1109, "soft": 1.3, "fort": 1},
+        "air": {"sorties": [1, 2, 2], "more": [1, 1, 1], "more_from": 1109, "soft": 1.3, "fort": 1},
         "battery": {"day": 1, "from": 1107, "late": 2, "late_from": 1109, "soft": 1.5, "fort": 2, "reach": 2},
         "camp": {"west": -1, "from_row": 0, "south": 99, "beds": 0, "rest": 1},
         "pause": {"camp": 0, "front": 0, "regroup": 0, "enemy": 0, "leave": []},

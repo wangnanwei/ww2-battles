@@ -99,6 +99,7 @@ d = {
         "pause": {"camp": 3, "front": 1, "regroup": 3, "leave": ["j431", "j433"]},
         "line": LINE,
         "heavy_loss": 0.75,
+        "wiped_loss": 0.85,
         "raid_cover": 0.5,
         "town": 2.25,
     },

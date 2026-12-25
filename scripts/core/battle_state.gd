@@ -876,7 +876,7 @@ func _check_end() -> void:
 		return
 	_end_by(_rules["victory"]["at_once"])
 	var sure := _enough()
-	if phase == Phase.OVER and result == "defeat" and not sure.is_empty():      # a victory already won is kept
+	if phase == Phase.OVER and result in ["defeat", "near"] and not sure.is_empty():      # a victory already won is kept
 		_end(_rules["victory"]["enough_result"], "%s后来%s" % [sure["kept"], reason])
 
 
