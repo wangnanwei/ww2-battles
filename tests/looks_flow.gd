@@ -22,8 +22,24 @@ func _art(id: String) -> String:
 	return " ".join(names)
 
 
+## The side panel must not grow wider than its place: on a Mac its right edge was cut off by the screen.
+func _panel_fits(b: String) -> void:
+	for c in s.hud.get_children():
+		if c is PanelContainer and is_equal_approx(c.anchor_left, 1.0):
+			var w: float = c.get_combined_minimum_size().x
+			_expect(w <= Hud.WIDTH + 0.5, "%s：右边面板不比屏幕上留的位置宽（%d / %d）" % [b, w, Hud.WIDTH])
+
+
 func _run() -> void:
 	DirAccess.remove_absolute("user://settings.cfg")
+	for b in ["shanghai_1937", "luodian_1937", "dachang_1937", "hangzhouwan_1937"]:
+		await _open(b)
+		await _wait(0.2)
+		_panel_fits(b)
+		await _button("start")
+		if s.hud.card_open():
+			await _button("card_ok")
+		_panel_fits(b + " 开战后")
 	await _open("dachang_1937")
 	var st: BattleState = s.state
 	_expect(s.units._look(st.unit("c517")) == "south", "桂军第173师是南方部队")

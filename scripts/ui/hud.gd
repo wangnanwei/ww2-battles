@@ -191,7 +191,9 @@ func _side_panel() -> void:
 	_button(box, "theatre", "战区全图（M）：整个上海", 34)
 	var help := Label.new()
 	_style(help, 14, Color("8f866f"))
-	help.text = "拖动地图；滚轮或双指开合缩放；右键取消选择；M 键看战区全图"
+	help.text = "拖动地图；滚轮或双指开合缩放；右键取消选择"      # the M key is named on the button above
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # a long line would widen the panel past the screen
+	help.custom_minimum_size.x = WIDTH - 40
 	box.add_child(help)
 
 
