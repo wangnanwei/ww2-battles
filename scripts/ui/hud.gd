@@ -161,6 +161,9 @@ func _side_panel() -> void:
 	_button(r0, "lay", "埋地雷", 34)
 	_button(r0, "sweep", "排雷", 34)
 	_button(_play, "guns", "重炮", 34).toggle_mode = true
+	if state is CreekState:
+		_button(_play, "blow", "炸桥", 34)
+		_button(_play, "push", "下令总反攻", 40)
 	_button(_play, "regroup", "重新调动", 34)
 	var r1 := HBoxContainer.new()
 	_play.add_child(r1)
@@ -405,15 +408,20 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	if f:
 		_buttons["regroup"].disabled = sel == null or f.regroup_cells(sel).is_empty()
 		_buttons["regroup"].text = "重新调动这个部队（还能调 %d 个）" % f.regroup_left
+	var k := state as CreekState
+	if k:
+		_buttons["blow"].visible = sel != null and not k.blow_cells(sel).is_empty()
+		_buttons["push"].visible = mine and k.can_push()
+		_buttons["guns"].visible = k.pushing()
 	_buttons["guns"].disabled = state.gun_targets().is_empty()
 	_buttons["guns"].button_pressed = aiming
-	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() else "重炮（还能打 %d 次）" % state.guns_left
-	for k in ["save", "load", "load_auto", "menu"]:
-		_buttons[k].disabled = foe
+	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() and k == null else "重炮（还能打 %d 次）" % state.guns_left
+	for i: String in ["save", "load", "load_auto", "menu"]:
+		_buttons[i].disabled = foe
 	if only_map():
 		_title.text = state.texts["sub"].get_slice("　", 1)
 		_sub.text = "制作中：先看地图"
 		_event.text = "每格%d米。点地名可以跳过去，点格子看地形。" % state.map.meters
 		_deploy.visible = false
-		for k in ["save", "load", "load_auto"]:
-			_buttons[k].disabled = true
+		for i: String in ["save", "load", "load_auto"]:
+			_buttons[i].disabled = true

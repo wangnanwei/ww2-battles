@@ -65,6 +65,8 @@ func _draw() -> void:
 		_outline(xf, picked, Color("f0d890"), 4.0)
 	_route(xf, z)
 	var used: Array[Rect2] = []
+	if state is CreekState:
+		_bridges(xf, view, z)
 	if state:
 		_mine_signs(xf, view, z)
 	if state and not layer.visible:
@@ -75,6 +77,44 @@ func _draw() -> void:
 	_units(xf, view, z, used)
 	if show_names:
 		_places(xf, view, z, used)
+
+
+## Bridges that differ from the printed map, and the ways out once the withdrawal has begun.
+func _bridges(xf: Transform2D, view: Rect2, z: float) -> void:
+	var k := state as CreekState
+	for c in k.changed_cells():
+		if not view.grow(200).has_point(map.center(c)):
+			continue
+		var h := map.hex * z
+		draw_set_transform(xf * map.center(c))
+		if map.terrain_key(c) == "P":           # boats side by side, a roadway of planks over them
+			for i in range(-3, 4):
+				draw_rect(Rect2(Vector2(-h * 0.16, i * h * 0.13 - h * 0.035), Vector2(h * 0.32, h * 0.07)), Color("3d3a32"))
+			draw_rect(Rect2(-h * 0.075, -h * 0.47, h * 0.15, h * 0.94), Color("8a7550"))
+			for i in range(-8, 9):
+				draw_line(Vector2(-h * 0.075, i * h * 0.055), Vector2(h * 0.075, i * h * 0.055), Color("5b4b30"), maxf(1.0, h * 0.008), true)
+		elif map.terrain_key(c) == "W":          # broken: water in the middle, a red cross
+			draw_circle(Vector2.ZERO, h * 0.2, Color("4a5f61"), true, -1, true)
+			for s: float in [-1.0, 1.0]:
+				draw_line(Vector2(-h, -h * s) * 0.17, Vector2(h, h * s) * 0.17, DARK, maxf(5.0, h * 0.075), true)
+				draw_line(Vector2(-h, -h * s) * 0.16, Vector2(h, h * s) * 0.16, Color("c8553d"), maxf(3.0, h * 0.045), true)
+	draw_set_transform(Vector2.ZERO)
+	if not k.withdrawing() or k.phase == BattleState.Phase.OVER:
+		return
+	var fs := 20 if z > 0.3 else 17
+	for e: Dictionary in k._f["exits"]:
+		var mid := Vector2.ZERO
+		for a: Array in e["cells"]:
+			var c := Vector2i(int(a[0]), int(a[1]))
+			mid += map.center(c) / (e["cells"] as Array).size()
+			if view.grow(200).has_point(map.center(c)):
+				draw_colored_polygon(xf * map.corners(c), Color(0.45, 0.62, 0.78, 0.34))
+				_outline(xf, c, Color("8fb7d6"), 3.0)
+		var t := "撤退口（每回合%d个）" % int(e["limit"])
+		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := xf * mid
+		var side := 1.0 if mid.x < map.size.x * 0.5 else -1.0
+		_halo(at + Vector2(map.hex * z * 1.1 if side > 0 else -map.hex * z * 1.1 - w, fs * 0.36), t, fs, Color("dcecf6"), Color(0.08, 0.1, 0.11, 0.8), 7)
 
 
 func _outline(xf: Transform2D, c: Vector2i, col: Color, w: float) -> void:

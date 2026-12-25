@@ -21,6 +21,8 @@ var _blow: Array[BattleUnit] = []                ## attacker and target of the a
 
 ## The computer player that fits this battle: one that defends or one that attacks.
 static func for_battle(state: BattleState) -> BattleAI:
+	if state is CreekState:
+		return load("res://scripts/core/creek_ai.gd").new(state)
 	return load("res://scripts/core/field_ai.gd").new(state) if state is FieldState else BattleAI.new(state)
 
 

@@ -1,64 +1,1263 @@
 {
+ "rules": "creek",
  "month": 10,
- "zones": [],
- "objectives": [
-  "dachang"
- ],
- "days": [],
- "units": [],
- "forts": [],
- "ships": [],
- "support": [],
- "owners": {
-  "dachang": "CN"
+ "pause": {
+  "after": 8,
+  "days": 2
  },
+ "field": {
+  "air": {
+   "sorties": [
+    2,
+    3,
+    3
+   ],
+   "more": [
+    0,
+    1,
+    2
+   ],
+   "more_from": 1024,
+   "soft": 1.4,
+   "fort": 1
+  },
+  "battery": {
+   "day": 2,
+   "from": 1014,
+   "late": 4,
+   "late_from": 1024,
+   "soft": 1.6,
+   "fort": 2,
+   "reach": 3
+  },
+  "camp": {
+   "west": -1,
+   "from_row": 0,
+   "south": 20,
+   "beds": 3,
+   "rest": 2
+  },
+  "pause": {
+   "camp": 3,
+   "front": 1,
+   "regroup": 4,
+   "enemy": 0,
+   "leave": []
+  },
+  "line": [
+   "zhenru",
+   "dachang"
+  ],
+  "heavy_loss": 2,
+  "raid_cover": 0.5,
+  "town": 1.75,
+  "pace": 0.7,
+  "march": 4,
+  "march_free": 3,
+  "grenades": 2.0,
+  "withdraw_from": 17,
+  "assault_fill": [
+   1,
+   2,
+   3
+  ],
+  "exits": [
+   {
+    "id": "bx",
+    "name": "北新泾桥",
+    "cells": [
+     [
+      10,
+      34
+     ],
+     [
+      9,
+      35
+     ],
+     [
+      10,
+      35
+     ]
+    ],
+    "limit": 2
+   },
+   {
+    "id": "zs",
+    "name": "中山路桥",
+    "cells": [
+     [
+      17,
+      33
+     ],
+     [
+      18,
+      34
+     ]
+    ],
+    "limit": 2
+   },
+   {
+    "id": "nx",
+    "name": "往南翔的公路",
+    "cells": [
+     [
+      0,
+      15
+     ],
+     [
+      0,
+      16
+     ],
+     [
+      0,
+      18
+     ],
+     [
+      0,
+      19
+     ]
+    ],
+    "limit": 2
+   }
+  ],
+  "pontoons": [
+   {
+    "cell": [
+     17,
+     4
+    ],
+    "turn": 1
+   },
+   {
+    "cell": [
+     20,
+     4
+    ],
+    "turn": 5
+   },
+   {
+    "cell": [
+     22,
+     2
+    ],
+    "turn": 9
+   }
+  ],
+  "offensive": {
+   "to": 16,
+   "share": 0.25,
+   "most": 3,
+   "back_open": 1.5
+  }
+ },
+ "units": [
+  {
+   "id": "c133",
+   "side": "CN",
+   "name": "第133师",
+   "short": "133师",
+   "full": "第20军 第133师（杨汉域）",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    6,
+    7
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "川军。10月10日起在陈家行一带作战，16日至18日陆续交防给第48军。全军伤亡约八千人。"
+  },
+  {
+   "id": "c134",
+   "side": "CN",
+   "name": "第134师",
+   "short": "134师",
+   "full": "第20军 第134师（杨汉忠）",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    8,
+    6
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "川军。10月14日接防顿悟寺、盛宅，15日夜到17日凌晨反复争夺顿悟寺。",
+   "zone": "F"
+  },
+  {
+   "id": "c1",
+   "side": "CN",
+   "name": "第1师",
+   "short": "1师",
+   "full": "第1军 第1师（军长胡宗南）",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    10,
+    9
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第1军10月上旬起在西塘桥、赵家角、张家楼下宅一线作战。开局位置是推定的。"
+  },
+  {
+   "id": "c78",
+   "side": "CN",
+   "name": "第78师",
+   "short": "78师",
+   "full": "第1军 第78师（李文）",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    10,
+    8
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月8日至19日在北桃园浜附近和日军第7联队激战。开局位置是推定的。"
+  },
+  {
+   "id": "c55",
+   "side": "CN",
+   "name": "第55旅",
+   "short": "55旅",
+   "full": "第19师 第55旅（唐伯寅）",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    15,
+    10
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "湘军。10月12日接替税警总团，守季项宅、葛家神楼（葛家牌楼）、黄港。23日夜奉令撤到真如。"
+  },
+  {
+   "id": "c57b",
+   "side": "CN",
+   "name": "第57旅",
+   "short": "57旅",
+   "full": "第19师 第57旅",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    13,
+    10
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "湘军。和第55旅一起守葛家牌楼、黄港、湖里宅。"
+  },
+  {
+   "id": "c3",
+   "side": "CN",
+   "name": "第3师",
+   "short": "3师",
+   "full": "第3师（李玉堂）",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    17,
+    7
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "10月9日至11日接替第61师，守沪太公路以东、蕰藻浜以南。"
+  },
+  {
+   "id": "c87",
+   "side": "CN",
+   "name": "第87师",
+   "short": "87师",
+   "full": "第87师（王敬久）",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    22,
+    4
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "守庙行以北、蕰藻浜以南的唐家宅一带。大场失守以后奉令撤退。",
+   "zone": "F"
+  },
+  {
+   "id": "c36",
+   "side": "CN",
+   "name": "第36师",
+   "short": "36师",
+   "full": "第36师（宋希濂）",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    25,
+    6
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "守江湾、庙行一线。23日第108旅调到大场以南待命，后来掩护全军撤退。开局位置是推定的。",
+   "zone": "F"
+  },
+  {
+   "id": "c88",
+   "side": "CN",
+   "name": "第88师",
+   "short": "88师",
+   "full": "第88师（孙元良）",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    29,
+    21
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "从8月起一直守闸北。10月26日夜奉令撤退，留第524团第1营守四行仓库。",
+   "zone": "F"
+  },
+  {
+   "id": "c18a",
+   "side": "CN",
+   "name": "第52旅",
+   "short": "52旅",
+   "full": "第18师 第52旅",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    18,
+    13
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "湘军，师长朱耀华。先作为第9集团军的预备队，23日起守大场镇到小石桥。"
+  },
+  {
+   "id": "c18b",
+   "side": "CN",
+   "name": "第54旅",
+   "short": "54旅",
+   "full": "第18师 第54旅",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    17,
+    14
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "湘军，师长朱耀华。23日起守大场镇到小石桥。开局位置是推定的。"
+  },
+  {
+   "id": "c57",
+   "side": "CN",
+   "name": "第57师",
+   "short": "57师",
+   "full": "第69军 第57师（阮肇昌）",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    6,
+    4
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "守陈家行到老陆宅之间，属左翼军。",
+   "zone": "F"
+  },
+  {
+   "id": "ctax",
+   "side": "CN",
+   "name": "税警总团",
+   "short": "税警",
+   "full": "税警总团（黄杰）",
+   "kind": "infantry",
+   "strength": 5,
+   "cell": [
+    10,
+    35
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "10月上旬在蕰藻浜南岸伤亡很重，14日撤到北新泾整补。后来守苏州河南岸。",
+   "stay": true,
+   "zone": "F"
+  },
+  {
+   "id": "c26",
+   "side": "CN",
+   "name": "第26师",
+   "short": "26师",
+   "full": "第43军 第26师（刘雨卿）",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    14,
+    17
+   ],
+   "turn": 4,
+   "tag": "史实",
+   "note": "川军。10月16日接防马桥宅、季项宅。23日交防给第18师。"
+  },
+  {
+   "id": "c517",
+   "side": "CN",
+   "name": "第517旅",
+   "short": "517旅",
+   "full": "第48军 第173师 第517旅",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 4,
+   "tag": "史实",
+   "note": "广西部队，师长贺维珍。10月15日夜至16日到陈家行、谈家头一线。"
+  },
+  {
+   "id": "c519",
+   "side": "CN",
+   "name": "第519旅",
+   "short": "519旅",
+   "full": "第48军 第173师 第519旅（庞汉祯）",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 4,
+   "tag": "史实",
+   "note": "广西部队。旅长庞汉祯在反攻中阵亡。所属师的写法各书不同，这里照战斗经过。"
+  },
+  {
+   "id": "c520",
+   "side": "CN",
+   "name": "第520旅",
+   "short": "520旅",
+   "full": "第48军 第174师 第520旅",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 7,
+   "tag": "史实",
+   "note": "广西部队，师长王赞斌。10月17日到北侯宅、朱宅、新泾桥一带。"
+  },
+  {
+   "id": "c522",
+   "side": "CN",
+   "name": "第522旅",
+   "short": "522旅",
+   "full": "第48军 第174师 第522旅",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 7,
+   "tag": "推定",
+   "note": "广西部队，师长王赞斌。到达日期按全师推定。"
+  },
+  {
+   "id": "c511",
+   "side": "CN",
+   "name": "第511旅",
+   "short": "511旅",
+   "full": "第7军 第171师 第511旅（秦霖）",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 9,
+   "tag": "史实",
+   "note": "广西部队，师长杨俊昌。旅长秦霖在反攻中阵亡。第508旅没有赶上。"
+  },
+  {
+   "id": "c176",
+   "side": "CN",
+   "name": "第176师先头",
+   "short": "176师",
+   "full": "第48军 第176师 先头部队（区寿年）",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 9,
+   "tag": "史实",
+   "note": "广西部队。反攻开始时只有第1051团到达，配属第1020团。21日夜一度攻进顿悟寺。"
+  },
+  {
+   "id": "c66",
+   "side": "CN",
+   "name": "第66军",
+   "short": "66军",
+   "full": "第66军（叶肇）",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    0,
+    5
+   ],
+   "turn": 9,
+   "tag": "推定",
+   "note": "广东部队。左翼军的反攻部队，从孟家宅、马家宅向东进攻。到达位置是推定的。"
+  },
+  {
+   "id": "c514",
+   "side": "CN",
+   "name": "第514旅",
+   "short": "514旅",
+   "full": "第48军 第176师 第514旅",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    0,
+    16
+   ],
+   "turn": 13,
+   "tag": "史实",
+   "note": "广西部队。10月22日才到战场。"
+  },
+  {
+   "id": "j7",
+   "side": "JP",
+   "name": "步兵第7联队",
+   "short": "7联",
+   "full": "第9师团 第6旅团 步兵第7联队",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    9,
+    5
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月9日起攻北桃园浜以西，第2大队长原田隆道被击毙。开局位置是推定的。"
+  },
+  {
+   "id": "j19",
+   "side": "JP",
+   "name": "步兵第19联队",
+   "short": "19联",
+   "full": "第9师团 第18旅团 步兵第19联队",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    8,
+    5
+   ],
+   "turn": 1,
+   "tag": "史实",
+   "note": "从10月7日起攻陈家行、顿悟寺。"
+  },
+  {
+   "id": "j35",
+   "side": "JP",
+   "name": "步兵第35联队",
+   "short": "35联",
+   "full": "第9师团 第6旅团 步兵第35联队",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    11,
+    7
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第9师团的一部分已经在南岸的赵家角一带。各联队的位置是推定的。"
+  },
+  {
+   "id": "j36",
+   "side": "JP",
+   "name": "步兵第36联队",
+   "short": "36联",
+   "full": "第9师团 第18旅团 步兵第36联队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    11,
+    0
+   ],
+   "turn": 9,
+   "tag": "史实",
+   "note": "师团预备队，10月19日投入中间一线。"
+  },
+  {
+   "id": "j6",
+   "side": "JP",
+   "name": "步兵第6联队",
+   "short": "6联",
+   "full": "第3师团 第5旅团 步兵第6联队",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    14,
+    6
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月上旬渡过蕰藻浜，伤亡很重：第34联队10月9日只剩三百多人，后来得到补充。位置是推定的。"
+  },
+  {
+   "id": "j68",
+   "side": "JP",
+   "name": "步兵第68联队",
+   "short": "68联",
+   "full": "第3师团 第5旅团 步兵第68联队",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    15,
+    6
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月上旬渡过蕰藻浜，伤亡很重：第34联队10月9日只剩三百多人，后来得到补充。位置是推定的。"
+  },
+  {
+   "id": "j18",
+   "side": "JP",
+   "name": "步兵第18联队",
+   "short": "18联",
+   "full": "第3师团 第29旅团 步兵第18联队",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    15,
+    5
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月上旬渡过蕰藻浜，伤亡很重：第34联队10月9日只剩三百多人，后来得到补充。位置是推定的。"
+  },
+  {
+   "id": "j34",
+   "side": "JP",
+   "name": "步兵第34联队",
+   "short": "34联",
+   "full": "第3师团 第29旅团 步兵第34联队",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    14,
+    3
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月上旬渡过蕰藻浜，伤亡很重：第34联队10月9日只剩三百多人，后来得到补充。位置是推定的。"
+  },
+  {
+   "id": "j101",
+   "side": "JP",
+   "name": "步兵第101联队",
+   "short": "101联",
+   "full": "第101师团 第101旅团 步兵第101联队",
+   "kind": "infantry",
+   "strength": 7,
+   "cell": [
+    17,
+    3
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "10月上旬在蕰藻浜渡河，伤亡很大，进展很慢。位置是推定的。"
+  },
+  {
+   "id": "j157",
+   "side": "JP",
+   "name": "步兵第157联队",
+   "short": "157联",
+   "full": "第101师团 第102旅团 步兵第157联队",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    19,
+    3
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第101师团的右翼队。位置是推定的。"
+  },
+  {
+   "id": "j149",
+   "side": "JP",
+   "name": "步兵第149联队",
+   "short": "149联",
+   "full": "第101师团 第101旅团 步兵第149联队",
+   "kind": "infantry",
+   "strength": 8,
+   "cell": [
+    21,
+    1
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第101师团的左翼队，联队长津田辰参。位置是推定的。"
+  },
+  {
+   "id": "j65",
+   "side": "JP",
+   "name": "步兵第65联队",
+   "short": "65联",
+   "full": "第13师团 第103旅团 步兵第65联队",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    7,
+    2
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第13师团在西面掩护进攻部队的侧翼，也攻过老陆宅一带。位置是推定的。"
+  },
+  {
+   "id": "j104",
+   "side": "JP",
+   "name": "步兵第104联队",
+   "short": "104联",
+   "full": "第13师团 第103旅团 步兵第104联队",
+   "kind": "infantry",
+   "strength": 9,
+   "cell": [
+    5,
+    0
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "第13师团在西面掩护进攻部队的侧翼。位置是推定的。"
+  },
+  {
+   "id": "j116",
+   "side": "JP",
+   "name": "步兵第116联队",
+   "short": "116联",
+   "full": "第13师团 第26旅团 步兵第116联队",
+   "kind": "infantry",
+   "strength": 10,
+   "cell": [
+    11,
+    0
+   ],
+   "turn": 11,
+   "tag": "推定",
+   "note": "第13师团原来是二线部队。投入的日期和地点是推定的。"
+  },
+  {
+   "id": "jt1",
+   "side": "JP",
+   "name": "战车第1中队",
+   "short": "战车1",
+   "full": "战车第5大队 第1中队",
+   "kind": "tank",
+   "strength": 8,
+   "cell": [
+    14,
+    1
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "战车第5大队，大队长细见惟雄，配属第3师团。全大队有八九式中战车32辆、九四式轻装甲车15辆。各中队的位置是推定的。"
+  },
+  {
+   "id": "jt2",
+   "side": "JP",
+   "name": "战车第2中队",
+   "short": "战车2",
+   "full": "战车第5大队 第2中队",
+   "kind": "tank",
+   "strength": 8,
+   "cell": [
+    13,
+    1
+   ],
+   "turn": 1,
+   "tag": "推定",
+   "note": "战车第5大队，大队长细见惟雄，配属第3师团。全大队有八九式中战车32辆、九四式轻装甲车15辆。各中队的位置是推定的。"
+  },
+  {
+   "id": "jt3",
+   "side": "JP",
+   "name": "战车第3中队",
+   "short": "战车3",
+   "full": "战车第5大队 第3中队",
+   "kind": "tank",
+   "strength": 8,
+   "cell": [
+    11,
+    0
+   ],
+   "turn": 17,
+   "tag": "推定",
+   "note": "战车第5大队，大队长细见惟雄，配属第3师团。全大队有八九式中战车32辆、九四式轻装甲车15辆。攻大场时出动四十多辆，见于多篇文章。"
+  }
+ ],
+ "zones": [
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "....CCCCCCCCCCCCCCCCC..........",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "...............................",
+  "..............................."
+ ],
+ "objectives": [
+  "dachang",
+  "gejiapailou",
+  "chenjiahang",
+  "dunwusi",
+  "zhaojiajiao",
+  "heidahuang",
+  "miaohang",
+  "zhenru"
+ ],
+ "owners": {
+  "dachang": "CN",
+  "gejiapailou": "CN",
+  "chenjiahang": "CN",
+  "dunwusi": "CN",
+  "zhaojiajiao": "JP",
+  "heidahuang": "JP",
+  "miaohang": "CN",
+  "zhenru": "CN",
+  "taoyuanbang": "CN",
+  "guangfu": "CN",
+  "jiangwan": "CN",
+  "zhabei": "CN",
+  "beixinjingqiao": "CN",
+  "zhongshanqiao": "CN",
+  "tangqiao": "JP"
+ },
+ "days": [
+  {
+   "month": 10,
+   "day": 14,
+   "text": "日军连攻六天，南岸的税警总团、第61师、第8师伤亡极重，撤下去整补。第19师、第20军、第1军接防。当夜日军猛扑葛家牌楼。",
+   "weather": "",
+   "source": "抗日战争纪念网"
+  },
+  {
+   "month": 10,
+   "day": 15,
+   "text": "顿悟寺失守，第20军当夜反击。第21集团军到达上海附近。",
+   "weather": "",
+   "source": "四川抗战史料，抗日战争纪念网"
+  },
+  {
+   "month": 10,
+   "day": 16,
+   "text": "第26师接防马桥宅。第173师赶到陈家行、谈家头，和日军交战。",
+   "weather": "",
+   "source": "《以中日双方史料解读抗日战争：淞沪会战藴藻浜反击战》，知乎"
+  },
+  {
+   "month": 10,
+   "day": 17,
+   "text": "葛家牌楼阵地被突破。第174师投入陈家行一带的战斗。第20军伤亡约八千人，陆续撤下。",
+   "weather": "",
+   "source": "《一寸山河一寸血》，澎湃"
+  },
+  {
+   "month": 10,
+   "day": 20,
+   "text": "第21集团军陆续接防。反攻原定19日，因为部队连日作战，有的刚到，改在21日晚。",
+   "weather": "",
+   "source": "《淞沪会战之防御战（上）》，知乎"
+  },
+  {
+   "month": 10,
+   "day": 21,
+   "text": "晚上7时炮兵开火，8时反攻开始。一部攻进顿悟寺，但隔着河，后续部队上不去。",
+   "weather": "",
+   "source": "凤凰网《蕰藻浜两岸反攻作战》"
+  },
+  {
+   "month": 10,
+   "day": 22,
+   "text": "日军在飞机和重炮支援下反击。旅长庞汉祯、秦霖和三位团长先后阵亡。",
+   "weather": "",
+   "source": "今日中国《淞沪会战大事记》"
+  },
+  {
+   "month": 10,
+   "day": 23,
+   "text": "反攻失利。第21集团军撤到走马塘一线，第18师接防大场。日军第9师团推进到走马塘。",
+   "weather": "",
+   "source": "《以中日双方史料解读抗日战争：淞沪会战藴藻浜反击战》，知乎"
+  },
+  {
+   "month": 10,
+   "day": 24,
+   "text": "日军准备总攻大场。这一天的详细经过，还没有查到可靠资料。",
+   "weather": "",
+   "source": "待核实"
+  },
+  {
+   "month": 10,
+   "day": 25,
+   "text": "日军用大量飞机、重炮和四十多辆战车，突破大场以西的胡家宅、塔河桥，走马塘失守。",
+   "weather": "",
+   "source": "百度百科《蕰藻浜战斗》"
+  },
+  {
+   "month": 10,
+   "day": 26,
+   "text": "大场失守。晚上11时左右，命令下达：南翔以东的部队撤过苏州河。第88师第524团第1营留守四行仓库。",
+   "weather": "",
+   "source": "上海市政协《苏州河与上海抗战》"
+  }
+ ],
+ "ships": [],
+ "support": [
+  {
+   "side": "JP",
+   "name": "日军飞机",
+   "note": "每个白天出动3次（简单2次），10月24日起增加。全图都能打。夜间不出动。"
+  },
+  {
+   "side": "JP",
+   "name": "日军重炮",
+   "note": "每个白天2次，10月24日起4次。能打日军步兵前面3格以内的目标。"
+  },
+  {
+   "side": "CN",
+   "name": "第21集团军的炮兵",
+   "note": "下令总反攻以后，可以开火4次。"
+  }
+ ],
+ "forts": [
+  {
+   "cell": [
+    15,
+    10
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    13,
+    10
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    17,
+    7
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    22,
+    4
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    10,
+    9
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    10,
+    8
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    6,
+    4
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  },
+  {
+   "cell": [
+    29,
+    21
+   ],
+   "hp": 2,
+   "side": "CN",
+   "kind": "barricade",
+   "name": "战壕"
+  }
+ ],
  "mine_spots": [],
  "enemy_mines": 0,
- "player_mines": 0,
+ "player_mines": 4,
  "artillery": {
   "day": 0,
   "night": 0,
-  "soft": 0,
-  "armor": 0,
-  "fort": 0
+  "soft": 3,
+  "armor": 1.5,
+  "fort": 2
  },
  "naval": {
   "day": 0,
   "night": 0,
-  "soft": 2,
-  "armor": 2,
-  "range": 8
+  "soft": 0,
+  "armor": 0,
+  "fort": 0,
+  "range": -1
  },
  "counterattack": [
   0,
   0
  ],
  "victory": {
-  "marks": [],
+  "marks": [
+   {
+    "id": "early_loss",
+    "enemy_hold": [
+     "dachang"
+    ],
+    "n": 1,
+    "turns": 3,
+    "before": 17,
+    "news": ""
+   }
+  ],
   "enough": [],
-  "at_once": [],
-  "at_end": []
+  "enough_result": "campaign",
+  "at_once": [
+   {
+    "if": {
+     "mark": "early_loss"
+    },
+    "result": "defeat",
+    "text": "10月24日以前就丢了大场，上海市区的中国军队来不及撤退。"
+   }
+  ],
+  "at_end": [
+   {
+    "if": {
+     "held": [
+      "dachang",
+      "chenjiahang",
+      "dunwusi",
+      "zhaojiajiao",
+      "heidahuang",
+      "gejiapailou"
+     ]
+    },
+    "result": "decisive",
+    "text": "守住了大场，还把日军赶回了蕰藻浜北岸。"
+   },
+   {
+    "if": {
+     "held": [
+      "dachang"
+     ]
+    },
+    "result": "campaign",
+    "text": "大场还在手里，市区部队的退路没有断。"
+   },
+   {
+    "if": {
+     "saved": 0.7
+    },
+    "result": "partial",
+    "text": "大场失守，但{saved}个部队里有{gone}个安全撤走，主力保住了。"
+   },
+   {
+    "if": {
+     "saved": 0.4
+    },
+    "result": "near",
+    "text": "大场失守，{saved}个部队里有{gone}个撤过了苏州河。"
+   },
+   {
+    "if": {},
+    "result": "defeat",
+    "text": "大场失守，{saved}个部队里只有{gone}个撤出来，大部分被围。"
+   }
+  ]
  },
  "ai": {
-  "keep": [],
-  "gates": [],
-  "retake": [],
-  "heart": [
-   18,
-   13
+  "town": "dachang",
+  "line": [
+   "zhenru",
+   "zhongshanqiao",
+   "beixinjingqiao"
+  ],
+  "beach": "tangqiao",
+  "assault_from": 1024,
+  "groups": [
+   {
+    "name": "第9师团",
+    "assault": true,
+    "units": [
+     "j7",
+     "j19",
+     "j35",
+     "j36",
+     "j116"
+    ],
+    "aims": [
+     "dunwusi",
+     "chenjiahang",
+     "taoyuanbang",
+     "xujiaxiang",
+     "yangjing",
+     "dachang",
+     "zhenru",
+     "beixinjingqiao"
+    ]
+   },
+   {
+    "name": "第3师团",
+    "assault": true,
+    "units": [
+     "j6",
+     "j68",
+     "j18",
+     "j34",
+     "jt1",
+     "jt2",
+     "jt3"
+    ],
+    "aims": [
+     "gejiapailou",
+     "maqiaozhai",
+     "majiazhai",
+     "dachang",
+     "zhenru",
+     "zhongshanqiao"
+    ]
+   },
+   {
+    "name": "第101师团",
+    "units": [
+     "j101",
+     "j157",
+     "j149"
+    ],
+    "aims": [
+     "lijialou",
+     "miaohang",
+     "jiangwan",
+     "zhabei"
+    ]
+   },
+   {
+    "name": "第13师团",
+    "units": [
+     "j65",
+     "j104"
+    ],
+    "aims": [
+     "laoluzhai",
+     "tangjiaqiao",
+     "xiaonanxiang"
+    ]
+   }
   ]
  },
  "variants": [
   {
    "id": "history",
    "name": "历史路线",
-   "sub": "",
+   "sub": "10月14日白天开始，共22回合",
    "hypothesis": false,
    "first_day": 14,
    "turns": 22,
    "shift": 0,
-   "text": "",
-   "facts": []
+   "offensive": {
+    "from": 9,
+    "guns": 4,
+    "more": 0
+   },
+   "text": "日军已经在蕰藻浜南岸占了一块地方。先守住四天，等广西部队到达后反攻一次，最后掩护大部队撤过苏州河。",
+   "facts": [
+    "10月20日起可以下令总反攻，只有一次",
+    "24日起部队可以从两座桥和往南翔的公路撤走",
+    "大场守到26日夜，就是战役胜利；大场丢了，七成部队撤出来，是局部胜利"
+   ]
+  },
+  {
+   "id": "gather",
+   "name": "集中反攻",
+   "sub": "10月14日白天开始，共22回合",
+   "hypothesis": true,
+   "first_day": 14,
+   "turns": 22,
+   "shift": 0,
+   "offensive": {
+    "from": 11,
+    "guns": 7,
+    "more": 0.1
+   },
+   "text": "历史上反攻分几路同时进行，准备仓促。这里假设推迟一天，等炮兵和第176师都到齐，再集中打一处。代价是日军也多准备了一天。",
+   "facts": [
+    "总反攻最早在10月21日，可以开炮7次，集中进攻的加成更大",
+    "第514旅提前到21日",
+    "日军第116联队提前到20日"
+   ],
+   "late": {
+    "c514": 11,
+    "j116": 9
+   }
   }
  ]
 }

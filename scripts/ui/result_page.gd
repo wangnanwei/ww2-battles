@@ -114,7 +114,7 @@ func _places() -> String:
 		if e["k"] == "lost":
 			gone[e["side"]] += 1
 	var mine := "中国军队 %d / %d，%d个部队被消灭\n日军 %d / %d，%d个部队被消灭" % [state.losses("CN"), state.total("CN"), gone["CN"], state.losses("JP"), state.total("JP"), gone["JP"]]
-	rows.append(["损失", "[font_size=16]%s\n[color=#8f866f]一个满员的团是10点[/color][/font_size]" % mine, "[font_size=16]%s%s[/font_size]" % [_h["losses"][0], _refs(_h["losses"][1])]])
+	rows.append(["损失", "[font_size=16]%s\n[color=#8f866f]一个满员的%s是10点[/color][/font_size]" % [mine, state.texts.get("full", "团")], "[font_size=16]%s%s[/font_size]" % [_h["losses"][0], _refs(_h["losses"][1])]])
 	return _table(rows, [4, 5, 7])
 
 

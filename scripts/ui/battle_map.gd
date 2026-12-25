@@ -28,6 +28,7 @@ var _marks: Dictionary = {}     ## achievements that have been announced
 var _calm := 0                  ## until this moment (ms) "end turn" is deaf: the click was still meant for "skip"
 var _result: ResultPage
 var _stop_until := 0            ## a second click before this time ends the battle
+var _push_until := 0            ## the same for the great counter-attack
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
 
@@ -247,6 +248,10 @@ func _ask_attack(u: BattleUnit, o: BattleUnit) -> void:
 		t += "\n[color=#8fb7d6]夜袭：敌人的工事不起作用，地形掩护减半，我军挨的还击也减半。[/color]"
 	if o.fresh:
 		t += "\n[color=#8fb7d6]敌人刚上岸，立足未稳，损失增加一半。[/color]"
+	if state is CreekState and o.is_vehicle():
+		t += "\n[color=#d9a441]步兵用集束手榴弹打战车：伤害加倍，自己的损失也加倍。[/color]"
+	if state is CreekState and (state as CreekState).pushing():
+		t += "\n[color=#8fb7d6]总反攻：这个目标这一回合已经被打了 %d 次，每打一次，下一次伤害增加%d%%（最多算%d次）。[/color]" % [(state as CreekState)._blows.get(o.id, 0), roundi((state as CreekState).push_share() * 100), int(state._rules["field"]["offensive"]["most"])]
 	if u.is_vehicle() and not state.infantry_beside(u.cell, u.side, u):
 		t += "\n[color=#d9a441]战车旁边没有步兵，损失会增加一半。[/color]"
 	_ask(o.cell, t, "进攻", func() -> void: _do(state.attack(u, o), u))
@@ -275,6 +280,8 @@ func _special(u: BattleUnit, c: Vector2i) -> void:
 			_do(state.sweep(u, c), u)
 		"regroup":
 			_do((state as FieldState).regroup(u, c), u)
+		"blow":
+			_do((state as CreekState).blow(u, c), u)
 
 
 func _move(u: BattleUnit, c: Vector2i) -> void:
@@ -328,6 +335,12 @@ func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 				t.append("%s修好了" % state.forts[e["at"]]["name"])
 		"regroup":
 			t.append("%s 调到新的位置，还能调动 %d 个部队" % [state.unit(e["id"]).name, (state as FieldState).regroup_left])
+		"blow":
+			t.append("桥炸断了。日军步兵到桥边，要花一个回合才能修好")
+		"repair":
+			t.append("日军%s修好了一座桥" % state.unit(e["id"]).name)
+		"push":
+			t.append("总反攻开始。集中几个部队打同一个目标，一个比一个狠；重炮能开火 %d 次，过了这一回合就没有了" % state.guns_left)
 		"lay":
 			t.append("那里已经有日军地雷，没有埋成" if e["met"] else "地雷埋好了，还剩 %d 处" % state.mines_left)
 		"sweep":
@@ -425,6 +438,17 @@ func _on_button(what: String) -> void:
 			var u := _selected()
 			if u:
 				_choose(what, (state as FieldState).regroup_cells(u))
+		"blow":
+			var u := _selected()
+			if u:
+				_choose(what, (state as CreekState).blow_cells(u))
+		"push":
+			if Time.get_ticks_msec() > _push_until:      # there is only one, so it takes two clicks
+				_push_until = Time.get_ticks_msec() + 5000
+				hud.toast("总反攻只有一次，只管这一回合。最好在夜里，几个部队都靠近敌人的时候下令。\n再点一次就下令。", 4.5)
+				return
+			_push_until = 0
+			_do((state as CreekState).order_push(), _selected())
 		"guns":
 			if _mode == "guns":
 				select(null)
@@ -467,9 +491,9 @@ func _choose(mode: String, cells: Array[Vector2i]) -> void:
 	for c in cells:
 		over.marks[c] = "hit" if mode == "guns" else "work"
 	hud.update(_selected(), mode == "guns")
-	hud.describe({"guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
+	hud.describe({"blow": "[color=#b8aa84]点旁边的一座桥，把它炸断。桥上不能有人。我军自己也过不去了。[/color]", "guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
 		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]",
-		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去西边、南边的集结地，也可以去镇外防线附近。调动以后，这一回合不能再行动。[/color]"}[mode])
+		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}[mode])
 	over.queue_redraw()
 
 
@@ -736,6 +760,9 @@ func _field_text(u: BattleUnit) -> String:
 			t += "\n[color=#8fb7d6]在集结地，不动就恢复2点（每回合最多3个部队）[/color]"
 		elif not state.near_enemy(u.cell, u.side):
 			t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点；到集结地恢复2点[/color]"
+	if state is CreekState and (state as CreekState).may_leave(u) and (state as CreekState).withdrawing():
+		var e := (state as CreekState).exit_at(u.cell)
+		t += "\n[color=#8fb7d6]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，兵力少的先走[/color]" % [e["name"], int(e["limit"])]
 	if u.side == BattleState.PLAYER and f.is_town(u.cell):
 		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸时损失是镇外的两倍多[/color]"
 	return t
@@ -745,6 +772,8 @@ func _field_text(u: BattleUnit) -> String:
 func _ways() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var u := _selected()
+	if state is CreekState and (state as CreekState).withdrawing():
+		return out
 	if state is FieldState and u and u.side == BattleState.PLAYER and u.strength < u.full_strength and state.phase == BattleState.Phase.PLAY:
 		for y in map.rows:
 			for x in map.cols:

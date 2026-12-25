@@ -142,6 +142,22 @@ func play(e: Dictionary, follow := false) -> void:
 		"air":
 			SoundDesk.of(get_tree()).hush()
 			await _bombs(e)
+		"push":
+			SoundDesk.of(get_tree()).hush()
+			for i in 5:
+				fx.sound("howitzer", -5 - i, 1.0)
+				fx.shake.emit(5.0)
+				await _wait(0.28)
+		"blow":
+			SoundDesk.of(get_tree()).hush()
+			for i in 3:
+				fx.explosion(layer.spot(e["at"]) / S + Vector2(i * 46 - 46, -14), 84)
+				fx.sound("explosion", -2, 0.85)
+				await _wait(0.16)
+			await _wait(0.6)
+		"repair":
+			fx.puff(layer.spot(e["at"]) / S, Vector2(0, -20), 10, 46, 0.9, Color(0.5, 0.45, 0.36, 0.6))
+			await _wait(0.35)
 		"regroup":
 			layer.refresh()
 			await _look(e["at"])
