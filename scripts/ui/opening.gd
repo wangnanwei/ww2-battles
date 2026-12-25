@@ -27,6 +27,7 @@ var _z := 1.0
 var _heard := 0
 var _over := false
 var _settings := GameSettings.new()
+var _score := AudioStreamPlayer.new()
 var _flags := {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
@@ -40,6 +41,13 @@ func _ready() -> void:
 	_size = m.size
 	SoundDesk.of(get_tree()).play("")
 	SoundDesk.apply(_settings)
+	# the opening films have no music; the summary at the very end has its own piece, played once with the picture
+	var score := "res://assets/music/%s.ogg" % _film.get("music", "")
+	if _film.has("music") and ResourceLoader.exists(score):
+		_score.stream = load(score)
+		_score.bus = "Music"
+		add_child(_score)
+		_score.play()
 	FrameMeter.watch(self)
 	add_child(_world)
 	_world.add_child(_coast)

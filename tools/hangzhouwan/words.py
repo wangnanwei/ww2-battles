@@ -85,7 +85,7 @@ save("opening.json", {
 # ---- the film after the battle: the whole campaign in about a minute
 
 save("ending.json", {
-    "length": 76, "fade": [9, 10], "river": [84, 40],
+    "music": "ending", "length": 76, "fade": [9, 10], "river": [84, 40],
     "camera": [
         [0, 7800, 4200, 30000], [5.6, 7800, 3400, 24000],
         [8.0, 8200, 2100, 11000], [13.6, 8200, 2000, 10600],

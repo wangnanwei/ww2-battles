@@ -139,7 +139,8 @@ func _refresh() -> void:
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
 	hud.update(_selected(), _mode == "guns")
 	over.queue_redraw()
-	SoundDesk.of(get_tree()).play("menu" if state.phase == BattleState.Phase.OVER else "night" if night else "day")
+	SoundDesk.of(get_tree()).play("menu" if state.phase == BattleState.Phase.OVER else "night" if night else _day_piece())
+	_ambience()
 
 
 func _on_view() -> void:
@@ -149,6 +150,7 @@ func _on_view() -> void:
 		hud.place_ask(_cell_on_screen(_asked_cell))
 	units.show_view(cam.visible_rect())
 	traces.show_view(cam.visible_rect())
+	_ambience()
 	over.queue_redraw()
 
 
@@ -595,6 +597,8 @@ func _end_turn() -> void:
 				continue
 			await show_.play(e, true)
 			_tally(e)
+			if e["k"] == "move" and e.get("took", "") in state.objectives:      # a key place is lost: the music stops
+				SoundDesk.of(get_tree()).fall_silent()
 			if e["k"] in ["attack", "ships", "air", "battery"] and e["dead"]:
 				lost.append(state.unit(e["target"]).name)
 			if not show_.off():
@@ -663,6 +667,27 @@ func _show_day(come: Array[BattleUnit]) -> void:
 		for u in come:
 			t += "\n%s　%s%s" % ["中国军队" if u.side == "CN" else "日军", u.full, "，在江边上岸" if u.fresh else ""]
 	hud.show_card(t)
+
+
+## Each battle has its own variation of the main theme by day, "shanghai_day" and so on; the nights share one piece.
+func _day_piece() -> String:
+	var own := state.battle.get_slice("_", 0) + "_day"
+	return own if ResourceLoader.exists("res://assets/music/%s.ogg" % own) else "day"
+
+
+## Wind and distant guns by day; insects, less wind and fewer guns at night; water when the view is near a river or the sea.
+func _ambience() -> void:
+	if state.phase == BattleState.Phase.OVER:
+		SoundDesk.of(get_tree()).ambience({})
+		return
+	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
+	var c := map.cell_at(cam.position - Vector2(Hud.WIDTH * 0.5 / cam.zoom.x, 0))     # the middle of the map, beside the panel
+	var near := 1.0 - clampf((map.water_distance(c) - 1) / 5.0, 0.0, 1.0) if map.has_cell(c) else 0.0
+	near *= clampf(cam.zoom.x / MODELS_FROM, 0.3, 1.0)       # from far above the water is only faintly heard
+	var crickets := 0.9 if state.date() < 1101 else 0.45   # fewer of them in November
+	var mix := {"wind": 0.35, "insects": crickets, "guns": 0.55} if night else {"wind": 0.75, "guns": 0.85}
+	mix["water"] = near * 0.8
+	SoundDesk.of(get_tree()).ambience(mix)
 
 
 func _theatre() -> void:

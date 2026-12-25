@@ -257,6 +257,8 @@ func _update() -> void:
 	buttons["end"].text = "下令撤退" if state.is_last() else "结束回合"
 	_world.modulate = NIGHT if t["night"] else Color.WHITE
 	SoundDesk.of(get_tree()).play("night" if t["night"] else "day")
+	# the Suzhou Creek is right below the building; the guns are near, the city around is burning
+	SoundDesk.of(get_tree()).ambience({"water": 0.6, "wind": 0.3, "insects": 0.5, "guns": 0.7} if t["night"] else {"water": 0.6, "wind": 0.6, "guns": 0.9})
 	_signs.queue_redraw()
 
 

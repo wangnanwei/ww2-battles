@@ -17,4 +17,6 @@
 | `battles/shanghai_1937/region.json`（开场动画的海岸线） | Natural Earth 1:10m，<https://www.naturalearthdata.com/>；黄浦江上游手工简化 | 公有领域 |
 | `assets/units/gx_*`、`sc_*`、`*_march`（桂军、川军、行军的兵） | 本项目自己画，由 `tools/make_units.py` 生成 | 本项目自制 |
 | `assets/pictures/`（关键日子的剪影插图） | 本项目自己画，由 `tools/make_pictures.py` 生成 | 本项目自制 |
+| `assets/ambience/`（风、虫鸣、水声、远处炮声） | 本项目用代码合成，由 `tools/make_ambience.py` 生成 | 本项目自制 |
+| `assets/music/*_drums.ogg`（激战时的鼓点） | 本项目用代码合成，由 `tools/make_drums.py` 生成 | 本项目自制 |
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |
