@@ -8,14 +8,17 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var n := int(a[0]) if a.size() > 0 else 20
 	for lv: int in ([int(a[1])] if a.size() > 1 else [0, 1, 2]):
-		for st: String in ([a[2]] if a.size() > 2 else ["history", "plan", "flee", "hold", "idle"]):
+		for st: String in ([a[2]] if a.size() > 2 else ["history", "plan", "flee", "hold", "guard", "idle"]):
 			_series(n, lv, st)
 	quit()
 
 
 func _series(n: int, lv: int, st: String) -> void:
 	var count := {}
-	var sum := {"cn": 0.0, "jp": 0.0, "saved": 0.0, "bound": 0.0, "fell": 0.0, "fallen": 0, "turn": 0.0}
+	var sum := {"kept": 0.0, "cn": 0.0, "jp": 0.0, "saved": 0.0, "bound": 0.0, "fell": 0.0, "fallen": 0, "turn": 0.0}
+	var shares: Array[float] = []
+	var died := {}          ## units lost after the withdrawal was allowed
+	var cut := 0
 	for g in n:
 		var s: CreekState = BattleState.load_battle("res://battles/dachang_1937", g + 1, "gather" if OS.get_environment("COURSE") == "gather" else "history")
 		s.level = lv as BattleState.Level
@@ -27,6 +30,12 @@ func _series(n: int, lv: int, st: String) -> void:
 				at[k[-2]] = k[-1]
 		s.start()
 		var bot := CreekBot.new(s, st)
+		if OS.get_environment("WORN") != "":
+			bot.worn = int(OS.get_environment("WORN"))
+		if OS.get_environment("STAY") != "":
+			bot.stay = int(OS.get_environment("STAY"))
+		if OS.get_environment("FROM") != "":
+			bot.worn_from = int(OS.get_environment("FROM"))
 		var ai := BattleAI.for_battle(s)
 		var guard := 0
 		while s.phase != BattleState.Phase.OVER and guard < 60:
@@ -50,10 +59,18 @@ func _series(n: int, lv: int, st: String) -> void:
 		if guard >= 60:
 			print("卡住了：种子 ", g + 1)
 		count[s.result] = count.get(s.result, 0) + 1
+		for e in s.log:
+			if e["k"] == "lost" and e["side"] == "CN" and e["turn"] >= 17:
+				died[e["id"]] = died.get(e["id"], 0) + 1
+		for u in s.cut_off("CN"):
+			cut += 1 if u.id != "ctax" else 0
 		sum["cn"] += s.losses("CN")
 		sum["jp"] += s.losses("JP")
 		sum["saved"] += s.saved.size()
 		sum["bound"] += s.bound
+		sum["kept"] += s.kept()
+		if s.owners["dachang"] == "CN" and s.bound > 0:
+			shares.append(float(s.kept()) / s.bound)
 		sum["turn"] += s.turn
 		for e in s.log:
 			if e["k"] == "take" and e["id"] == "dachang" and e["side"] == "JP":
@@ -64,3 +81,9 @@ func _series(n: int, lv: int, st: String) -> void:
 	for k: String in NAMES:
 		line += "%s %d%%  " % [NAMES[k], roundi(100.0 * count.get(k, 0) / n)]
 	print(line, "损失 中%.0f 日%.0f　撤出%.1f/%.1f　大场首次失守：%d%%的局，平均第%.1f回合　回合%.1f" % [sum["cn"] / n, sum["jp"] / n, sum["saved"] / n, sum["bound"] / n, 100 * sum["fallen"] / n, sum["fell"] / maxi(1, sum["fallen"]), sum["turn"] / n])
+	var t := "    平均保住%.1f　守住大场 %d%%　守住并且保住" % [sum["kept"] / n, 100 * shares.size() / n]
+	for k: float in [0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85]:
+		t += "　%d%%以上：%d%%" % [roundi(k * 100), roundi(100.0 * shares.filter(func(x: float) -> bool: return x >= k).size() / n)]
+	print(t)
+	if OS.get_environment("DIED") != "":
+		print("    24日以后被消灭：", died, "　最后被切断：", cut)

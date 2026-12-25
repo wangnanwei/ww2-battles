@@ -11,6 +11,7 @@ func _init() -> void:
 	_grenades()
 	_leave()
 	_marks()
+	_keep()
 	_games()
 	print("蕰藻浜与大场：%d项，%s" % [n, "全部通过" if bad == 0 else "%d项没通过" % bad])
 	quit(bad)
@@ -156,6 +157,37 @@ func _marks() -> void:
 		s._finish()
 		_ok(s.result == share[1], "撤出%d/20 → %s，得到%s" % [share[0], share[1], s.result])
 		_ok(s.reason.contains(str(int(share[0]))) and not s.reason.contains("{"), "结算的话写了数目：" + s.reason)
+
+
+## Holding Dachang is a victory only while enough units are left with an open way back.
+func _keep() -> void:
+	for lost: int in [0, 5, 6, 12]:
+		for bank: bool in [false, true]:
+			var s := _new()
+			s.start()
+			s.turn = s.turns
+			s.phase = BattleState.Phase.ENEMY
+			for u in s.units:
+				if u.on_map() and u.side == "JP":
+					s._by_cell.erase(u.cell)
+					u.cell = HexMap.NONE
+			s.bound = 20
+			_ok(s.keep_goal() == 15, "20个里要保住15个")
+			var mine := s.side_units("CN").filter(func(u: BattleUnit) -> bool: return u.id != "ctax")
+			for u: BattleUnit in s.units:
+				if u.side == "CN" and not u.on_map() and mine.size() + s.saved.size() < 20:
+					s.saved[u.id] = true
+			for u: BattleUnit in mine.slice(0, lost):
+				s._by_cell.erase(u.cell)
+				u.cell = HexMap.NONE
+			_ok(s.kept() == 20 - lost, "保住的 = 撤走的 + 场上后路没断的：%d" % s.kept())
+			s.owners["dachang"] = "CN"
+			for id: String in ["chenjiahang", "dunwusi", "zhaojiajiao", "heidahuang", "gejiapailou"]:
+				s.owners[id] = "CN" if bank else "JP"
+			s._finish()
+			var want := "partial" if lost > 5 else "decisive" if bank else "campaign"
+			_ok(s.result == want, "守住大场，保住%d：该是%s，得到%s" % [20 - lost, want, s.result])
+			_ok(lost <= 5 or s.reason.contains("伤亡过重"), "写明伤亡过重")
 
 
 func _games() -> void:
