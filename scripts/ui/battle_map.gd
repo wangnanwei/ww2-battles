@@ -436,10 +436,13 @@ func _on_button(what: String) -> void:
 			hud.toast("已恢复历史部署")
 		"start":
 			state.start()
+			_scout()
 			select(null)
 			_refresh()
 			_autosave()
 			_show_day([])
+			if not over.massing.is_empty():
+				hud.toast(_scout_line(), 4.0)
 		"next":
 			_next()
 		"undo":
@@ -600,6 +603,9 @@ func _end_turn() -> void:
 		_show_result()
 		return
 	var said: Array[String] = []        # all in one message: a second one would hide the first
+	_scout()
+	if not over.massing.is_empty() and not over.massing_old:
+		said.append(_scout_line())
 	if not _save("auto"):
 		said.append("自动保存失败，磁盘可能写不进去")
 	if state.date() != state.date(last) or not come.is_empty():
@@ -740,6 +746,8 @@ func _load(slot: String, none: String) -> void:
 		deeds = c["deeds"] if camp and c.get("deeds") is Dictionary else {}
 		Session.campaign = camp != null
 		over.vets = _vets()
+		over.massing = {}
+		_scout()
 		if _result:
 			_result.queue_free()
 			_result = null
@@ -942,3 +950,21 @@ func _tally(e: Dictionary) -> void:
 					var d: Dictionary = deeds.get(who.id, {"took": [], "kills": 0})
 					d["kills"] = int(d["kills"]) + 1
 					deeds[who.id] = d
+
+
+# ---- what reconnaissance sees
+
+## By day the Japanese can be seen gathering; the night keeps what the day saw, dimmed. No chance is drawn.
+func _scout() -> void:
+	if state.phase != BattleState.Phase.PLAY:
+		over.massing = {}
+	elif not state.is_night():
+		over.massing = BattleAI.scout(state)
+		over.massing_old = false
+	else:
+		over.massing_old = true
+
+
+func _scout_line() -> String:
+	var m := over.massing
+	return "侦察：约%d股日军（兵力约%d）正往%s一带集结" % [m["n"], m["men"], m["place"]]

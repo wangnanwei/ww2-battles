@@ -20,6 +20,8 @@ var selected := ""                                     ## unit id
 var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there), "place", "hit" (can be attacked) or "work"
 var route: Array[Vector2i] = []
 var ways: Array[Vector2i] = []                         ## cells of the camps, tinted while a worn unit is chosen
+var massing: Dictionary = {}                          ## where daylight reconnaissance saw the Japanese gather: BattleAI.scout
+var massing_old := false                               ## seen by day, shown on through the night
 var vets: Dictionary = {}                             ## unit id -> change of strength: divisions from an earlier battle
 var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
 var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
@@ -71,6 +73,8 @@ func _draw() -> void:
 		_bridges(xf, view, z)
 	if state:
 		_mine_signs(xf, view, z)
+	if not massing.is_empty():
+		_gathering(xf, z)
 	if state and not layer.visible:
 		if show_names:                     # under the counters, so that a marching one is never hidden either
 			_far_places(xf, view, z)
@@ -79,6 +83,24 @@ func _draw() -> void:
 	_units(xf, view, z, used)
 	if show_names:
 		_places(xf, view, z, used)
+
+
+## A dashed red ring where the Japanese are seen to gather, with a plate that says so.
+func _gathering(xf: Transform2D, z: float) -> void:
+	var at: Vector2 = xf * map.center(massing["cell"])
+	var r := map.hex * 1.7 * z
+	var col := Color(0.85, 0.3, 0.22, 0.55 if massing_old else 0.9)
+	var n := 28
+	for i in n:
+		if i % 2 == 0:
+			draw_arc(at, r, TAU * i / n, TAU * (i + 1) / n, 6, col, maxf(2.5, 5.0 * z), true)
+	var fs := 16 if z < 0.5 else 19
+	var t := "%s　日军集结，约%d股" % ["白天侦察" if massing_old else "侦察", int(massing["n"])]
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20
+	var box := Rect2(at + Vector2(-w * 0.5, -r - fs - 18), Vector2(w, fs + 12))
+	draw_rect(box, Color(0.1, 0.095, 0.085, 0.92))
+	draw_rect(box, col, false, 2.0)
+	draw_string(font, box.position + Vector2(10, fs + 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("e8a090"))
 
 
 ## Bridges that differ from the printed map, and the ways out once the withdrawal has begun.

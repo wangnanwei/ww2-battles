@@ -17,6 +17,7 @@ var _goal: Dictionary[String, Vector2i] = {}    ## unit id -> cell it should mak
 var _guard: Dictionary[String, bool] = {}       ## units that must stay on their place
 var _pushing := false
 var _blow: Array[BattleUnit] = []                ## attacker and target of the attack that follows the last move
+var dry := false                 ## only planning, to see where the enemy means to go: no chance may be drawn
 
 
 ## The computer player that fits this battle: one that defends or one that attacks.
@@ -48,6 +49,51 @@ func begin() -> void:
 	_queue.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return _contact(a) > _contact(b))
 
 
+## Where the enemy means to strike next, as reconnaissance would see it in daylight: a plan of a fresh computer player
+## that draws no chance, so the game goes on exactly as without it. {} when no clear gathering is seen;
+## else {cell, place (name), n (units on their way), men (their strength)}.
+static func scout(state: BattleState) -> Dictionary:
+	var ai := for_battle(state)
+	ai.dry = true
+	ai.begin()
+	return ai.gathering()
+
+
+## Units that make for somewhere else than where they stand, grouped by the named place nearest to where they go.
+func gathering() -> Dictionary:
+	var by: Dictionary = {}
+	for u in _queue:
+		var g: Vector2i = _goal.get(u.id, u.cell)
+		if g == HexMap.NONE or _guard.has(u.id) or s.map.distance(u.cell, g) <= 1:
+			continue
+		var p := _named(g)
+		if p.is_empty():
+			continue
+		var k: String = p["name"]
+		if not by.has(k):
+			by[k] = {"cell": p["cell"], "place": k, "n": 0, "men": 0}
+		by[k]["n"] += 1
+		by[k]["men"] += u.strength
+	var best := {}
+	for k: String in by:
+		if by[k]["n"] >= 2 and (best.is_empty() or by[k]["men"] > best["men"]):
+			best = by[k]
+	return best
+
+
+## The named place nearest to a cell, at most 3 cells away.
+func _named(c: Vector2i) -> Dictionary:
+	var best := {}
+	var near := 4
+	for p: Dictionary in s.map.places:
+		if p["level"] > 0 and s.map.has_cell(p["cell"]):
+			var d := s.map.distance(c, p["cell"])
+			if d < near:
+				near = d
+				best = p
+	return best
+
+
 ## The next action as a list of events; empty when the turn is over.
 ## A unit that moves and then attacks gives two actions: the screen must show the walk while nobody has been hit yet.
 func next() -> Array[Dictionary]:
@@ -73,7 +119,7 @@ func next() -> Array[Dictionary]:
 
 
 func _slip() -> bool:
-	return s.level == BattleState.Level.EASY and s.rng.randf() < EASY_SLIP
+	return not dry and s.level == BattleState.Level.EASY and s.rng.randf() < EASY_SLIP
 
 
 func _contact(u: BattleUnit) -> int:
