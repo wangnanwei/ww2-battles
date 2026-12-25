@@ -48,6 +48,10 @@ func _make(u: BattleUnit) -> Piece:
 			p.add_art("units/%s_kneel" % s, 118, 10 if cn else 2, 13)
 			if not cn:
 				p.add_art("sandbags", 44, 58, 24)
+		"column":
+			p.add_art("units/cn_howitzer", 74, 52, -4)
+			p.add_art("units/cn_rifle", 104, -58, -6)
+			p.add_art("units/cn_rifle", 104, -18, 10)
 		"tank":
 			p.add_gun("units/cn_tank_gun", 3, 0.63, Vector2(6, 8), Vector2(28, -65), 0.0)
 			p.add_art("units/cn_tank", 100, 0, 10)

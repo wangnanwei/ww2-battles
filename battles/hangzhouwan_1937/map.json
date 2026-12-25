@@ -1,0 +1,1328 @@
+{
+ "名称": "淞沪会战：杭州湾登陆与大撤退",
+ "底图": "美国陆军制图局 L500 系列 1:250000 地图，NH 51-1（上海西）、NH 51-5（杭州），得克萨斯大学佩里—卡斯塔涅达图书馆",
+ "底图网址": "https://maps.lib.utexas.edu/maps/ams/china/",
+ "size": [
+  7840,
+  12288
+ ],
+ "cols": 24,
+ "rows": 44,
+ "hex": 320,
+ "origin": [
+  160.0,
+  184.75208614068026
+ ],
+ "meters_per_hex": 2000,
+ "types": {
+  "R": {
+   "name": "公路",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "D": {
+   "name": "大路、铁路路基",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "Q": {
+   "name": "桥",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "F": {
+   "name": "渡口",
+   "infantry": 3,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  },
+  "A": {
+   "name": "农田和小河浜",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 10,
+   "shell": true
+  },
+  "C": {
+   "name": "湖荡、宽河浜",
+   "infantry": 3,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  },
+  "V": {
+   "name": "村庄、竹林",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 30,
+   "shell": true
+  },
+  "T": {
+   "name": "集镇",
+   "infantry": 2,
+   "vehicle": 2,
+   "cover": 30,
+   "shell": true
+  },
+  "L": {
+   "name": "街区",
+   "infantry": 2,
+   "vehicle": 2,
+   "cover": 40,
+   "shell": true
+  },
+  "H": {
+   "name": "山林",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 40,
+   "shell": true
+  },
+  "B": {
+   "name": "海滩",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "W": {
+   "name": "大河、湖、海",
+   "infantry": 0,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  }
+ },
+ "terrain": [
+  "TRWAAAAAAVRAAATAAAAVVAAA",
+  "RQRAVAVAVARRRRRVAAAVAAAA",
+  "ARQRDDVAAVAVRRVRVVAAAAAA",
+  "CWRRDDDAAVRRAVARAAAAAAAV",
+  "CWWRRRRDDRRAAAAARAAAVAAA",
+  "AAWWRRRRRRDDDAAARVAVAAVA",
+  "DAWWWRWAWTRRRDDDRTRRAAAA",
+  "DDDAWQWWWQWWRRRRRDDRRAAA",
+  "AAADDDRDDTDWQWWWAAAADRRR",
+  "AVAAVARARDDDVVDWAAVAADLL",
+  "AAAAAARARVDVDDDDWWWWQWWW",
+  "AAAAAVRRAADAADDDDDVTWWLL",
+  "ACAAAVRARADDDDADDVAVRRDL",
+  "CCVAAARRAADAVAARRRRRAARA",
+  "AWAAAAARRAADVVRRRAVRRRRR",
+  "WCCAAARTRRRRRRRAARTRRDRV",
+  "WWWCCADRRAADAAVARRADADRR",
+  "WWCATDARRRAAAAATRVADDARC",
+  "WWCDDAAARARHAARRAVAADARA",
+  "CCAAAAAARAARRRRAAADDDRAA",
+  "VCCAAAAVARAVAARAAADDARAA",
+  "WCAWWVAAARRAAARADDAVRRAA",
+  "WCCAVWWVVAARAVRADVAARRAV",
+  "WWCAAWWAVVARARDDRARRARAV",
+  "CACAVAAWWAVDTTRRRRRAAAWW",
+  "VAAAAAVDQDDDDRVDDAAWWWFA",
+  "ACVAAAADCWDDARAAAFWWVVRR",
+  "AAAAADDCCWWWWFWWWDDDDARA",
+  "VAAAADVAVAAWWRAAADDDAVAR",
+  "VVADDAAAAAACRVAAADAVAVVR",
+  "AAADDAAVVACCARAVAVDVRRRR",
+  "AADDVAAVRTRRRDAAADRRRRRV",
+  "ADTRAARRRDVAVDDAATRAAAVA",
+  "DAARRRRAADAAADAVRVAAAVVA",
+  "AAAAVAAAVDVAVVDDRVAAVVAA",
+  "VAAAAVAAADDDDADRAAAAAAVA",
+  "VAAAVAAAAVDDDDDDRAAVVAAA",
+  "AAAAAAAAAADAADDTVVVAAABB",
+  "AAAAVVAAAAADAAVVDAAVAABW",
+  "AAAVAAAAADDVVAAADVAABBWW",
+  "AAAAAAVAAADAAAAAVDAABWWW",
+  "AVAAAAAAAADAAAAVDVABWWWW",
+  "AAAAVAAAAADDDDVAATBBWWWW",
+  "VAAAVAAAAAADDDRRRBWWWWWW"
+ ],
+ "places": [
+  {
+   "id": "jinshanwei",
+   "name": "金山卫",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5608,
+    11792
+   ],
+   "cell": [
+    17,
+    42
+   ],
+   "tag": "史实",
+   "note": "杭州湾边的明代卫城。1937年11月5日清晨，日军第10军在这一带海边登陆。日军随后在镇上和附近屠杀平民，有记载的一千多人。"
+  },
+  {
+   "id": "zhangyan",
+   "name": "张堰",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5108,
+    10432
+   ],
+   "cell": [
+    15,
+    37
+   ],
+   "tag": "史实",
+   "note": "金山卫以北的镇子，日军第6师团由这里往北。"
+  },
+  {
+   "id": "tinglin",
+   "name": "亭林",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5488,
+    9012
+   ],
+   "cell": [
+    17,
+    32
+   ],
+   "tag": "史实",
+   "note": "公路在这里会合，往北可到黄浦江边的得胜港。"
+  },
+  {
+   "id": "songyin",
+   "name": "松隐",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    4348,
+    8832
+   ],
+   "cell": [
+    13,
+    31
+   ],
+   "tag": "史实",
+   "note": "日军第6师团经张堰、松隐往黄浦江前进。"
+  },
+  {
+   "id": "zhujing",
+   "name": "朱泾",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    3088,
+    8832
+   ],
+   "cell": [
+    9,
+    31
+   ],
+   "tag": "史实",
+   "note": "当时金山县政府所在的镇子。"
+  },
+  {
+   "id": "fengjing",
+   "name": "枫泾",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    928,
+    9012
+   ],
+   "cell": [
+    2,
+    32
+   ],
+   "tag": "史实",
+   "note": "沪杭铁路上的镇子，在江苏和浙江交界处。日军第18师团攻占这里，切断铁路。"
+  },
+  {
+   "id": "mishidu",
+   "name": "米市渡",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    4480.0,
+    7667.2
+   ],
+   "cell": [
+    13,
+    27
+   ],
+   "tag": "史实",
+   "note": "松江以南的黄浦江渡口。11月6日，日军先头部队到达这里。江上没有桥，靠渡船。"
+  },
+  {
+   "id": "desheng",
+   "name": "得胜港",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    5600.0,
+    7390.1
+   ],
+   "cell": [
+    17,
+    26
+   ],
+   "tag": "史实",
+   "note": "松江东南的黄浦江渡口。第107师沿江布防时到过这里。"
+  },
+  {
+   "id": "minhang",
+   "name": "闵行渡",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    7360.0,
+    7113.0
+   ],
+   "cell": [
+    22,
+    25
+   ],
+   "tag": "史实",
+   "note": "公路在闵行过黄浦江的渡口。"
+  },
+  {
+   "id": "shihudang",
+   "name": "石湖荡铁路桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    2880.0,
+    7113.0
+   ],
+   "cell": [
+    8,
+    25
+   ],
+   "tag": "推定",
+   "note": "沪杭铁路过斜塘的桥，战史里叫“30号桥”。第108师第322旅曾在这里和日军争夺。桥的准确位置是推定的。"
+  },
+  {
+   "id": "songjiang",
+   "name": "松江",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    4408,
+    6832
+   ],
+   "cell": [
+    13,
+    24
+   ],
+   "tag": "史实",
+   "note": "县城，沪杭铁路和几条公路的会合点。第67军奉命在这里死守三天，掩护大部队后撤。"
+  },
+  {
+   "id": "sheshan",
+   "name": "佘山",
+   "kind": "山",
+   "level": 1,
+   "pos": [
+    3808,
+    5280
+   ],
+   "cell": [
+    11,
+    18
+   ],
+   "tag": "史实",
+   "note": "平原上的小山，在松江和青浦之间。山上有天主教堂。"
+  },
+  {
+   "id": "sijing",
+   "name": "泗泾",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5016,
+    4980
+   ],
+   "cell": [
+    15,
+    17
+   ],
+   "tag": "史实",
+   "note": "松江到上海公路上的镇子。"
+  },
+  {
+   "id": "qibao",
+   "name": "七宝",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    6148,
+    4320
+   ],
+   "cell": [
+    18,
+    15
+   ],
+   "tag": "史实",
+   "note": "上海西郊的镇子。"
+  },
+  {
+   "id": "qingpu",
+   "name": "青浦",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    2456,
+    4368
+   ],
+   "cell": [
+    7,
+    15
+   ],
+   "tag": "史实",
+   "note": "县城。上海西面的公路都在这里会合，是撤退的枢纽。第51师在这里阻击日军。"
+  },
+  {
+   "id": "zhujiajiao",
+   "name": "朱家角",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    1568,
+    5032
+   ],
+   "cell": [
+    4,
+    17
+   ],
+   "tag": "史实",
+   "note": "淀山湖东边的镇子，水路多。"
+  },
+  {
+   "id": "baihe",
+   "name": "白鹤港",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    3200.0,
+    2124.6
+   ],
+   "cell": [
+    9,
+    7
+   ],
+   "tag": "史实",
+   "note": "青浦到安亭的公路在这里过吴淞江，是去昆山必经的路。第67军军长吴克仁、第58师第174旅旅长吴继光先后在这一带阵亡。"
+  },
+  {
+   "id": "zhaotun",
+   "name": "赵屯桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    1920.0,
+    2124.6
+   ],
+   "cell": [
+    5,
+    7
+   ],
+   "tag": "史实",
+   "note": "青浦到昆山的公路在这里过吴淞江。"
+  },
+  {
+   "id": "huangdu",
+   "name": "黄渡桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    4000.0,
+    2401.8
+   ],
+   "cell": [
+    12,
+    8
+   ],
+   "tag": "推定",
+   "note": "黄渡镇边过吴淞江的地方。桥的位置是推定的。"
+  },
+  {
+   "id": "anting",
+   "name": "安亭",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    3160,
+    1752
+   ],
+   "cell": [
+    9,
+    6
+   ],
+   "tag": "史实",
+   "note": "吴淞江以北，京沪铁路旁的镇子。从青浦和南翔来的路在这里合到一起。"
+  },
+  {
+   "id": "nanxiang",
+   "name": "南翔",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5528,
+    1872
+   ],
+   "cell": [
+    17,
+    6
+   ],
+   "tag": "史实",
+   "note": "京沪铁路上的大镇，左翼中国军队的要点。"
+  },
+  {
+   "id": "jiading",
+   "name": "嘉定",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    4680,
+    212
+   ],
+   "cell": [
+    14,
+    0
+   ],
+   "tag": "史实",
+   "note": "县城，左翼中国军队的后方。"
+  },
+  {
+   "id": "kunshan",
+   "name": "昆山",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    256,
+    144
+   ],
+   "cell": [
+    0,
+    0
+   ],
+   "tag": "史实",
+   "note": "撤退的主要出口，往西通苏州。11月15日失守。"
+  },
+  {
+   "id": "beixinjing",
+   "name": "北新泾",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    6548,
+    3172
+   ],
+   "cell": [
+    19,
+    11
+   ],
+   "tag": "史实",
+   "note": "苏州河南岸的镇子。10月底起，中国军队在这一带挡住过河的日军。"
+  },
+  {
+   "id": "kunshanqiao",
+   "name": "青阳港公路桥",
+   "kind": "桥",
+   "level": 2,
+   "pos": [
+    640.0,
+    461.9
+   ],
+   "cell": [
+    1,
+    1
+   ],
+   "tag": "史实",
+   "note": "昆山以东，公路过青阳港的桥。"
+  },
+  {
+   "id": "kunshantie",
+   "name": "青阳港铁路桥",
+   "kind": "桥",
+   "level": 2,
+   "pos": [
+    800.0,
+    739.0
+   ],
+   "cell": [
+    2,
+    2
+   ],
+   "tag": "史实",
+   "note": "昆山以东，京沪铁路过青阳港的桥。"
+  },
+  {
+   "id": "caojing",
+   "name": "漕泾",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    7068,
+    10640
+   ],
+   "cell": [
+    22,
+    38
+   ],
+   "tag": "史实",
+   "note": "海边的村镇，日军第18师团一部在附近上岸。"
+  },
+  {
+   "id": "jinsi",
+   "name": "金丝娘桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4768,
+    12200
+   ],
+   "cell": [
+    14,
+    43
+   ],
+   "tag": "史实",
+   "note": "江苏和浙江交界的海边，日军登陆的地点之一。"
+  },
+  {
+   "id": "ganxiang",
+   "name": "干巷",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4308,
+    10032
+   ],
+   "cell": [
+    13,
+    36
+   ],
+   "tag": "史实",
+   "note": "张堰以西的镇子。"
+  },
+  {
+   "id": "lvxiang",
+   "name": "吕巷",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3428,
+    10032
+   ],
+   "cell": [
+    10,
+    36
+   ],
+   "tag": "史实",
+   "note": "朱泾以南的镇子。"
+  },
+  {
+   "id": "xincang",
+   "name": "新仓",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3528,
+    11752
+   ],
+   "cell": [
+    11,
+    42
+   ],
+   "tag": "史实",
+   "note": "平湖以东的镇子，第62师补充连驻在这里。"
+  },
+  {
+   "id": "yexie",
+   "name": "叶榭",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5768,
+    7880
+   ],
+   "cell": [
+    18,
+    28
+   ],
+   "tag": "史实",
+   "note": "得胜港以南的镇子。"
+  },
+  {
+   "id": "litahui",
+   "name": "李塔汇",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3400,
+    7492
+   ],
+   "cell": [
+    10,
+    26
+   ],
+   "tag": "史实",
+   "note": "松江西南，第108师曾在这一带沿江布防。"
+  },
+  {
+   "id": "huayang",
+   "name": "华阳桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5008,
+    6892
+   ],
+   "cell": [
+    15,
+    24
+   ],
+   "tag": "史实",
+   "note": "松江以东的公路边。"
+  },
+  {
+   "id": "tianmashan",
+   "name": "天马山",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    2976,
+    5664
+   ],
+   "cell": [
+    9,
+    20
+   ],
+   "tag": "史实",
+   "note": "松江到青浦公路边的小山。"
+  },
+  {
+   "id": "guangfulin",
+   "name": "广富林",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3680,
+    5880
+   ],
+   "cell": [
+    11,
+    20
+   ],
+   "tag": "史实",
+   "note": "松江西北的村子。"
+  },
+  {
+   "id": "liantang",
+   "name": "练塘",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    1388,
+    6760
+   ],
+   "cell": [
+    4,
+    24
+   ],
+   "tag": "史实",
+   "note": "泖湖西岸的镇子。"
+  },
+  {
+   "id": "zhonggu",
+   "name": "重固",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3508,
+    3400
+   ],
+   "cell": [
+    10,
+    11
+   ],
+   "tag": "史实",
+   "note": "青浦以北的镇子。"
+  },
+  {
+   "id": "zhudi",
+   "name": "诸翟",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5320,
+    3352
+   ],
+   "cell": [
+    16,
+    12
+   ],
+   "tag": "史实",
+   "note": "上海西郊的镇子。"
+  },
+  {
+   "id": "jiwang",
+   "name": "纪王庙",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4960,
+    2680
+   ],
+   "cell": [
+    14,
+    9
+   ],
+   "tag": "史实",
+   "note": "吴淞江南岸的镇子。"
+  },
+  {
+   "id": "xinzhuang",
+   "name": "莘庄",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    6480,
+    5132
+   ],
+   "cell": [
+    20,
+    18
+   ],
+   "tag": "史实",
+   "note": "沪杭铁路边的镇子。"
+  },
+  {
+   "id": "lujiabang",
+   "name": "陆家浜",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    1648,
+    1452
+   ],
+   "cell": [
+    4,
+    5
+   ],
+   "tag": "史实",
+   "note": "昆山东南，公路在这里分岔。图上写作“菉葭浜”。"
+  },
+  {
+   "id": "qiandun",
+   "name": "千墩",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    880,
+    2160
+   ],
+   "cell": [
+    2,
+    7
+   ],
+   "tag": "史实",
+   "note": "吴淞江以南的镇子，有小路往西通苏州。"
+  },
+  {
+   "id": "waigang",
+   "name": "外冈",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3608,
+    560
+   ],
+   "cell": [
+    10,
+    1
+   ],
+   "tag": "史实",
+   "note": "嘉定以西，公路往北通太仓。"
+  },
+  {
+   "id": "to_suzhou",
+   "name": "往苏州",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    320.0,
+    461.9
+   ],
+   "cell": [
+    0,
+    1
+   ],
+   "tag": "史实",
+   "note": "公路和铁路往西通苏州、无锡，大部队从这里撤走。"
+  },
+  {
+   "id": "to_taicang",
+   "name": "往太仓",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    3360.0,
+    184.8
+   ],
+   "cell": [
+    10,
+    0
+   ],
+   "tag": "史实",
+   "note": "公路往北通太仓、常熟，左翼的部队可以从这里撤走。"
+  },
+  {
+   "id": "to_luzhi",
+   "name": "往苏州小路",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    320.0,
+    2124.6
+   ],
+   "cell": [
+    0,
+    7
+   ],
+   "tag": "史实",
+   "note": "吴淞江以南往西的小路，走得少。"
+  },
+  {
+   "id": "to_shanghai",
+   "name": "往上海市区",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    7520.0,
+    4064.5
+   ],
+   "cell": [
+    23,
+    14
+   ],
+   "tag": "史实",
+   "note": "上海市区。日军从这个方向压过来。"
+  },
+  {
+   "id": "bay",
+   "name": "杭州湾",
+   "kind": "江河",
+   "level": 0,
+   "pos": [
+    7448,
+    11792
+   ],
+   "cell": [
+    23,
+    42
+   ],
+   "tag": "史实",
+   "note": "日军第10军的船队11月4日夜停在外海。"
+  },
+  {
+   "id": "dianshan",
+   "name": "淀山湖",
+   "kind": "江河",
+   "level": 0,
+   "pos": [
+    408,
+    4792
+   ],
+   "cell": [
+    0,
+    17
+   ],
+   "tag": "史实",
+   "note": "大湖，部队过不去。"
+  }
+ ],
+ "roads": [
+  {
+   "name": "京沪公路",
+   "at": [
+    [
+     1099,
+     991,
+     1.072
+    ],
+    [
+     3781,
+     1999,
+     0.218
+    ],
+    [
+     6389,
+     2055,
+     0.9
+    ]
+   ]
+  },
+  {
+   "name": "青浦—安亭公路",
+   "at": [
+    [
+     2653,
+     3191,
+     -0.981
+    ]
+   ]
+  },
+  {
+   "name": "昆山—青浦公路",
+   "at": [
+    [
+     1039,
+     1230,
+     0.155
+    ],
+    [
+     2225,
+     3101,
+     -1.411
+    ]
+   ]
+  },
+  {
+   "name": "松江—青浦公路",
+   "at": [
+    [
+     3087,
+     5775,
+     0.672
+    ]
+   ]
+  },
+  {
+   "name": "青浦—泗泾公路",
+   "at": [
+    [
+     3547,
+     5178,
+     0.562
+    ]
+   ]
+  },
+  {
+   "name": "松江—上海公路",
+   "at": [
+    [
+     4807,
+     5669,
+     -1.316
+    ],
+    [
+     6392,
+     4240,
+     -0.01
+    ]
+   ]
+  },
+  {
+   "name": "青浦—上海公路",
+   "at": [
+    [
+     3704,
+     4406,
+     -0.173
+    ],
+    [
+     5970,
+     3810,
+     -0.209
+    ]
+   ]
+  },
+  {
+   "name": "松江—闵行公路",
+   "at": [
+    [
+     5783,
+     6810,
+     -0.22
+    ]
+   ]
+  },
+  {
+   "name": "上海—闵行公路",
+   "at": [
+    [
+     7137,
+     5392,
+     -0.999
+    ]
+   ]
+  },
+  {
+   "name": "闵行—南桥公路",
+   "at": [
+    [
+     7482,
+     7890,
+     1.275
+    ]
+   ]
+  },
+  {
+   "name": "南桥—亭林公路",
+   "at": [
+    [
+     6506,
+     8729,
+     -0.331
+    ]
+   ]
+  },
+  {
+   "name": "沪杭公路",
+   "at": [
+    [
+     6495,
+     11667,
+     -0.836
+    ]
+   ]
+  },
+  {
+   "name": "松隐—松江公路",
+   "at": [
+    [
+     4246,
+     8326,
+     1.464
+    ]
+   ]
+  },
+  {
+   "name": "松隐—朱泾公路",
+   "at": [
+    [
+     3648,
+     8900,
+     -0.055
+    ]
+   ]
+  },
+  {
+   "name": "朱泾—枫泾公路",
+   "at": [
+    [
+     2060,
+     9252,
+     -0.261
+    ]
+   ]
+  },
+  {
+   "name": "亭林—金山卫公路",
+   "at": [
+    [
+     5325,
+     9684,
+     -1.558
+    ]
+   ]
+  },
+  {
+   "name": "南翔—嘉定公路",
+   "at": [
+    [
+     4656,
+     427,
+     0.35
+    ]
+   ]
+  },
+  {
+   "name": "安亭—嘉定公路",
+   "at": [
+    [
+     3681,
+     1093,
+     -0.385
+    ]
+   ]
+  },
+  {
+   "name": "京沪铁路",
+   "at": [
+    [
+     1871,
+     961,
+     0.355
+    ],
+    [
+     5633,
+     2087,
+     0.212
+    ]
+   ]
+  },
+  {
+   "name": "沪杭铁路",
+   "at": [
+    [
+     7529,
+     4085,
+     -1.313
+    ],
+    [
+     4839,
+     6725,
+     -0.749
+    ],
+    [
+     1588,
+     8200,
+     -0.804
+    ]
+   ]
+  },
+  {
+   "name": "黄浦江",
+   "water": true,
+   "at": [
+    [
+     6830,
+     7195,
+     -0.035
+    ],
+    [
+     4944,
+     7732,
+     0.242
+    ]
+   ]
+  },
+  {
+   "name": "泖湖",
+   "water": true,
+   "at": [
+    [
+     2628,
+     6949,
+     0.737
+    ]
+   ]
+  },
+  {
+   "name": "圆泄泾",
+   "water": true,
+   "at": [
+    [
+     2808,
+     7623,
+     0.354
+    ]
+   ]
+  },
+  {
+   "name": "大泖港",
+   "water": true,
+   "at": [
+    [
+     3954,
+     8356,
+     -0.512
+    ]
+   ]
+  },
+  {
+   "name": "青阳港",
+   "water": true,
+   "at": [
+    [
+     722,
+     710,
+     -1.442
+    ]
+   ]
+  },
+  {
+   "name": "吴淞江",
+   "water": true,
+   "at": [
+    [
+     185,
+     1217,
+     0.73
+    ]
+   ]
+  },
+  {
+   "name": "吴淞江",
+   "water": true,
+   "at": [
+    [
+     1430,
+     1889,
+     0.95
+    ],
+    [
+     3841,
+     2273,
+     0.343
+    ],
+    [
+     6367,
+     3004,
+     0.162
+    ]
+   ]
+  }
+ ],
+ "forbidden": [],
+ "bridges": [
+  [
+   5,
+   7
+  ],
+  [
+   9,
+   7
+  ],
+  [
+   12,
+   8
+  ],
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   2
+  ],
+  [
+   8,
+   25
+  ],
+  [
+   13,
+   27
+  ],
+  [
+   17,
+   26
+  ],
+  [
+   22,
+   25
+  ],
+  [
+   20,
+   10
+  ]
+ ]
+}

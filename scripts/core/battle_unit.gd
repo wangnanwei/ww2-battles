@@ -6,6 +6,7 @@ extends RefCounted
 const KINDS := {
 	"infantry": {"name": "步兵", "move": 4, "vehicle": false, "soft": 3, "armor": 1, "fort": 0.15},
 	"tank": {"name": "战车", "move": 5, "vehicle": true, "soft": 4, "armor": 3, "fort": 0.5},
+	"column": {"name": "撤退纵队", "move": 3, "vehicle": false, "soft": 1, "armor": 0.5, "fort": 0},
 	"car": {"name": "装甲车", "move": 5, "vehicle": true, "soft": 4, "armor": 3, "fort": 0.5},
 }
 

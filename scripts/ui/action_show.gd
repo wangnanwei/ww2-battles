@@ -158,6 +158,13 @@ func play(e: Dictionary, follow := false) -> void:
 		"repair":
 			fx.puff(layer.spot(e["at"]) / S, Vector2(0, -20), 10, 46, 0.9, Color(0.5, 0.45, 0.36, 0.6))
 			await _wait(0.35)
+		"fall":
+			SoundDesk.of(get_tree()).hush()
+			for i in 6:
+				fx.sound("rifle%d" % (1 + i % 2), -6)
+				await _wait(0.07)
+			var way: Array[Vector2i] = [e["from"], e["at"]]
+			await layer.walk(e["id"], way, redraw).finished
 		"regroup":
 			layer.refresh()
 			await _look(e["at"])

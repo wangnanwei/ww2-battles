@@ -282,6 +282,8 @@ func _special(u: BattleUnit, c: Vector2i) -> void:
 			_do((state as FieldState).regroup(u, c), u)
 		"blow":
 			_do((state as CreekState).blow(u, c), u)
+		"fall":
+			_do((state as RetreatState).fall_back(u, c), u)
 
 
 func _move(u: BattleUnit, c: Vector2i) -> void:
@@ -336,9 +338,12 @@ func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 		"regroup":
 			t.append("%s 调到新的位置，还能调动 %d 个部队" % [state.unit(e["id"]).name, (state as FieldState).regroup_left])
 		"blow":
-			t.append("桥炸断了。日军步兵到桥边，要花一个回合才能修好")
+			var ferry: bool = state is RetreatState and (state as RetreatState).is_ferry(e["at"])
+			t.append("渡口毁掉了。日军要花两个回合架浮桥" if ferry else "桥炸断了。日军步兵到桥边，要花一个回合才能修好")
 		"repair":
-			t.append("日军%s修好了一座桥" % state.unit(e["id"]).name)
+			t.append(("日军%s修好了一座桥" if e.get("done", true) else "日军%s正在架浮桥") % state.unit(e["id"]).name)
+		"fall":
+			t.append("%s边打边退：到下一回合受到的伤害减半，挨着它的日军下一回合走得慢一半" % state.unit(e["id"]).name)
 		"push":
 			t.append("总反攻开始。集中几个部队打同一个目标，一个比一个狠；重炮能开火 %d 次，过了这一回合就没有了" % state.guns_left)
 		"lay":
@@ -442,6 +447,12 @@ func _on_button(what: String) -> void:
 			var u := _selected()
 			if u:
 				_choose(what, (state as CreekState).blow_cells(u))
+		"fall":
+			var u := _selected()
+			if u:
+				_choose(what, (state as RetreatState).fall_cells(u))
+		"march":
+			_march()
 		"push":
 			if Time.get_ticks_msec() > _push_until:      # there is only one, so it takes two clicks
 				_push_until = Time.get_ticks_msec() + 5000
@@ -491,10 +502,29 @@ func _choose(mode: String, cells: Array[Vector2i]) -> void:
 	for c in cells:
 		over.marks[c] = "hit" if mode == "guns" else "work"
 	hud.update(_selected(), mode == "guns")
-	hud.describe({"blow": "[color=#b8aa84]点旁边的一座桥，把它炸断。桥上不能有人。我军自己也过不去了。[/color]", "guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
+	hud.describe({"fall": "[color=#b8aa84]点旁边的一个虚线格，边打边退过去。每个部队一天只能用一次。[/color]", "blow": "[color=#b8aa84]点旁边的一座桥%s，把它毁掉。上面不能有人。我军自己也过不去了。[/color]" % ("或渡口" if state is RetreatState else ""), "guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
 		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]",
 		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}[mode])
 	over.queue_redraw()
+
+
+## The columns go on by themselves for this turn. Those that the player has moved stay as they are.
+func _march() -> void:
+	select(null)
+	_busy = true
+	var n := 0
+	while true:
+		var e := (state as RetreatState).march_next()
+		if e.is_empty():
+			break
+		n += 1
+		units.refresh()
+		over.queue_redraw()
+		await get_tree().create_timer(0.0 if show_.off() else 0.12).timeout
+	_busy = false
+	select(null)
+	_refresh()
+	hud.toast("%d 支纵队往前走了" % n if n > 0 else "没有能往前走的纵队：路被堵住了，或者桥已经过满")
 
 
 func _next() -> void:
@@ -738,6 +768,9 @@ func _cell_text(c: Vector2i, p: Dictionary) -> String:
 		return t + "部队不能进入" + ("" if d["shell"] else "，也不能炮击")
 	t += "[color=#b8aa84]步兵移动[/color] %d　[color=#b8aa84]战车移动[/color] %s　[color=#b8aa84]减伤[/color] %d%%" % [d["infantry"], str(d["vehicle"]) if d["vehicle"] > 0 else "不能进入", d["cover"]]
 	t += _fort_text(c)
+	if state is RetreatState and (state as RetreatState).is_bridge(c):
+		var r := state as RetreatState
+		t += "\n[color=#8fb7d6]这一回合已经过了 %d 支纵队，最多 %d 支[/color]" % [r.bridge_use(c), int(r._f["column"]["bridge"])]
 	if state is FieldState and not hud.only_map():
 		var f := state as FieldState
 		if f.is_town(c):
@@ -757,16 +790,39 @@ func _field_text(u: BattleUnit) -> String:
 		t += "\n[color=#8fb7d6]刚上岸，立足未稳，这一回合受到的伤害增加一半[/color]"
 	if u in f.cut_off(u.side):
 		t += "\n[color=#d9a441]后路被切断，不能恢复兵力[/color]"
+	elif u.side == BattleState.PLAYER and u.strength < u.full_strength and state is RetreatState:
+		t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点[/color]"
 	elif u.side == BattleState.PLAYER and u.strength < u.full_strength:
 		if f.is_camp(u.cell):
 			t += "\n[color=#8fb7d6]在集结地，不动就恢复2点（每回合最多3个部队）[/color]"
 		elif not state.near_enemy(u.cell, u.side):
 			t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点；到集结地恢复2点[/color]"
+	if state is RetreatState:
+		return t + _retreat_text(u)
 	if state is CreekState and (state as CreekState).may_leave(u) and (state as CreekState).withdrawing():
 		var e := (state as CreekState).exit_at(u.cell)
 		t += "\n[color=#8fb7d6]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，兵力少的先走[/color]" % [e["name"], int(e["limit"])]
 	if u.side == BattleState.PLAYER and f.is_town(u.cell):
 		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸时损失是镇外的两倍多[/color]"
+	return t
+
+
+## What the rules for the last battle add about a unit.
+func _retreat_text(u: BattleUnit) -> String:
+	var r := state as RetreatState
+	var t := ""
+	if r.is_main(u):
+		if not r.ordered(u):
+			t += "\n[color=#d9a441]大部队。还没有接到撤退命令，不能动[/color]"
+		else:
+			t += "\n[color=#8fb7d6]大部队：不能进攻。不能穿过别的部队；离开公路、大路，每格多花1点；在路上挨飞机炸，损失更大[/color]"
+	elif r.falling.has(u.id):
+		t += "\n[color=#8fb7d6]正在边打边退，受到的伤害减半[/color]"
+	if r.slowed.has(u.id):
+		t += "\n[color=#8fb7d6]被拖住了，下一回合移动力减半[/color]"
+	if r.may_leave(u):
+		var e := r.exit_at(u.cell)
+		t += "\n[color=#8fb7d6]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，大部队先走[/color]" % [e["name"], int(e["limit"])]
 	return t
 
 

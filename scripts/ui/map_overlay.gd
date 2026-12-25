@@ -4,6 +4,7 @@ extends Control
 
 const PAPER := Color("ddd5c0")
 const DARK := Color(0.1, 0.095, 0.085, 0.92)
+const COLUMN := Color("4f7a6a")                         ## the troops that have to get away, beside the blue of those who fight
 const KIND_COLOR := {"据点": Color("7a3328"), "军舰": Color("7a3328"), "江河": Color("a9c8cb")}
 
 var map: HexMap
@@ -587,6 +588,8 @@ func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) 
 	var tw := font.get_string_size(u.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var h := fs + 9.0
 	var fw := h * 0.95
+	if u.kind == "column":
+		side = COLUMN
 	var works := _works(u)
 	var wf := h * 1.5 if works > 0 else 0.0       # works still standing
 	var pad := 18.0
@@ -650,6 +653,8 @@ func _symbol(at: Vector2, z: float, side: String, kind: String, num: String, idl
 	var w := r.size.x
 	var h := r.size.y
 	var col := Piece.CN if side == "CN" else Piece.JP
+	if kind == "column":
+		col = COLUMN
 	draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.45))
 	draw_rect(r, col.darkened(0.35) if idle else col)
 	draw_texture_rect(_flags[side], Rect2(r.position + Vector2(2, 2), Vector2(w * 0.38, w * 0.26)), false)
@@ -667,6 +672,11 @@ func _arm(kind: String, o: Vector2, r: float) -> void:
 			draw_circle(o + Vector2(0, -r * 0.75), r * 0.42, c, true, -1, true)
 			draw_colored_polygon(PackedVector2Array([o + Vector2(-r * 0.6, r), o + Vector2(-r * 0.35, -r * 0.2), o + Vector2(r * 0.35, -r * 0.2), o + Vector2(r * 0.6, r)]), c)
 			draw_line(o + Vector2(-r * 1.1, r * 0.55), o + Vector2(r * 1.2, -r * 0.7), c, 1.6, true)
+		"column":           # three abreast on the march, and an arrow: they are leaving
+			for i in 3:
+				draw_circle(o + Vector2(-r * 1.1 + i * r * 0.62, r * 0.35), r * 0.27, c, true, -1, true)
+			draw_line(o + Vector2(-r * 1.3, -r * 0.45), o + Vector2(r * 0.75, -r * 0.45), c, 2.0, true)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(r * 0.6, -r * 1.0), o + Vector2(r * 1.4, -r * 0.45), o + Vector2(r * 0.6, r * 0.1)]), c)
 		"tank":
 			draw_rect(Rect2(o + Vector2(-r * 1.3, 0), Vector2(r * 2.6, r * 0.8)), c)
 			draw_rect(Rect2(o + Vector2(-r * 0.6, -r * 0.65), Vector2(r * 1.1, r * 0.65)), c)

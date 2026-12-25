@@ -164,6 +164,9 @@ func _side_panel() -> void:
 	if state is CreekState:
 		_button(_play, "blow", "炸桥", 34)
 		_button(_play, "push", "下令总反攻", 40)
+	if state is RetreatState:
+		_button(_play, "fall", "边打边退", 34)
+		_button(_play, "march", "照常撤退：大部队自己走", 40)
 	_button(_play, "regroup", "重新调动", 34)
 	var r1 := HBoxContainer.new()
 	_play.add_child(r1)
@@ -413,6 +416,13 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		_buttons["blow"].visible = sel != null and not k.blow_cells(sel).is_empty()
 		_buttons["push"].visible = mine and k.can_push()
 		_buttons["guns"].visible = k.pushing()
+	var r := state as RetreatState
+	if r:
+		_buttons["blow"].text = "毁掉旁边的桥或渡口"
+		_buttons["fall"].visible = sel != null and not r.fall_cells(sel).is_empty()
+		_buttons["march"].visible = mine and r.withdrawing()
+		_buttons["march"].disabled = r.side_units("CN").all(func(u: BattleUnit) -> bool: return not r.is_main(u) or u.moved or not r.ordered(u) or r.may_leave(u))
+		_buttons["guns"].visible = false
 	_buttons["guns"].disabled = state.gun_targets().is_empty()
 	_buttons["guns"].button_pressed = aiming
 	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() and k == null else "重炮（还能打 %d 次）" % state.guns_left
