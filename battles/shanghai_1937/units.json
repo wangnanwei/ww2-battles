@@ -802,20 +802,157 @@
   12
  ],
  "victory": {
-  "wharf": "huishan",
-  "hq": "hq",
-  "lose": "north",
-  "minor": [
-   "bazi",
-   "chizhi",
-   "aiguo",
-   "gongda",
-   "hujiang"
+  "marks": [
+   {
+    "id": "cut",
+    "hold": "huishan",
+    "turns": 2,
+    "kept": "守住过汇山码头，切断了虹口和杨树浦。",
+    "news": "守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算",
+    "progress": "汇山码头已守住 {n} 回合，还要 {left} 回合"
+   },
+   {
+    "id": "hq_taken",
+    "take": "hq",
+    "kept": "攻下过陆战队司令部。",
+    "news": "已达到战役胜利，可以继续打，也可以收兵结算"
+   }
   ],
-  "minor_need": 4,
-  "minor_enemy_need": 2,
-  "hold": 2,
-  "loss_limit": 0.6
+  "enough": [
+   "cut",
+   "hq_taken"
+  ],
+  "enough_result": "campaign",
+  "at_once": [
+   {
+    "if": {
+     "held": [
+      "hq",
+      "huishan"
+     ]
+    },
+    "result": "decisive",
+    "text": "攻下陆战队司令部，并占领汇山码头。"
+   },
+   {
+    "if": {
+     "enemy": [
+      "north"
+     ]
+    },
+    "result": "defeat",
+    "text": "上海北站被日军占领。"
+   },
+   {
+    "if": {
+     "loss_over": 0.6
+    },
+    "result": "defeat",
+    "text": "损失超过总兵力的60%。"
+   }
+  ],
+  "at_end": [
+   {
+    "if": {
+     "mark": "cut"
+    },
+    "result": "campaign",
+    "text": "占领并守住汇山码头，切断了虹口和杨树浦。"
+   },
+   {
+    "if": {
+     "mark": "hq_taken"
+    },
+    "result": "campaign",
+    "text": "攻下了陆战队司令部。"
+   },
+   {
+    "if": {
+     "some": {
+      "n": 4,
+      "of": [
+       "bazi",
+       "chizhi",
+       "aiguo",
+       "gongda",
+       "hujiang"
+      ],
+      "from_enemy": 2
+     },
+     "held": [
+      "huishan"
+     ]
+    },
+    "result": "partial",
+    "text": "占领了{n}处要点，汇山码头也在手里，但没有守满2个回合。"
+   },
+   {
+    "if": {
+     "some": {
+      "n": 4,
+      "of": [
+       "bazi",
+       "chizhi",
+       "aiguo",
+       "gongda",
+       "hujiang"
+      ],
+      "from_enemy": 2
+     }
+    },
+    "result": "partial",
+    "text": "占领了{n}处要点，但没有拿下司令部和码头。"
+   },
+   {
+    "if": {
+     "some": {
+      "n": 1,
+      "of": [
+       "bazi",
+       "chizhi",
+       "aiguo",
+       "gongda",
+       "hujiang"
+      ]
+     },
+     "held": [
+      "huishan"
+     ]
+    },
+    "result": "near",
+    "text": "占领了{n}处要点，汇山码头也在手里，但没有守满2个回合。"
+   },
+   {
+    "if": {
+     "some": {
+      "n": 1,
+      "of": [
+       "bazi",
+       "chizhi",
+       "aiguo",
+       "gongda",
+       "hujiang"
+      ]
+     }
+    },
+    "result": "near",
+    "text": "占领了{n}处要点，但没有拿下司令部和码头。"
+   },
+   {
+    "if": {
+     "held": [
+      "huishan"
+     ]
+    },
+    "result": "near",
+    "text": "占领了汇山码头，但没有守满2个回合。"
+   },
+   {
+    "if": {},
+    "result": "defeat",
+    "text": "没有占领任何一处要点。"
+   }
+  ]
  },
  "variants": [
   {
@@ -885,5 +1022,28 @@
     ]
    ]
   }
- ]
+ ],
+ "ai": {
+  "keep": [
+   "hq",
+   "huishan",
+   "chizhi",
+   "gongda",
+   "aiguo"
+  ],
+  "gates": [
+   "hq",
+   "huishan"
+  ],
+  "retake": [
+   "chizhi",
+   "bazi",
+   "gongda",
+   "aiguo"
+  ],
+  "heart": [
+   10,
+   17
+  ]
+ }
 }

@@ -1,7 +1,7 @@
 extends Node2D
 ## Title screen: new battle with the choice of its course, going on, the opening film, sources, settings.
 
-const PAGES := ["时间线", "为什么没有攻下", "不同的说法", "怎么读标注", "没有查清的", "来源"]
+const PAGES := ["时间线", "", "不同的说法", "怎么读标注", "没有查清的", "来源"]
 
 var _settings := GameSettings.new()
 var _ground := MapGround.new()
@@ -13,19 +13,21 @@ var _page: Control
 var _buttons: Dictionary[String, Button] = {}
 var _time := 0.0
 var _history: Dictionary
+var _texts: Dictionary
 var _size := Vector2.ZERO
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	_history = Session.json("history.json")
+	_texts = Session.json("texts.json")
 	var desk := SoundDesk.of(get_tree())
 	SoundDesk.apply(_settings)
 	desk.play("menu")
 	FrameMeter.watch(self)
-	_size = HexMap.load_file(Session.BATTLE + "/map.json").size
+	_size = HexMap.load_file(Session.folder() + "/map.json").size
 	add_child(_ground)
-	_ground.setup(Session.BATTLE + "/map", _size)
+	_ground.setup(Session.folder() + "/map", _size)
 	_cam.map_size = _size
 	add_child(_cam)
 	_cam.set_process(false)
@@ -71,8 +73,8 @@ func _title() -> void:
 	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
 	_menu.add_theme_constant_override("separation", 12)
 	_ui.add_child(_menu)
-	_menu.add_child(Look.text(Label.new(), "淞沪会战", 104))
-	_menu.add_child(Look.text(Label.new(), "1937年8月　上海市区攻坚", 30, Look.DIM))
+	_menu.add_child(Look.text(Label.new(), _texts["title"], 104))
+	_menu.add_child(Look.text(Label.new(), _texts["sub"], 30, Look.DIM))
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 34
 	_menu.add_child(gap)
@@ -80,6 +82,7 @@ func _title() -> void:
 	var slot := SaveFile.newest()
 	var b := _button(_menu, "continue", "继续上次", func() -> void:
 		Session.slot = slot
+		Session.battle = SaveFile.battle_of(slot)
 		get_tree().change_scene_to_file(Session.FIGHT))
 	b.disabled = slot == ""
 	if slot != "":
@@ -105,7 +108,17 @@ func _button(to: Control, id: String, s: String, what: Callable) -> Button:
 
 
 func _new_battle() -> void:
-	if _settings.seen_opening:
+	_open(_battle_page())
+
+
+func _begin(id: String) -> void:
+	if Session.battle != id:             # the backdrop, the sources and the film belong to the battle
+		Session.battle = id
+		Session.page = "choice" if id in _settings.seen else ""
+		if Session.page != "":
+			get_tree().reload_current_scene()
+			return
+	if id in _settings.seen:
 		_open(_choice_page())
 	else:
 		Session.page = "choice"
@@ -163,6 +176,20 @@ func _settings_page() -> Control:
 	return back
 
 
+# ---- choosing the battle
+
+func _battle_page() -> Control:
+	var a := _sheet(Vector2(1480, 0), "打哪一场？")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	a[1].add_child(row)
+	for b: Dictionary in Session.battles():
+		row.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "制作中", false, "battle_" + b["id"], func() -> void: _begin(b["id"])))
+		_buttons["battle_" + b["id"]].disabled = not b["ready"]
+	a[1].add_child(_foot("各场战役分开存档，互不影响。", _close))
+	return a[0]
+
+
 # ---- choosing the course of events
 
 func _choice_page() -> Control:
@@ -171,48 +198,53 @@ func _choice_page() -> Control:
 	row.add_theme_constant_override("separation", 26)
 	a[1].add_child(row)
 	for v: Dictionary in Session.json("units.json")["variants"]:
-		row.add_child(_course_card(v))
+		var what_if: bool = v["hypothesis"]
+		row.add_child(_card("【历史假设】" if what_if else "【史实】", v["name"], v["sub"], v["text"], v["facts"], "选择" + v["name"], what_if, "course_" + v["id"], func() -> void:
+			Session.course = v["id"]
+			Session.level = BattleState.Level.NORMAL
+			Session.slot = ""
+			get_tree().change_scene_to_file(Session.FIGHT)))
+	var note := "下一步可以选难度，也可以调整部队的位置。"
+	if SaveFile.exists(Session.save_name("auto")):
+		note += "开始以后会覆盖这场战役的自动存档，手动保存的不受影响。"
+	a[1].add_child(_foot(note, func() -> void: _open(_battle_page())))
+	return a[0]
+
+
+## The line under the cards with the way back.
+func _foot(note: String, back: Callable) -> Control:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 20)
-	a[1].add_child(foot)
-	var note := "下一步可以选难度，也可以调整部队的位置。"
-	if FileAccess.file_exists(SaveFile.DIR + "/auto.json"):
-		note += "开始以后会覆盖自动存档，手动保存的不受影响。"
 	var l := Look.text(Label.new(), note, 18, Look.DIM)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(l)
 	var b := Look.button("返回", 46, 19)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	b.custom_minimum_size.x = 180
-	b.pressed.connect(_close)
+	b.pressed.connect(back)
 	_buttons["back"] = b
 	foot.add_child(b)
-	return a[0]
+	return foot
 
 
-func _course_card(v: Dictionary) -> Control:
-	var what_if: bool = v["hypothesis"]
+func _card(kind: String, heading: String, sub: String, text: String, facts: Array, yes: String, gold: bool, id: String, what: Callable) -> Control:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Look.box(Color("23201a"), Look.GOLD if what_if else Color("5d5238"), 28))
+	p.add_theme_stylebox_override("panel", Look.box(Color("23201a"), Look.GOLD if gold else Color("5d5238"), 28))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	p.add_child(box)
-	var kind := Look.text(Label.new(), "【历史假设】" if what_if else "【史实】", 19, Look.GOLD if what_if else Look.DIM)
-	box.add_child(kind)
-	box.add_child(Look.text(Label.new(), v["name"], 40))
-	box.add_child(Look.text(Label.new(), v["sub"], 21, Look.DIM))
+	box.add_child(Look.text(Label.new(), kind, 19, Look.GOLD if gold else Look.DIM))
+	box.add_child(Look.text(Label.new(), heading, 40))
+	if sub != "":
+		box.add_child(Look.text(Label.new(), sub, 21, Look.DIM))
 	var r := Look.rich(RichTextLabel.new(), 20)
 	r.custom_minimum_size = Vector2(600, 250)
-	r.text = v["text"] + "\n\n" + "\n".join((v["facts"] as Array).map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
+	r.text = text + "\n\n" + "\n".join(facts.map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
 	box.add_child(r)
-	var b := Look.main(Look.button("选择" + v["name"], 54))
-	b.pressed.connect(func() -> void:
-		Session.course = v["id"]
-		Session.level = BattleState.Level.NORMAL
-		Session.slot = ""
-		get_tree().change_scene_to_file(Session.FIGHT))
-	_buttons["course_" + v["id"]] = b
+	var b := Look.main(Look.button(yes, 54))
+	b.pressed.connect(what)
+	_buttons[id] = b
 	box.add_child(b)
 	return p
 
@@ -231,7 +263,7 @@ func _history_page() -> Control:
 	r.meta_clicked.connect(func(url: Variant) -> void: OS.shell_open(str(url)))
 	var group: Array[Button] = []
 	for i in PAGES.size():
-		var b := Look.button(PAGES[i], 44, 19)
+		var b := Look.button(PAGES[i] if PAGES[i] != "" else _history["why_title"], 44, 19)
 		b.toggle_mode = true
 		tabs.add_child(b)
 		group.append(b)

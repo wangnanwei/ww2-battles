@@ -1,6 +1,6 @@
 class_name SaveFile
 extends RefCounted
-## Saved games on disk: one made by the player, one made automatically every turn.
+## Saved games on disk. Every battle has two: one made by the player, one made automatically every turn.
 
 const DIR := "user://saves"
 
@@ -27,12 +27,22 @@ static func exists(slot: String) -> bool:
 static func newest() -> String:
 	var best := ""
 	var when := 0
-	for slot in ["auto", "manual"]:
-		var p := "%s/%s.json" % [DIR, slot]
-		if exists(slot) and FileAccess.get_modified_time(p) > when and not read(slot).is_empty():
-			when = FileAccess.get_modified_time(p)
-			best = slot
+	for b: Dictionary in Session.battles():
+		if not b["ready"]:
+			continue
+		for kind: String in ["auto", "manual"]:
+			var slot := Session.save_name(kind, b["id"])
+			var p := "%s/%s.json" % [DIR, slot]
+			if exists(slot) and FileAccess.get_modified_time(p) > when and not read(slot).is_empty():
+				when = FileAccess.get_modified_time(p)
+				best = slot
 	return best
+
+
+## The battle that a saved game belongs to.
+static func battle_of(slot: String) -> String:
+	var id: Variant = read(slot).get("battle", BattleState.FIRST)
+	return id if id is String and not Session.about(id).is_empty() else BattleState.FIRST
 
 
 static func read(slot: String) -> Dictionary:

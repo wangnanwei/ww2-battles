@@ -68,6 +68,9 @@ func _run() -> void:
 		await _shot("3_history%d" % i)
 	await _click(m._buttons["back"])
 	await _click(m._buttons["new"])
+	_expect(m._buttons["battle_luodian_1937"].disabled and not m._buttons["battle_shanghai_1937"].disabled, "选战役：市区攻坚可以打，罗店还在制作")
+	await _shot("4_battles")
+	await _click(m._buttons["battle_shanghai_1937"])
 	var film := await _scene(Session.OPENING)
 	await create_timer(1.0).timeout
 	var k := InputEventKey.new()
@@ -129,6 +132,7 @@ func _run() -> void:
 	await _click(b._result.buttons["menu"])
 	m = await _scene(Session.MENU)
 	await _click(m._buttons["new"])
+	await _click(m._buttons["battle_shanghai_1937"])
 	_expect(m._buttons.has("course_history"), "第二次不再放动画")
 	await _click(m._buttons["course_history"])
 	b = await _scene(Session.FIGHT)
@@ -149,7 +153,7 @@ func _run() -> void:
 	await _click(b.hud._buttons["load"])
 	_expect(b._hq.texture.resource_path.ends_with("hq.png") and not b.units._walls.has(hq) and b.show_.fx._marks.is_empty(), "读取以后，司令部的街垒和弹坑不留在画面上")
 	# clicking on and on to skip the enemy's turn must not end the player's next turn as well
-	var again := BattleState.load_battle(Session.BATTLE, 3)
+	var again := BattleState.load_battle(Session.folder(), 3)
 	again.start()
 	b.state.from_dict(again.to_dict())
 	b._refresh()
@@ -171,13 +175,22 @@ func _run() -> void:
 	# several pieces of news at the end of a turn are shown together
 	b.settings.speed = 2
 	b.state.owners["huishan"] = "CN"
-	b.state.hold = 1
+	b.state.held["cut"] = 1
 	await _click(b.hud._buttons["end"])
 	while b._busy:
 		await process_frame
 	var said: String = b.hud._toast.text
 	_expect(said.contains("移动力减1") and said.contains("守住汇山码头"), "回合结束时的几条消息不互相盖住：" + said.replace("\n", " / "))
 	await _shot("9_news")
+	# a game saved by the program of the first version goes on from the menu
+	DirAccess.remove_absolute("user://saves/manual.json")
+	DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/golden/saves/held.json"), ProjectSettings.globalize_path("user://saves/auto.json"))
+	change_scene_to_file(Session.MENU)
+	m = await _scene(Session.MENU)
+	await _click(m._buttons["continue"])
+	b = await _scene(Session.FIGHT)
+	_expect(b.state.turn == 17 and b.state.level == 0 and b.hud._buttons["stop"].visible, "旧版的存档能继续，已经得到的胜利还在")
+	await _shot("a_old_save")
 	for f in ["saves/manual.json", "saves/auto.json", "settings.cfg"]:
 		DirAccess.remove_absolute("user://" + f)
 	print("流程测试：", "全部通过" if ok else "有没通过的")

@@ -6,10 +6,12 @@ extends RefCounted
 const EASY_SLIP := 0.25        ## how often the easy level makes a poor choice
 const WEAK_FOE := 5
 const CAUTION := 2.0
-const RETAKE := ["chizhi", "bazi", "gongda", "aiguo"]
-const KEEP := ["hq", "huishan", "chizhi", "gongda", "aiguo"]    ## places to hold, most important first
 
 var s: BattleState
+var _keep: Array = []           ## places to hold, most important first
+var _gates: Array = []          ## the ones that matter most: more men go there, and the ships cover them
+var _retake: Array = []         ## lost places that the counter-attack goes for
+var _heart := Vector2i.ZERO     ## the counter-attack stays near this cell
 var _queue: Array[BattleUnit] = []
 var _goal: Dictionary[String, Vector2i] = {}    ## unit id -> cell it should make for
 var _guard: Dictionary[String, bool] = {}       ## units that must stay on their place
@@ -19,6 +21,11 @@ var _blow: Array[BattleUnit] = []                ## attacker and target of the a
 
 func _init(state: BattleState) -> void:
 	s = state
+	var d: Dictionary = s.enemy_plan()
+	_keep = d["keep"]
+	_gates = d["gates"]
+	_retake = d["retake"]
+	_heart = Vector2i(int(d["heart"][0]), int(d["heart"][1]))
 
 
 func begin() -> void:
@@ -88,7 +95,7 @@ func _ship_target() -> Vector2i:
 			x += 0.8
 		if s.near_enemy(u.cell, u.side):      # too close to their own men
 			x -= 2.0
-		for id in ["hq", "huishan"]:
+		for id: String in _gates:
 			var d := s.map.distance(u.cell, _at(id))
 			if d <= 2:
 				x += 2.0 - d * 0.5
@@ -118,7 +125,7 @@ func _assign() -> void:
 	for u in _queue:
 		free.append(u)
 		_goal[u.id] = u.post
-	for id: String in KEEP:
+	for id: String in _keep:
 		var c := _at(id)
 		var there := s.unit_at(c)
 		if there and there.side == BattleState.ENEMY and not there.is_vehicle():
@@ -126,8 +133,8 @@ func _assign() -> void:
 			free.erase(there)
 			continue
 		# lost or empty: send whoever is near; the headquarters and the wharf get two
-		var want := 2 if id in ["hq", "huishan"] else 1
-		var far := 7 if id in ["hq", "huishan"] else 3 + (3 if _pushing else 0)
+		var want := 2 if id in _gates else 1
+		var far := 7 if id in _gates else 3 + (3 if _pushing else 0)
 		free.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return s.map.distance(a.cell, c) < s.map.distance(b.cell, c))
 		for u: BattleUnit in free.duplicate():
 			if want > 0 and s.map.distance(u.cell, c) <= far and (not u.is_vehicle() or s.owners[id] == BattleState.PLAYER):
@@ -135,7 +142,7 @@ func _assign() -> void:
 				free.erase(u)
 				want -= 1
 	if _pushing:      # one limited counter-attack after the reinforcements of the 18th: first for places that were lost
-		_retake(free)
+		_win_back(free)
 		var weak := _weakest()
 		if weak != HexMap.NONE:
 			for u in free:
@@ -144,8 +151,8 @@ func _assign() -> void:
 
 
 ## Sends up to two units each against the lost places that are nearest to them.
-func _retake(free: Array[BattleUnit]) -> void:
-	for id in RETAKE:
+func _win_back(free: Array[BattleUnit]) -> void:
+	for id: String in _retake:
 		var c := _at(id)
 		if s.owners[id] != BattleState.PLAYER:
 			continue
@@ -162,7 +169,7 @@ func _weakest() -> Vector2i:
 	var best := HexMap.NONE
 	var top := -INF
 	for u in s.side_units(BattleState.PLAYER):
-		var d := s.map.distance(u.cell, Vector2i(10, 17))
+		var d := s.map.distance(u.cell, _heart)
 		var x: float = (10 - u.strength) * 1.0 - d * 1.5 - s.terrain(u.cell)["cover"] * 0.05
 		if d <= 7 and x > top:
 			top = x
@@ -232,7 +239,7 @@ func _best_attack(u: BattleUnit, c: Vector2i) -> Array:
 		if _pushing:
 			x += 0.5
 		# it is the defender: apart from the counter-attack it strikes weak units and those at its gates
-		var gate := s.place_at(o.cell) in KEEP or s.map.distance(o.cell, _at("hq")) <= 1 or s.map.distance(o.cell, _at("huishan")) <= 1
+		var gate := s.place_at(o.cell) in _keep or _gates.any(func(id: String) -> bool: return s.map.distance(o.cell, _at(id)) <= 1)
 		if gate:
 			x += 0.8
 		elif not _pushing and o.strength > WEAK_FOE:
@@ -265,6 +272,6 @@ func _place_value(u: BattleUnit, c: Vector2i) -> float:
 	var id := s.place_at(c)
 	if id != "" and s.owners[id] == BattleState.PLAYER:
 		x += 4.0
-	elif id in KEEP and s.unit_at(c) == null and not u.is_vehicle():
+	elif id in _keep and s.unit_at(c) == null and not u.is_vehicle():
 		x += 1.0
 	return x

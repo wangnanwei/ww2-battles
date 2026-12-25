@@ -6,6 +6,7 @@ extends RefCounted
 enum Phase { DEPLOY, PLAY, ENEMY, OVER }
 enum Level { EASY, NORMAL, HARD }
 
+const FIRST := "shanghai_1937"       ## battle of the saved games that do not name one
 const PLAYER := "CN"
 const ENEMY := "JP"
 const WEAK := 3                ## below this strength a unit that was hit cannot attack until it has rested
@@ -35,9 +36,10 @@ var phase := Phase.DEPLOY
 var level := Level.NORMAL
 var result := ""               ## "" while undecided, else decisive / campaign / partial / near / defeat
 var reason := ""
-var hold := 0                  ## full turns the wharf has been held
-var cut := false               ## the wharf was held long enough
-var hq_taken := false
+var marks: Dictionary[String, bool] = {}       ## what the player has achieved once and for all, from "victory" in the data
+var held: Dictionary[String, int] = {}         ## mark id -> full turns its place has been held without a break
+var battle := ""               ## name of the folder with the data
+var texts: Dictionary = {}     ## words that belong to this battle only
 var variant: Dictionary = {}   ## the chosen course of events, from "variants" in the data
 var shift := 0                 ## turns by which this course starts before the historical one
 var log: Array[Dictionary] = []    ## what the result page tells: {turn, k = "take" / "lost", id, side}
@@ -46,6 +48,7 @@ var _rules: Dictionary = {}
 var _start_owners: Dictionary[String, String] = {}
 var _first_day := 14
 var _month := 8
+var _year := 1937
 var _zones: PackedStringArray = []
 var _by_cell: Dictionary[Vector2i, BattleUnit] = {}
 var _undo: Array[Dictionary] = []
@@ -62,8 +65,15 @@ static func load_battle(folder: String, p_seed := 0, course := "history") -> Bat
 		s.rng.randomize()
 	else:
 		s.rng.seed = p_seed
+	var t: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder + "/texts.json"))
+	if not t is Dictionary:
+		push_error("读不到文字：" + folder)
+		return null
+	s.battle = folder.get_file()
+	s.texts = t
 	s._rules = d
 	s._month = int(d["month"])
+	s._year = int(t["year"])
 	s._zones = PackedStringArray(d["zones"])
 	s.objectives = PackedStringArray(d["objectives"])
 	s.days.assign(d["days"])
@@ -86,6 +96,12 @@ func use_variant(id: String) -> bool:
 	shift = int(variant["shift"])
 	mines_left = int(_rules["player_mines"])
 	log.clear()
+	marks.clear()
+	held.clear()
+	for m: Dictionary in _rules["victory"]["marks"]:
+		marks[m["id"]] = false
+		if m.has("hold"):
+			held[m["id"]] = 0
 	for k: String in _rules["owners"]:
 		owners[k] = _rules["owners"][k]
 	_start_owners = owners.duplicate()
@@ -102,7 +118,7 @@ func use_variant(id: String) -> bool:
 		var c := _cell(f["cell"])
 		if not c in gone:
 			var hp := int(variant.get("fort_hp", {}).get(f["name"], f["hp"]))
-			forts[c] = {"hp": hp, "max": hp, "side": ENEMY, "kind": f["kind"], "name": f["name"]}
+			forts[c] = {"hp": hp, "max": hp, "side": f.get("side", ENEMY), "kind": f["kind"], "name": f["name"]}
 	restore_deployment()
 	return true
 
@@ -117,9 +133,14 @@ func counterattack_time() -> bool:
 	return turn >= int(w[0]) + shift and turn <= int(w[1]) + shift
 
 
+## What the computer player is to do in this battle.
+func enemy_plan() -> Dictionary:
+	return _rules["ai"]
+
+
 ## Are the heavy guns in place yet?
 func guns_ready() -> bool:
-	return day() >= int(variant.get("guns_from_day", 0))
+	return date() >= _month * 100 + int(variant.get("guns_from_day", 0))
 
 
 static func _cell(a: Array) -> Vector2i:
@@ -132,17 +153,41 @@ func is_night(t := turn) -> bool:
 	return t % 2 == 0
 
 
+## Month and day in one number, 814 for the 14th of August, so that dates can be compared.
+func date(t := turn) -> int:
+	var d := _first_day + (t - 1) / 2
+	var m := _month
+	while d > _days_in(m):
+		d -= _days_in(m)
+		m += 1
+	return m * 100 + d
+
+
+func _days_in(month: int) -> int:
+	return 30 if month in [4, 6, 9, 11] else 31 if month != 2 else 29 if _year % 4 == 0 else 28
+
+
 func day(t := turn) -> int:
-	return _first_day + (t - 1) / 2
+	return date(t) % 100
 
 
 func date_text(t := turn) -> String:
-	return "%d月%d日　%s" % [_month, day(t), "夜间" if is_night(t) else "白天"]
+	return "%d月%d日　%s" % [date(t) / 100, day(t), "夜间" if is_night(t) else "白天"]
+
+
+## How a day is called in tables: without the month while the battle stays in one.
+func day_text(t := turn) -> String:
+	return "%d日" % day(t) if date(1) / 100 == date(turns) / 100 else "%d月%d日" % [date(t) / 100, day(t)]
+
+
+## Name of a day in the data: "14" in the first month, later "9-2".
+func day_key(t := turn) -> String:
+	return str(day(t)) if date(t) / 100 == _month else "%d-%d" % [date(t) / 100, day(t)]
 
 
 func day_info(t := turn) -> Dictionary:
 	for d in days:
-		if int(d["day"]) == day(t):
+		if int(d.get("month", _month)) * 100 + int(d["day"]) == date(t):
 			return d
 	return {}
 
@@ -336,7 +381,7 @@ func move(u: BattleUnit, to: Vector2i) -> Dictionary:
 	if not can_stop(r, to):
 		return {}
 	var want := path(u, r, to)
-	var before := {"unit": u.id, "cell": u.cell, "left": u.left, "moved": u.moved, "owners": owners.duplicate(), "hq": hq_taken, "log": log.size(),
+	var before := {"unit": u.id, "cell": u.cell, "left": u.left, "moved": u.moved, "owners": owners.duplicate(), "marks": marks.duplicate(), "log": log.size(),
 		"at": to, "works": fort_side(to)}
 	var e := {"k": "move", "id": u.id, "path": [u.cell] as Array[Vector2i], "mine": false, "hit": 0, "dead": false, "found": [] as Array[Vector2i], "took": ""}
 	var walked: Array[Vector2i] = e["path"]
@@ -392,7 +437,7 @@ func undo() -> BattleUnit:
 	u.cell = d["cell"]
 	u.left = d["left"]
 	u.moved = d["moved"]
-	hq_taken = d["hq"]
+	marks.assign(d["marks"])
 	log.resize(d["log"])
 	if d["works"] != "":            # works on the cell go back to whoever held them
 		forts[d["at"]]["side"] = d["works"]
@@ -410,8 +455,9 @@ func _take(u: BattleUnit) -> String:
 		return ""
 	owners[id] = u.side
 	log.append({"turn": turn, "k": "take", "id": id, "side": u.side})
-	if id == _rules["victory"]["hq"] and u.side == PLAYER:
-		hq_taken = true
+	for m: Dictionary in _rules["victory"]["marks"]:
+		if m.get("take", "") == id and u.side == PLAYER:
+			marks[m["id"]] = true
 	return id
 
 
@@ -717,10 +763,11 @@ func finish_enemy() -> Array[BattleUnit]:
 	if phase != Phase.ENEMY:
 		return come
 	_rest(ENEMY)
-	var v: Dictionary = _rules["victory"]
-	hold = hold + 1 if owners[v["wharf"]] == PLAYER else 0
-	if hold >= int(v["hold"]):
-		cut = true
+	for m: Dictionary in _rules["victory"]["marks"]:
+		if m.has("hold"):
+			held[m["id"]] = held[m["id"]] + 1 if owners[m["hold"]] == PLAYER else 0
+			if held[m["id"]] >= int(m["turns"]):
+				marks[m["id"]] = true
 	if turn >= turns:
 		_finish()
 		return come
@@ -778,41 +825,60 @@ func total(side: String) -> int:
 	return n
 
 
-## The lesser strongpoints the player holds: [all, those that were Japanese at the start]
-func minor_held() -> Array[int]:
-	var n := 0
-	var j := 0
-	for id: String in _rules["victory"]["minor"]:
-		if owners[id] == PLAYER:
-			n += 1
-			if _start_owners[id] == ENEMY:
-				j += 1
-	return [n, j]
+## Is everything in this condition of the data true?
+## held / enemy: places in the hands of the player / the enemy; mark: something achieved earlier; loss_over: share of the
+## player's strength; some: at least "n" of these places held, "from_enemy" of them Japanese at the start.
+func _true(c: Dictionary) -> bool:
+	for id: String in c.get("held", []):
+		if owners[id] != PLAYER:
+			return false
+	for id: String in c.get("enemy", []):
+		if owners[id] != ENEMY:
+			return false
+	if c.has("mark") and not marks[c["mark"]]:
+		return false
+	if c.has("loss_over") and losses(PLAYER) <= total(PLAYER) * float(c["loss_over"]):
+		return false
+	if c.has("some"):
+		var mine: Array = _held_of(c["some"]["of"])
+		if mine.size() < int(c["some"]["n"]):
+			return false
+		if mine.filter(func(id: String) -> bool: return _start_owners[id] == ENEMY).size() < int(c["some"].get("from_enemy", 0)):
+			return false
+	return true
+
+
+func _held_of(ids: Array) -> Array:
+	return ids.filter(func(id: String) -> bool: return owners[id] == PLAYER)
+
+
+func _end_by(list: Array) -> void:
+	for r: Dictionary in list:
+		if _true(r["if"]):
+			_end(r["result"], (r["text"] as String).replace("{n}", str(_held_of(r["if"].get("some", {}).get("of", [])).size())))
+			return
 
 
 func _check_end() -> void:
 	if phase == Phase.OVER or phase == Phase.DEPLOY:
 		return
-	var v: Dictionary = _rules["victory"]
-	if owners[v["hq"]] == PLAYER and owners[v["wharf"]] == PLAYER:
-		_end("decisive", "攻下陆战队司令部，并占领汇山码头。")
-	elif owners[v["lose"]] == ENEMY:
-		_lose("上海北站被日军占领。")
-	elif losses(PLAYER) > total(PLAYER) * float(v["loss_limit"]):
-		_lose("损失超过总兵力的60%。")
+	_end_by(_rules["victory"]["at_once"])
+	var sure := _enough()
+	if phase == Phase.OVER and result == "defeat" and not sure.is_empty():      # a victory already won is kept
+		_end(_rules["victory"]["enough_result"], "%s后来%s" % [sure["kept"], reason])
 
 
-## The battle ends here. A campaign victory already won is kept.
-func _lose(why: String) -> void:
-	if cut or hq_taken:
-		_end("campaign", "%s后来%s" % ["守住过汇山码头，切断了虹口和杨树浦。" if cut else "攻下过陆战队司令部。", why])
-	else:
-		_end("defeat", why)
+## The first achievement that is enough for a victory, empty if there is none yet.
+func _enough() -> Dictionary:
+	for m: Dictionary in _rules["victory"]["marks"]:
+		if marks[m["id"]] and m["id"] in _rules["victory"]["enough"]:
+			return m
+	return {}
 
 
-## After a campaign victory the player may stop here instead of fighting on.
+## With enough achieved the player may stop here instead of fighting on.
 func can_stop_here() -> bool:
-	return phase == Phase.PLAY and (cut or hq_taken)
+	return phase == Phase.PLAY and not _enough().is_empty()
 
 
 func stop_here() -> void:
@@ -823,24 +889,26 @@ func stop_here() -> void:
 ## The last turn is over, or the player chooses to stop.
 func _finish() -> void:
 	_check_end()
-	if phase == Phase.OVER:
-		return
-	var v: Dictionary = _rules["victory"]
-	var m := minor_held()
-	var wharf := owners[v["wharf"]] == PLAYER      # taken, but not long enough to count as cut off
-	var but := "汇山码头也在手里，但没有守满%d个回合。" % int(v["hold"]) if wharf else "但没有拿下司令部和码头。"
-	if cut:
-		_end("campaign", "占领并守住汇山码头，切断了虹口和杨树浦。")
-	elif hq_taken:
-		_end("campaign", "攻下了陆战队司令部。")
-	elif m[0] >= int(v["minor_need"]) and m[1] >= int(v["minor_enemy_need"]):
-		_end("partial", "占领了%d处要点，%s" % [m[0], but])
-	elif m[0] > 0:
-		_end("near", "占领了%d处要点，%s" % [m[0], but])
-	elif wharf:
-		_end("near", "占领了汇山码头，但没有守满%d个回合。" % int(v["hold"]))
-	else:
-		_end("defeat", "没有占领任何一处要点。")
+	if phase != Phase.OVER:
+		_end_by(_rules["victory"]["at_end"])
+
+
+## What the player still has to do for the achievements that take time, for the panel.
+func progress() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for m: Dictionary in _rules["victory"]["marks"]:
+		if m.has("hold") and not marks[m["id"]] and owners[m["hold"]] == PLAYER:
+			out.append((m["progress"] as String).replace("{n}", str(held[m["id"]])).replace("{left}", str(int(m["turns"]) - held[m["id"]])))
+	return out
+
+
+## The message for achievements that are in `now` but were not in `before`.
+func mark_news(before: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for m: Dictionary in _rules["victory"]["marks"]:
+		if marks[m["id"]] and not before.get(m["id"], false):
+			out.append(m["news"])
+	return out
 
 
 func _end(r: String, why: String) -> void:
@@ -865,8 +933,14 @@ func to_dict() -> Dictionary:
 	var h := []
 	for c in shelled:
 		h.append([c.x, c.y, shelled[c]])
-	return {"version": 2, "variant": variant["id"], "log": log.duplicate(true), "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
-		"numbers": [mines_left, guns_left, ships_left, hold, int(cut), int(hq_taken)], "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state)}
+	# the last three numbers and the missing "battle" are how games were saved while there was only one battle
+	var n: Array[int] = [0, 0, 0]
+	if not held.is_empty():
+		n[0] = held.values()[0]
+	for i in mini(2, marks.size()):
+		n[i + 1] = int(marks.values()[i])
+	return {"version": 2, "battle": battle, "marks": marks.duplicate(), "held": held.duplicate(), "variant": variant["id"], "log": log.duplicate(true), "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
+		"numbers": [mines_left, guns_left, ships_left] + n, "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state)}
 
 
 ## Can this be a position of this battle? Files may be damaged or changed by hand, and a bad one must leave everything as it is.
@@ -877,6 +951,15 @@ func _fits(d: Dictionary) -> bool:
 	for k: String in ["result", "reason", "seed", "rng"]:
 		if not d.get(k) is String:
 			return false
+	var which: Variant = d.get("battle", FIRST)
+	if not which is String or which != battle:
+		return false
+	for k: Array in [["marks", marks], ["held", held]]:
+		if not d.get(k[0], {}) is Dictionary:
+			return false
+		for id: String in k[1]:
+			if d.has(k[0]) and not (d[k[0]].get(id) is bool if k[0] == "marks" else _row([d[k[0]].get(id)], "n")):
+				return false
 	var course: Variant = d.get("variant", "history")
 	var plan: Array = (_rules["variants"] as Array).filter(func(v: Dictionary) -> bool: return course is String and v["id"] == course)
 	if int(d["version"]) != 2 or plan.is_empty() or int(d["turn"]) < 1 or int(d["turn"]) > int(plan[0]["turns"]):
@@ -965,9 +1048,12 @@ func from_dict(d: Dictionary) -> bool:
 	mines_left = int(n[0])
 	guns_left = int(n[1])
 	ships_left = int(n[2])
-	hold = int(n[3])
-	cut = int(n[4]) == 1
-	hq_taken = int(n[5]) == 1
+	var i := 0
+	for id: String in marks:
+		marks[id] = d["marks"][id] if d.has("marks") else i < 2 and int(n[4 + i]) == 1
+		if held.has(id):
+			held[id] = int(d["held"][id]) if d.has("held") else int(n[3])
+		i += 1
 	rng.seed = (d["seed"] as String).to_int()
 	rng.state = (d["rng"] as String).to_int()
 	return true

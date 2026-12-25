@@ -320,14 +320,14 @@ func _fighting() -> void:
 	for i in 2:
 		s.end_turn()
 		s.finish_enemy()
-	check(s.cut and s.can_stop_here(), "守住码头2回合")
+	check(s.marks["cut"] and s.can_stop_here(), "守住码头2回合")
 	s.stop_here()
 	check(s.result == "campaign", "战役胜利")
 	# a victory already won is kept when the battle turns afterwards
 	for first: String in ["cut", "hq_taken"]:
 		for how: String in ["station", "losses"]:
 			s = _bare()
-			s.set(first, true)
+			s.marks[first] = true
 			if how == "station":
 				s.owners["north"] = "JP"
 			else:
@@ -392,7 +392,35 @@ func _courses() -> void:
 	check(q.from_dict(d) and q.log.is_empty() and q.unit("c527").cell == Vector2i(6, 11), "第三步的旧存档还能读")
 	d["variant"] = "nothing"
 	check(not q.from_dict(d), "不认识的路线")
+	_old_saves()
+	_months()
 	_bad_saves()
+
+
+## Games saved before there was a choice of battles; written by the program of that time.
+func _old_saves() -> void:
+	for k: Array in [["deploy", 1, ""], ["middle", 7, ""], ["held", 17, ""], ["early", 6, ""], ["over", 18, "partial"], ["step3", 7, ""]]:
+		var text := FileAccess.get_file_as_string("res://tests/golden/saves/%s.json" % k[0])
+		var d: Dictionary = JSON.parse_string(text)
+		var s := BattleState.load_battle(F, 1)
+		check(s.from_dict(d) and s.turn == k[1] and s.result == k[2], "旧存档能读：" + k[0])
+		var now: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
+		for key: String in d:
+			if key != "when":
+				check(JSON.stringify(now[key]) == JSON.stringify(d[key]), "旧存档读进来再写出去不变：%s %s" % [k[0], key])
+		check(s.can_stop_here() == (k[0] == "held"), "旧存档里已经得到的胜利还在：" + k[0])
+		check(now["battle"] == F.get_file(), "新存档写明是哪场战役")
+		now["battle"] = "luodian_1937"
+		check(not s.from_dict(now), "别的战役的存档不能读进来")
+
+
+## A battle that runs on into the next month.
+func _months() -> void:
+	var s := BattleState.load_battle(F, 1)
+	s._first_day = 30
+	s.turns = 8
+	check(s.date_text(4) == "8月31日　夜间" and s.date_text(5) == "9月1日　白天" and s.date(5) > s.date(4), "8月31日以后是9月1日，得到 " + s.date_text(5))
+	check(s.day_text(5) == "9月1日" and s.day_key(3) == "31" and s.day_key(5) == "9-1", "跨月时日期带月份")
 
 
 ## A damaged or hand-edited file is refused, and the battle on the screen stays as it was.
@@ -435,6 +463,20 @@ func _bad_saves() -> void:
 	SaveFile.write("manual", s.to_dict())
 	_write("user://saves/auto.json", "[1, 2]")
 	check(SaveFile.newest() == "manual", "自动存档坏了，还能继续手动保存的那一局")
+	check(SaveFile.battle_of("manual") == F.get_file(), "存档是哪场战役")
+	# each battle has its own pair of files
+	var kept := FileAccess.get_file_as_string("user://saves/manual.json")
+	var names: Array[String] = []
+	for b: Dictionary in Session.battles():
+		for kind: String in ["auto", "manual"]:
+			check(not Session.save_name(kind, b["id"]) in names, "两场战役的存档不同名")
+			names.append(Session.save_name(kind, b["id"]))
+	check(names[0] == "auto" and names[1] == "manual", "第一版的存档名不变，旧存档才找得到")
+	SaveFile.write(names[3], {"x": 1})
+	check(FileAccess.get_file_as_string("user://saves/manual.json") == kept and SaveFile.newest() == "manual", "罗店的存档不碰第一版的")
+	DirAccess.remove_absolute("user://saves/%s.json" % names[3])
+	_write(GameSettings.FILE, "[show]\nseen_opening=true\n")
+	check(GameSettings.new().seen == PackedStringArray([F.get_file()]), "旧设置：第一场的开场动画已经看过")
 	_write(GameSettings.FILE, "[show]\nspeed=\"x\"\nmusic=9\nsound=false\nshake=5\n")
 	var g := GameSettings.new()
 	check(g.speed == 0 and g.music == 2 and not g.sound and g.shake, "手改坏的设置用默认值，其余照旧")

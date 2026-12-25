@@ -11,7 +11,8 @@ var shake := true
 var flashes := true
 var sound := true
 var music := 2          ## index into MUSIC
-var seen_opening := false
+var seen_opening := false       ## the film of the first battle; its name is older than the choice of battles
+var seen: PackedStringArray = []       ## battles whose film has been shown
 
 
 func _init() -> void:
@@ -23,6 +24,11 @@ func _init() -> void:
 				set(k, v)
 		speed = clampi(speed, 0, 2)
 		music = clampi(music, 0, 2)
+		var list: Variant = c.get_value("show", "seen", seen)
+		if list is PackedStringArray:
+			seen = list
+		if seen_opening and not BattleState.FIRST in seen:
+			seen.append(BattleState.FIRST)
 
 
 func save() -> void:
@@ -32,5 +38,6 @@ func save() -> void:
 	c.set_value("show", "flashes", flashes)
 	c.set_value("show", "sound", sound)
 	c.set_value("show", "music", music)
-	c.set_value("show", "seen_opening", seen_opening)
+	c.set_value("show", "seen_opening", BattleState.FIRST in seen)
+	c.set_value("show", "seen", seen)
 	c.save(FILE)

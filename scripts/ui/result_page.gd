@@ -100,7 +100,7 @@ func _since(id: String) -> String:
 	for i in range(state.log.size() - 1, -1, -1):
 		var e := state.log[i]
 		if e["k"] == "take" and e["id"] == id:
-			return "，%d日%s" % [state.day(e["turn"]), "占领" if e["side"] == "CN" else "夺占"]
+			return "，%s%s" % [state.day_text(e["turn"]), "占领" if e["side"] == "CN" else "夺占"]
 	return ""
 
 
@@ -108,7 +108,7 @@ func _places() -> String:
 	var rows := [[_gold("地点"), _gold("你的战局"), _gold("历史上")]]
 	for id in state.objectives:
 		var c: Array = _h["compare"][id]
-		rows.append(["陆战队司令部" if id == "hq" else state.map.place(id)["name"], _side(state.owners[id]) + _since(id), "[font_size=16]%s%s[/font_size]" % [c[0], _refs(c[1])]])
+		rows.append([state.texts["short"].get(id, state.map.place(id)["name"]), _side(state.owners[id]) + _since(id), "[font_size=16]%s%s[/font_size]" % [c[0], _refs(c[1])]])
 	var gone := {"CN": 0, "JP": 0}
 	for e in state.log:
 		if e["k"] == "lost":
@@ -120,26 +120,30 @@ func _places() -> String:
 
 func _days() -> String:
 	var rows := [[_gold("日期"), _gold("你的战局"), _gold("历史上")]]
-	var last := state.day()
-	for d in range(state.day(1), state.day(state.turns) + 1):
+	var shown := 0
+	for t in range(1, state.turns + 1):
+		var d := state.date(t)
+		if d == shown:
+			continue
+		shown = d
 		var said: Array[String] = []
 		for side: String in ["CN", "JP"]:
 			var got: Array[String] = []
 			for e in state.log:
-				if state.day(e["turn"]) == d and e["k"] == "take" and e["side"] == side:
-					var n: String = "司令部" if e["id"] == "hq" else state.map.place(e["id"])["name"]
+				if state.date(e["turn"]) == d and e["k"] == "take" and e["side"] == side:
+					var n: String = state.texts["shorter"].get(e["id"], state.map.place(e["id"])["name"])
 					if not n in got:
 						got.append(n)
 			if not got.is_empty():
 				said.append(("占领" if side == "CN" else "日军占领") + "、".join(got))
 		var lost: Array[String] = []
 		for e in state.log:
-			if state.day(e["turn"]) == d and e["k"] == "lost":
+			if state.date(e["turn"]) == d and e["k"] == "lost":
 				lost.append("[color=%s]%s[/color]" % ["#8fb7d6" if e["side"] == "CN" else "#d98a7a", state.unit(e["id"]).name])
 		if not lost.is_empty():
 			said.append("、".join(lost) + "被消灭")
-		var mine := "[color=#8f866f]%s[/color]" % ("已经结束" if d > last else "战线没有变化") if said.is_empty() else "；".join(said)
-		rows.append(["%d日" % d, "[font_size=16]%s[/font_size]" % mine, "[font_size=16]%s[/font_size]" % _h["days"].get(str(d), "")])
+		var mine := "[color=#8f866f]%s[/color]" % ("已经结束" if d > state.date() else "战线没有变化") if said.is_empty() else "；".join(said)
+		rows.append([state.day_text(t), "[font_size=16]%s[/font_size]" % mine, "[font_size=16]%s[/font_size]" % _h["days"].get(state.day_key(t), "")])
 	return _table(rows, [2, 8, 7])
 
 
@@ -148,8 +152,8 @@ func _refs(list: Array) -> String:
 
 
 func _after() -> String:
-	var t: String = _gold("8月23日以后") + "　" + _h["after"] + _refs(_h["after_sources"])
+	var t: String = _gold(_h["after_title"]) + "　" + _h["after"] + _refs(_h["after_sources"])
 	var note := "你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if state.result in BETTER else ""
 	if state.is_hypothesis():
-		note = "提前进攻没有在历史上发生。" + ("你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if note != "" else "这一局只是假设。")
+		note = state.texts["not_history"][state.variant["id"]] + ("你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if note != "" else "这一局只是假设。")
 	return t + ("\n" + _gold("【历史假设】") + note if note != "" else "") + "\n[font_size=15][color=#8f866f]方括号里的数字是来源编号，见主菜单的“史料”。[/color][/font_size]"

@@ -1,10 +1,7 @@
 extends Node2D
 ## The battle screen: joins the rules (BattleState), the computer player and the effects to the map and the panel.
 
-const BATTLE := Session.BATTLE
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
-const HQ := preload("res://assets/hq.png")
-const HQ_HIT := preload("res://assets/hq_hit.png")      ## ready beforehand: loading it in a fight would halt the picture
 const NIGHT := Color(0.60, 0.67, 0.84)
 const NIGHT_UNITS := Color(1.35, 1.28, 1.12)   ## counters stay readable in the dark
 
@@ -21,10 +18,13 @@ var hud := Hud.new()
 var show_ := ActionShow.new()
 var font: Font = preload("res://assets/font_full.otf")
 var _world := Node2D.new()
-var _hq := Sprite2D.new()
+var _hq := Sprite2D.new()        ## the one building that has a picture of its own; not every battle has one
+var _hq_whole: Texture2D
+var _hq_hit: Texture2D            ## ready beforehand: loading it in a fight would halt the picture
 var _reach: Dictionary[Vector2i, Dictionary] = {}
 var _busy := false
 var _mode := ""                 ## "" normal, "guns" choosing a gun target, "lay" / "sweep" choosing a cell
+var _marks: Dictionary = {}     ## achievements that have been announced
 var _calm := 0                  ## until this moment (ms) "end turn" is deaf: the click was still meant for "skip"
 var _result: ResultPage
 var _stop_until := 0            ## a second click before this time ends the battle
@@ -34,17 +34,21 @@ var _asked_cell := HexMap.NONE
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
-	state = BattleState.load_battle(BATTLE, 0, Session.course)
+	state = BattleState.load_battle(Session.folder(), 0, Session.course)
 	state.level = Session.level as BattleState.Level
 	map = state.map
 	ai = BattleAI.new(state)
 	add_child(_world)
-	ground.setup(BATTLE + "/map", map.size)
+	ground.setup(Session.folder() + "/map", map.size)
 	_world.add_child(ground)
 	scars.state = state
 	_world.add_child(scars)
-	_hq.scale = Vector2.ONE * 0.30
-	_hq.position = map.center(map.place("hq")["cell"]) + Vector2(20, -72)
+	var mark: Dictionary = state.texts.get("landmark", {})
+	if not mark.is_empty():
+		_hq.scale = Vector2.ONE * float(mark["scale"])
+		_hq.position = map.center(map.place(mark["place"])["cell"]) + Vector2(mark["offset"][0], mark["offset"][1])
+		_hq_whole = load("res://assets/%s.png" % mark["image"])
+		_hq_hit = load("res://assets/%s.png" % mark["hit"])
 	_hq.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var under := Node2D.new()
 	_world.add_child(under)
@@ -78,7 +82,8 @@ func _ready() -> void:
 	cam.clicked.connect(_on_click)
 	cam.cancelled.connect(_cancel)
 	get_viewport().size_changed.connect(func() -> void: cam.set_view(cam.position, cam.zoom.x))
-	cam.set_view(Vector2(4700, 4300), 0.2)
+	var v: Array = state.texts["view"]
+	cam.set_view(Vector2(v[0], v[1]), v[2])
 	FrameMeter.watch(self, cam)
 	select(null)
 	_refresh()
@@ -104,10 +109,11 @@ func _grade() -> void:
 func _refresh() -> void:
 	units.refresh()
 	scars.refresh()
-	var hf: Dictionary = state.forts.get(map.place("hq")["cell"], {})
-	# a barricade there means that the building's own works are gone
-	var hit: bool = not hf.is_empty() and (hf["kind"] != "fort" or hf["hp"] <= hf["max"] / 2)
-	_hq.texture = HQ_HIT if hit else HQ
+	if _hq_whole:
+		var hf: Dictionary = state.forts.get(map.place(state.texts["landmark"]["place"])["cell"], {})
+		# a barricade there means that the building's own works are gone
+		var hit: bool = not hf.is_empty() and (hf["kind"] != "fort" or hf["hp"] <= hf["max"] / 2)
+		_hq.texture = _hq_hit if hit else _hq_whole
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
 	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
@@ -277,16 +283,18 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	hud.update(null, false)
 	over.queue_redraw()
 	await show_.play(e)
+	var won := state.mark_news(_marks)
+	_marks = state.marks.duplicate()
 	_busy = false
 	select(u if u and u.on_map() and state.phase == BattleState.Phase.PLAY else null)
 	_refresh()
-	_news(e)
+	_news(e, won)
 	if state.phase == BattleState.Phase.OVER:
 		_show_result()
 
 
 ## A line at the top for things that are easy to miss.
-func _news(e: Dictionary) -> void:
+func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 	var t: Array[String] = []
 	match e["k"]:
 		"move":
@@ -297,8 +305,6 @@ func _news(e: Dictionary) -> void:
 				t.append("%s 发现了日军地雷" % u.name)
 			if e["took"] != "":
 				t.append("%s 占领 %s" % [u.name, map.place(e["took"])["name"]])
-			if e["took"] == "hq" and state.phase == BattleState.Phase.PLAY:
-				t.append("已达到战役胜利，可以继续打，也可以收兵结算")
 		"attack", "guns", "ships":
 			if e["broke"]:
 				t.append("工事被打破了")
@@ -314,6 +320,8 @@ func _news(e: Dictionary) -> void:
 			t.append("那里已经有日军地雷，没有埋成" if e["met"] else "地雷埋好了，还剩 %d 处" % state.mines_left)
 		"sweep":
 			t.append("地雷已排除")
+	if state.phase == BattleState.Phase.PLAY:
+		t.append_array(won)
 	if not t.is_empty():
 		hud.toast("；".join(t), 3.0)
 
@@ -390,6 +398,7 @@ func _on_button(what: String) -> void:
 		"undo":
 			var u := state.undo()
 			if u:
+				_marks = state.marks.duplicate()
 				_refresh()
 				select(u)
 		"build":
@@ -425,9 +434,9 @@ func _on_button(what: String) -> void:
 		"save":
 			hud.toast("已保存" if _save("manual") else "保存失败，磁盘可能写不进去")
 		"load":
-			_load("manual", "还没有保存过")
+			_load(Session.save_name("manual"), "还没有保存过")
 		"load_auto":
-			_load("auto", "还没有自动存档")
+			_load(Session.save_name("auto"), "还没有自动存档")
 		"all":
 			cam.fly_to(map.size * 0.5, cam.limits().x)
 
@@ -480,7 +489,7 @@ func _end_turn() -> void:
 			if not show_.off():
 				_news(e)
 				hud.update(null, false)
-	var cut := state.cut
+	var before := state.marks.duplicate()
 	var come := state.finish_enemy()
 	if show_.off():       # skipped, or animations switched off: a hurried second click must not end the next turn too
 		_calm = Time.get_ticks_msec() + (800 if show_.skip else 400)
@@ -494,16 +503,17 @@ func _end_turn() -> void:
 	var said: Array[String] = []        # all in one message: a second one would hide the first
 	if not _save("auto"):
 		said.append("自动保存失败，磁盘可能写不进去")
-	if state.day() != state.day(last) or not come.is_empty():
+	if state.date() != state.date(last) or not come.is_empty():
 		_show_day(come)
 	if state.is_night():
 		said.append(state.date_text() + "　移动力减1，重炮不能开火")
 	if not lost.is_empty():
 		said.append("被消灭：" + "、".join(lost))
-	if state.cut and not cut:
-		said.append("守住汇山码头，已达到战役胜利。可以继续打，也可以收兵结算")
+	var won := state.mark_news(before)
+	_marks = state.marks.duplicate()
+	said.append_array(won)
 	if not said.is_empty():
-		hud.toast("\n".join(said), 5.0 if said.size() > 1 or state.cut != cut else 2.6)
+		hud.toast("\n".join(said), 5.0 if said.size() > 1 or not won.is_empty() else 2.6)
 
 
 func _show_day(come: Array[BattleUnit]) -> void:
@@ -513,7 +523,7 @@ func _show_day(come: Array[BattleUnit]) -> void:
 		t += "　[color=#b8aa84]天气：%s[/color]" % d["weather"]
 	t += "\n\n[color=#b8aa84]历史上的这一天[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
 	if state.is_hypothesis() and state.turn == 1:
-		t += "\n\n[color=#c9a24a]【历史假设】[/color]这一局里，请求得到批准，13日拂晓就开始进攻。"
+		t += "\n\n[color=#c9a24a]【历史假设】[/color]" + state.texts["first_day"][state.variant["id"]]
 	if not come.is_empty():
 		t += "\n\n[color=#c9a24a]到达战场[/color]"
 		for u in come:
@@ -560,7 +570,7 @@ func _leave() -> void:
 func _save(slot: String) -> bool:
 	var d := state.to_dict()
 	d["when"] = "战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text().replace("　", "")
-	return SaveFile.write(slot, d)
+	return SaveFile.write(Session.save_name(slot), d)
 
 
 func _autosave() -> void:
@@ -569,13 +579,14 @@ func _autosave() -> void:
 
 
 func _load(slot: String, none: String) -> void:
-	var d := SaveFile.read(slot)
+	var d := SaveFile.read(slot)        # `slot` is the name of the file
 	if not SaveFile.exists(slot):
 		hud.toast(none)
 	elif state.from_dict(d):
 		if _result:
 			_result.queue_free()
 			_result = null
+		_marks = state.marks.duplicate()
 		show_.fx._marks.clear()        # craters of the battle that was on the screen before
 		select(null)
 		_refresh()
@@ -601,7 +612,7 @@ func _hint() -> String:
 		BattleState.Phase.DEPLOY:
 			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
 				return "[color=#b8aa84]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
-			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % ("部队参照14日的位置摆放。" if state.is_hypothesis() else "现在是参照史料推定的位置。")
+			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % state.texts["deploy"][state.variant["id"]]
 		BattleState.Phase.ENEMY:
 			return "[color=#b8aa84]日军正在行动。[/color]"
 		BattleState.Phase.OVER:

@@ -33,7 +33,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(WATER)
 	_film = Session.json("opening.json")
 	_region = Session.json("region.json")
-	var m := HexMap.load_file(Session.BATTLE + "/map.json")
+	var m := HexMap.load_file(Session.folder() + "/map.json")
 	_size = m.size
 	SoundDesk.of(get_tree()).play("")
 	SoundDesk.apply(_settings)
@@ -43,7 +43,7 @@ func _ready() -> void:
 	_coast.draw.connect(_paint_coast)
 	_world.add_child(_rivers)
 	_rivers.draw.connect(_paint_rivers)
-	_ground.setup(Session.BATTLE + "/map", _size)
+	_ground.setup(Session.folder() + "/map", _size)
 	_world.add_child(_ground)
 	var grade := CanvasLayer.new()
 	add_child(grade)
@@ -103,8 +103,8 @@ func _leave() -> void:
 	if _over:
 		return
 	_over = true
-	if not _settings.seen_opening:
-		_settings.seen_opening = true
+	if not Session.battle in _settings.seen:
+		_settings.seen.append(Session.battle)
 		_settings.save()
 	get_tree().change_scene_to_file.call_deferred(Session.MENU)
 

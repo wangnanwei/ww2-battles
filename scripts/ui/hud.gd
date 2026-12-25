@@ -110,7 +110,7 @@ func _side_panel() -> void:
 		row.add_theme_constant_override("separation", 6)
 		_goals.add_child(row)
 		var p := state.map.place(id)
-		var g := _button(row, "", "陆战队司令部" if id == "hq" else p["name"], 31)
+		var g := _button(row, "", state.texts["short"].get(id, p["name"]), 31)
 		g.pressed.connect(func() -> void: place_chosen.emit(p))
 		var l := Label.new()
 		_style(l, 16, PAPER)
@@ -124,7 +124,7 @@ func _side_panel() -> void:
 	_places.visible = false
 	box.add_child(_places)
 	for p in state.map.places:
-		if not p["id"] in state.objectives and not p["id"] in ["zhabei", "hongkou", "yangpu", "pudong", "consul"]:
+		if not p["id"] in state.objectives and not p["id"] in state.texts["unlisted"]:
 			_button(_places, "", p["name"], 31).pressed.connect(func() -> void: place_chosen.emit(p))
 	box.add_child(HSeparator.new())
 
@@ -236,7 +236,7 @@ func _set_level(i: int) -> void:
 	_shown_level = i
 	for k in 3:
 		_levels[k].button_pressed = k == i
-	_level_note.text = ["简单：日军经常判断失误，18日后不发动反攻。", "普通：日军正常判断，18日后发动一次有限反攻。", "困难：在普通的基础上，日军舰炮每个白天多打1次。"][i]
+	_level_note.text = state.texts["levels"][i]
 
 
 ## Forecast of a fight, beside the target.
@@ -362,7 +362,7 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	_play.visible = not deploy
 	if deploy:
 		_title.text = "战前部署"
-		_sub.text = "淞沪会战　1937年%s" % state.date_text().replace("　白天", "")
+		_sub.text = "%s　%d年%s" % [state.texts["title"], state.texts["year"], state.date_text().replace("　白天", "")]
 		if state.level != _shown_level:
 			_set_level(state.level)
 		_event.text = "先点一个中国部队，再点一个发亮的格子。点到自己人就互换位置。"
@@ -371,8 +371,8 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		var w: String = state.day_info().get("weather", "")
 		_sub.text = "第%d回合，共%d回合%s" % [state.turn, state.turns, "　天气：" + w if w != "" else ""]
 		_event.text = "损失　中国军队 %d / %d　日军 %d" % [state.losses("CN"), state.total("CN"), state.losses("JP")]
-		if state.owners["huishan"] == "CN" and not state.cut:
-			_event.text += "\n汇山码头已守住 %d 回合，还要 %d 回合" % [state.hold, 2 - state.hold]
+		for s in state.progress():
+			_event.text += "\n" + s
 	for id in state.objectives:
 		var o := state.owners[id]
 		_goal_flags[id].text = "中国军队" if o == "CN" else "日军" if o == "JP" else "争夺中"
