@@ -6,6 +6,7 @@
 | `docs/资料/shanghai_1937_game_area.jpg` | 同上，<https://purl.stanford.edu/cb341wy2516> | 公有领域 |
 | `battles/luodian_1937/map/`（战场画面） | 照下面这份1932年航测图重新绘制，由 `tools/map_luodian/` 里的代码生成 | 底图为公有领域；画面为本项目自制 |
 | `docs/资料/luodian_1932_base.jpg` | 日军1:25000航测图《上海近傍》羅店鎮、劉家行、婁塘鎮、嘉定城四幅（1932年，斯坦福大学图书馆），由 `tools/map_luodian/` 拼接。<https://purl.stanford.edu/pr128bg8106>、<https://purl.stanford.edu/fx645sg0520>、<https://purl.stanford.edu/vr953yy0146>、<https://purl.stanford.edu/vk928tb9377> | 公有领域 |
+| `battles/dachang_1937/map/`（战场地图）、`docs/资料/dachang_1932_1937_base.jpg` | 日军1:25000航测图《上海近傍》劉家行、大場鎮、法華鎮、江灣、寶山五幅（1932年）和《大上海新地圖》（1937年），斯坦福大学图书馆，由 `tools/map_dachang/` 拼接、重画。<https://purl.stanford.edu/fx645sg0520>、<https://purl.stanford.edu/dh816hm9504>、<https://purl.stanford.edu/cb341wy2516> | 公有领域 |
 | `assets/font_full.otf`、`assets/font.otf` | Noto Serif CJK SC Bold（思源宋体），只保留常用字，<https://github.com/notofonts/noto-cjk> | SIL Open Font License 1.1，可以商用 |
 | `assets/music/`（背景音乐） | 本项目自己作曲，由 `tools/make_music.py` 生成；乐器音色来自 FluidR3 GM（Frank Wen） | 乐曲为本项目自制；音色库为 MIT 授权，可以商用 |
 | `battles/shanghai_1937/region.json`（开场动画的海岸线） | Natural Earth 1:10m，<https://www.naturalearthdata.com/>；黄浦江上游手工简化 | 公有领域 |

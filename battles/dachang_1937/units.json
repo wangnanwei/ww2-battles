@@ -1,0 +1,64 @@
+{
+ "month": 10,
+ "zones": [],
+ "objectives": [
+  "dachang"
+ ],
+ "days": [],
+ "units": [],
+ "forts": [],
+ "ships": [],
+ "support": [],
+ "owners": {
+  "dachang": "CN"
+ },
+ "mine_spots": [],
+ "enemy_mines": 0,
+ "player_mines": 0,
+ "artillery": {
+  "day": 0,
+  "night": 0,
+  "soft": 0,
+  "armor": 0,
+  "fort": 0
+ },
+ "naval": {
+  "day": 0,
+  "night": 0,
+  "soft": 2,
+  "armor": 2,
+  "range": 8
+ },
+ "counterattack": [
+  0,
+  0
+ ],
+ "victory": {
+  "marks": [],
+  "enough": [],
+  "at_once": [],
+  "at_end": []
+ },
+ "ai": {
+  "keep": [],
+  "gates": [],
+  "retake": [],
+  "heart": [
+   18,
+   13
+  ]
+ },
+ "variants": [
+  {
+   "id": "history",
+   "name": "历史路线",
+   "sub": "",
+   "hypothesis": false,
+   "first_day": 14,
+   "turns": 22,
+   "shift": 0,
+   "text": "",
+   "facts": []
+  }
+ ]
+}

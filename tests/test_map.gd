@@ -15,6 +15,7 @@ func check(ok: bool, what: String) -> void:
 func _init() -> void:
 	_shanghai(_grid("shanghai_1937", 31, 29))
 	_luodian(_grid("luodian_1937", 31, 30))
+	_dachang(_grid("dachang_1937", 31, 36))
 	print("地图测试：%d 项，%d 项没通过" % [_n, _bad])
 	quit(1 if _bad else 0)
 
@@ -97,6 +98,29 @@ func _luodian(m: HexMap) -> void:
 		check(_joined(m, m.place(id)["cell"], town, "RDTV"), "大路接到罗店：" + m.place(id)["name"])
 	check(m.water_distance(town) > 8 and m.water_distance(m.place("chuanshakou")["cell"]) == 1, "舰炮只从长江算距离，内河不算")
 	check(m.types["U"]["cover"] == 40 and HexMap.TERRAIN["A"]["vehicle"] == 3 and m.types["A"]["vehicle"] == 0, "罗店的地形数值不影响第一版")
+
+
+func _dachang(m: HexMap) -> void:
+	for id in ["dachang", "tangqiao", "jijiaqiao", "chenjiahang", "dunwusi", "gejiapailou", "miaohang", "jiangwan", "zhenru", "beixinjing", "beixinjingqiao", "zhongshanqiao", "beizhan", "zhabei", "sihang", "british"]:
+		check(not m.place(id).is_empty(), "缺地点 " + id)
+	var count := {}
+	for y in m.rows:
+		for x in m.cols:
+			var k := m.terrain_key(Vector2i(x, y))
+			count[k] = count.get(k, 0) + 1
+	check(count.keys().all(func(k: String) -> bool: return k in "RDQACVTLWX"), "没有别的地形 %s" % [count.keys()])
+	var town: Vector2i = m.place("dachang")["cell"]
+	# roads, over the bridges, lead from the north to the town and on across the Suzhou Creek
+	for id in ["to_liuhang", "to_nanxiang", "zhenru", "jiangwan", "beixinjing", "zhongshanqiao"]:
+		check(_joined(m, m.place(id)["cell"], town, "RQT"), "公路接到大场：" + m.place(id)["name"])
+	# the only ways over the Suzhou Creek are its bridges
+	check(_joined(m, town, m.place("beixinjing")["cell"], "RDQACVTL"), "过桥能到苏州河南岸")
+	check(not _joined(m, town, m.place("beixinjing")["cell"], "RDACVTL"), "不过桥到不了苏州河南岸")
+	check(_joined(m, town, m.place("to_liuhang")["cell"], "RDACVTL"), "蕰藻浜上游可以慢慢蹚过去")
+	for id in ["beizhan", "zhabei", "sihang"]:
+		check(m.terrain_key(m.place(id)["cell"]) == "L", "在街区里：" + m.place(id)["name"])
+	check(not m.can_shell(m.place("british")["cell"]) and not m.can_enter(m.place("british")["cell"], HexMap.Mover.INFANTRY), "租界不能进，也不能炮击")
+	check(not m.can_enter(m.place("gejiapailou")["cell"], HexMap.Mover.VEHICLE), "战车离不开公路和大路")
 
 
 ## Is there a way from a to b over these kinds of terrain only?

@@ -1,0 +1,1048 @@
+{
+ "名称": "淞沪会战：蕰藻浜与大场",
+ "底图": "日军1:25000航测图《上海近傍》刘家行、大场镇、法华镇、江湾、宝山五幅，1932年；《大上海新地图》，1937年。斯坦福大学图书馆收藏，公有领域",
+ "底图网址": "https://purl.stanford.edu/cb341wy2516",
+ "size": [
+  9920,
+  9977
+ ],
+ "cols": 31,
+ "rows": 36,
+ "hex": 320,
+ "origin": [
+  80.0,
+  101.61364737737415
+ ],
+ "meters_per_hex": 500,
+ "types": {
+  "R": {
+   "name": "公路",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "D": {
+   "name": "大路",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "Q": {
+   "name": "桥",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "A": {
+   "name": "农田和小河浜",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 10,
+   "shell": true
+  },
+  "C": {
+   "name": "较宽的河浜",
+   "infantry": 3,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  },
+  "V": {
+   "name": "村庄、竹林",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 30,
+   "shell": true
+  },
+  "T": {
+   "name": "集镇",
+   "infantry": 2,
+   "vehicle": 2,
+   "cover": 30,
+   "shell": true
+  },
+  "L": {
+   "name": "街区",
+   "infantry": 2,
+   "vehicle": 2,
+   "cover": 40,
+   "shell": true
+  },
+  "W": {
+   "name": "大河",
+   "infantry": 0,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  },
+  "X": {
+   "name": "公共租界、法租界",
+   "infantry": 0,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": false
+  }
+ },
+ "terrain": [
+  "AAAAAADDDVARRAVVVAVAAAAVVWQVAAA",
+  "VDDTDDAAAVAARRRCAAAAAAAAWADAAAA",
+  "DDAAAAVVVAAVVRVRAVVVAAWWWAADVAV",
+  "VAAVVAAVAVVAVAARAAVAWWVAAAVDAAV",
+  "AAAVAVVVVVAAVVVQWWWWWVVAAAAVDAA",
+  "VAAAAAVAAAVAACCRVVAVVVAAAAVDVAV",
+  "AAVVVVAAVCCCVCVARAVAVAAVTTADAAA",
+  "AAAAAATCCVAVAAAARVVDDDDDDDVDAAA",
+  "AAAAACCCAAAVAAVVRADDDAAAAADDDVA",
+  "AAAACAAAVVVAAAAARDADVVAVAAADAAA",
+  "VAAACVAVVAAVVAAVARAADVAVAAAADAA",
+  "AAACAAAAVAVAVAAAARADAAAAAAACDAD",
+  "AVVCCCAAAAAAVDAVARAADAAVAVRAADD",
+  "AATCACCCCCVCCDDDDTTTAAAAARARTTT",
+  "ACCAAAAVAAVAVACAVRTRRRRRRRRRRRT",
+  "RRRRVAAVAAAAVAAARVARVAAAAAARAAA",
+  "RVVARRRVAVVAAVVRRVAARAAAAAARAAR",
+  "AAAAAARRRAAVAARAAVVRAVAAVVRVARA",
+  "RAVVAAAARAVAAARVAAVRRACAVAARAAR",
+  "RRRRRRRRRAVVARAVAAVRAVCVAARAARV",
+  "VDVAAAAARRVAARAVAAAARRACVVARCRA",
+  "ADDAAVAAARRRRRAARVAAVRVCRVARRLA",
+  "AADDVAVAAVAAARRRRRRVARRRRRRRLLL",
+  "AVADAAVAAAVAVARRRRRRRVVRCRRLLLL",
+  "AVACTTAAAAAVAARRVVRRRRVVRRLLLLL",
+  "AAVATDDAVVAVARVRAVAVARRRRLLLLLL",
+  "AAAAACADDAVVARARAAVAARRWVWLLLLL",
+  "AAVACAAVDVAAARTTDDDDRWWWWLLLLXX",
+  "VVAAVWAVADAAARVAVAARRWXXWLLLLXX",
+  "AVVWWWAAADDARVADAARAWVXXWWWWLWW",
+  "AVVWAVWWAAADRVVVDDRVWVAXXXWXWXX",
+  "VAWVAAWAVAARAVAVDRAVWVXXXXXXXXX",
+  "WWWVAAVWAAVRAAAVARWWWVVXXXXXXXX",
+  "VVAVAARWWVRAVAAAAQWWVVAXXXXXXXX",
+  "AVAARRRAVWQWWAAWWWVRRRRAXXXXXXX",
+  "AVAARAAAATTWWWWRRRRAAAAXXXXXXXX"
+ ],
+ "places": [
+  {
+   "id": "dachang",
+   "name": "大场镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5913.6,
+    3795.2
+   ],
+   "cell": [
+    18,
+    13
+   ],
+   "tag": "史实",
+   "note": "走马塘边的商业镇，四条公路在这里会合。守住大场，上海市区的中国军队才有退路。10月26日失守。"
+  },
+  {
+   "id": "tangqiao",
+   "name": "塘桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    5030.4,
+    1196.8
+   ],
+   "cell": [
+    15,
+    4
+   ],
+   "tag": "史实",
+   "note": "沪太公路在这里过蕰藻浜。老地图写作“唐桥”。"
+  },
+  {
+   "id": "jijiaqiao",
+   "name": "纪家桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    8371.2,
+    32.0
+   ],
+   "cell": [
+    26,
+    0
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜下游的桥，从这里往南经庙行一带到江湾。"
+  },
+  {
+   "id": "chenjiahang",
+   "name": "陈家行",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    2265.6,
+    2118.4
+   ],
+   "cell": [
+    6,
+    7
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜上游的小镇，双方反复争夺的要点。广西部队反攻时曾一度夺回。"
+  },
+  {
+   "id": "dunwusi",
+   "name": "顿悟寺",
+   "kind": "庙",
+   "level": 1,
+   "pos": [
+    2649.6,
+    1920.0
+   ],
+   "cell": [
+    8,
+    6
+   ],
+   "tag": "史实",
+   "note": "陈家行东面的寺庙和村子。10月21日夜反攻的争夺点。"
+  },
+  {
+   "id": "gejiapailou",
+   "name": "葛家牌楼",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    4825.6,
+    2752.0
+   ],
+   "cell": [
+    15,
+    10
+   ],
+   "tag": "推定",
+   "note": "10月14日夜起在这里激战五昼夜。老地图上只有“葛家神楼宅”，推定就是这里。"
+  },
+  {
+   "id": "heidahuang",
+   "name": "黑大黄宅",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    4608.0,
+    1664.0
+   ],
+   "cell": [
+    14,
+    6
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜南岸，紧靠塘桥。10月上旬日军过河后争夺的村子。"
+  },
+  {
+   "id": "zhaojiajiao",
+   "name": "东西赵家角",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    3878.4,
+    2067.2
+   ],
+   "cell": [
+    11,
+    7
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜南岸相邻的两个小村，10月上旬起反复争夺。"
+  },
+  {
+   "id": "taoyuanbang",
+   "name": "桃园浜",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    3276.8,
+    2585.6
+   ],
+   "cell": [
+    9,
+    9
+   ],
+   "tag": "史实",
+   "note": "分南北两村，在陈家行和大场之间。"
+  },
+  {
+   "id": "guangfu",
+   "name": "广福",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    1280.0,
+    428.8
+   ],
+   "cell": [
+    3,
+    1
+   ],
+   "tag": "史实",
+   "note": "刘行以西的小镇，中国军队左翼的要点。"
+  },
+  {
+   "id": "miaohang",
+   "name": "庙行镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    7987.2,
+    1868.8
+   ],
+   "cell": [
+    25,
+    6
+   ],
+   "tag": "史实",
+   "note": "大场以东的小镇，1932年“一·二八”时也打过恶战。"
+  },
+  {
+   "id": "jiangwan",
+   "name": "江湾镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    9651.2,
+    3808.0
+   ],
+   "cell": [
+    29,
+    13
+   ],
+   "tag": "史实",
+   "note": "市区以北的大镇，走马塘穿镇而过。"
+  },
+  {
+   "id": "zhenru",
+   "name": "真如镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    4966.4,
+    7590.4
+   ],
+   "cell": [
+    15,
+    27
+   ],
+   "tag": "史实",
+   "note": "京沪铁路以南的集镇，从大场往南撤退必须经过这一带。"
+  },
+  {
+   "id": "jiangqiao",
+   "name": "江桥镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    1497.6,
+    6860.8
+   ],
+   "cell": [
+    4,
+    25
+   ],
+   "tag": "史实",
+   "note": "吴淞江支流边的集镇，往南可到北新泾。"
+  },
+  {
+   "id": "beixinjing",
+   "name": "北新泾镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    3315.2,
+    9830.4
+   ],
+   "cell": [
+    10,
+    35
+   ],
+   "tag": "史实",
+   "note": "苏州河南岸的集镇。部队过河以后在这里集合。"
+  },
+  {
+   "id": "beixinjingqiao",
+   "name": "北新泾桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    3278.1,
+    9619.2
+   ],
+   "cell": [
+    10,
+    34
+   ],
+   "tag": "推定",
+   "note": "公路过苏州河的地方。1932年的图上公路只到北岸，桥的位置是推定的。"
+  },
+  {
+   "id": "zhongshanqiao",
+   "name": "中山路桥",
+   "kind": "桥",
+   "level": 1,
+   "pos": [
+    5656.3,
+    9369.6
+   ],
+   "cell": [
+    17,
+    33
+   ],
+   "tag": "史实",
+   "note": "中山路过苏州河的桥，沪杭铁路桥就在旁边。"
+  },
+  {
+   "id": "beizhan",
+   "name": "上海北站",
+   "kind": "车站",
+   "level": 1,
+   "pos": [
+    9305.6,
+    7654.4
+   ],
+   "cell": [
+    28,
+    27
+   ],
+   "tag": "史实",
+   "note": "京沪铁路的终点，闸北守军的核心阵地。"
+  },
+  {
+   "id": "zhabei",
+   "name": "闸北",
+   "kind": "街区",
+   "level": 1,
+   "pos": [
+    9497.6,
+    6796.8
+   ],
+   "cell": [
+    29,
+    24
+   ],
+   "tag": "史实",
+   "note": "第88师从8月起一直坚守的街区。10月26日夜奉命撤出。"
+  },
+  {
+   "id": "sihang",
+   "name": "四行仓库",
+   "kind": "仓库",
+   "level": 1,
+   "pos": [
+    9175.0,
+    8198.4
+   ],
+   "cell": [
+    28,
+    29
+   ],
+   "tag": "史实",
+   "note": "苏州河北岸的钢筋水泥仓库，对岸就是公共租界。10月26日夜起由第88师第524团第1营留守。"
+  },
+  {
+   "id": "british",
+   "name": "公共租界",
+   "kind": "租界",
+   "level": 1,
+   "pos": [
+    8243.2,
+    8768.0
+   ],
+   "cell": [
+    25,
+    31
+   ],
+   "tag": "史实",
+   "note": "英美等国军队驻守，双方都不能进入。"
+  },
+  {
+   "id": "pengpu",
+   "name": "彭浦镇",
+   "kind": "集镇",
+   "level": 2,
+   "pos": [
+    7641.6,
+    5862.4
+   ],
+   "cell": [
+    23,
+    21
+   ],
+   "tag": "史实",
+   "note": "大场和闸北之间的小镇。"
+  },
+  {
+   "id": "hujiazhuang",
+   "name": "胡家庄",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    6515.2,
+    1011.2
+   ],
+   "cell": [
+    20,
+    3
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜北岸较大的村子。老地图写作“胡家庄”。"
+  },
+  {
+   "id": "maqiaozhai",
+   "name": "马桥宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5414.4,
+    2540.8
+   ],
+   "cell": [
+    16,
+    9
+   ],
+   "tag": "史实",
+   "note": "沪太公路边，塘桥和大场的正中间。"
+  },
+  {
+   "id": "majiazhai",
+   "name": "马家宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5580.8,
+    2905.6
+   ],
+   "cell": [
+    17,
+    10
+   ],
+   "tag": "史实",
+   "note": "大场以北的公路边。"
+  },
+  {
+   "id": "laoluzhai",
+   "name": "老陆宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    1881.6,
+    1126.4
+   ],
+   "cell": [
+    6,
+    4
+   ],
+   "tag": "史实",
+   "note": "陈家行以北的村子。"
+  },
+  {
+   "id": "tangjiaqiao",
+   "name": "唐家桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    1651.2,
+    2489.6
+   ],
+   "cell": [
+    4,
+    9
+   ],
+   "tag": "史实",
+   "note": "陈家行西南，蕰藻浜在这里拐弯。"
+  },
+  {
+   "id": "tanjiatou",
+   "name": "谈家头",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    2803.2,
+    2598.4
+   ],
+   "cell": [
+    8,
+    9
+   ],
+   "tag": "史实",
+   "note": "桃园浜西面的村子。"
+  },
+  {
+   "id": "xujiaxiang",
+   "name": "徐家巷",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3481.6,
+    3123.2
+   ],
+   "cell": [
+    10,
+    11
+   ],
+   "tag": "史实",
+   "note": "走马塘以北较大的村子。"
+  },
+  {
+   "id": "yangjing",
+   "name": "杨泾",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4441.6,
+    3763.2
+   ],
+   "cell": [
+    13,
+    13
+   ],
+   "tag": "史实",
+   "note": "走马塘南岸，大场以西约2公里。老地图写作“杨子泾”。"
+  },
+  {
+   "id": "xiaonanxiang",
+   "name": "小南翔",
+   "kind": "集镇",
+   "level": 2,
+   "pos": [
+    755.2,
+    3776.0
+   ],
+   "cell": [
+    2,
+    13
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜和走马塘在这一带会合，往西就是南翔。"
+  },
+  {
+   "id": "luoyangqiao",
+   "name": "洛阳桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    2784.0,
+    4851.2
+   ],
+   "cell": [
+    8,
+    17
+   ],
+   "tag": "史实",
+   "note": "南翔到真如的公路边。"
+  },
+  {
+   "id": "lijialou",
+   "name": "李家楼",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    6553.6,
+    2099.2
+   ],
+   "cell": [
+    20,
+    7
+   ],
+   "tag": "史实",
+   "note": "大场东北的村子。"
+  },
+  {
+   "id": "weicunqiao",
+   "name": "魏村桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    8793.6,
+    4032.0
+   ],
+   "cell": [
+    27,
+    14
+   ],
+   "tag": "史实",
+   "note": "江湾镇西口，公路从这里折向南。"
+  },
+  {
+   "id": "yangjiaqiao",
+   "name": "杨家桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4659.2,
+    6310.4
+   ],
+   "cell": [
+    14,
+    22
+   ],
+   "tag": "史实",
+   "note": "真如车站旁，铁路和几条公路在这里交叉。"
+  },
+  {
+   "id": "tanziwan",
+   "name": "潭子湾",
+   "kind": "街区",
+   "level": 2,
+   "pos": [
+    7142.4,
+    7168.0
+   ],
+   "cell": [
+    22,
+    26
+   ],
+   "tag": "史实",
+   "note": "闸北西头，铁路在这里分岔。老地图写作“潭子港”。"
+  },
+  {
+   "id": "caojiadu",
+   "name": "曹家渡",
+   "kind": "街区",
+   "level": 2,
+   "pos": [
+    6425.6,
+    9062.4
+   ],
+   "cell": [
+    20,
+    32
+   ],
+   "tag": "史实",
+   "note": "苏州河南岸的工厂区，紧靠租界。"
+  },
+  {
+   "id": "to_liuhang",
+   "name": "往刘行",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    3718.4,
+    64.0
+   ],
+   "cell": [
+    11,
+    0
+   ],
+   "tag": "史实",
+   "note": "沪太公路往北通刘行、罗店，日军从这里来。"
+  },
+  {
+   "id": "to_nanxiang",
+   "name": "往南翔",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    89.6,
+    4416.0
+   ],
+   "cell": [
+    0,
+    16
+   ],
+   "tag": "史实",
+   "note": "公路往西通南翔、苏州，援军从这里来。"
+  },
+  {
+   "id": "to_wusong",
+   "name": "往吴淞",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    8883.2,
+    64.0
+   ],
+   "cell": [
+    28,
+    0
+   ],
+   "tag": "史实",
+   "note": "蕰藻浜往东流到吴淞入黄浦江。"
+  },
+  {
+   "id": "to_hongqiao",
+   "name": "往虹桥",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    3084.8,
+    9900.8
+   ],
+   "cell": [
+    9,
+    35
+   ],
+   "tag": "史实",
+   "note": "往南通虹桥、青浦，撤下来的部队从这里走。"
+  }
+ ],
+ "roads": [
+  {
+   "name": "沪太公路",
+   "at": [
+    [
+     4595,
+     410,
+     -0.422
+    ],
+    [
+     5360,
+     2686,
+     1.24
+    ],
+    [
+     6321,
+     4620,
+     1.52
+    ],
+    [
+     7720,
+     6642,
+     0.995
+    ]
+   ]
+  },
+  {
+   "name": "大场—真如公路",
+   "at": [
+    [
+     4761,
+     5057,
+     -1.083
+    ]
+   ]
+  },
+  {
+   "name": "大场—江湾公路",
+   "at": [
+    [
+     7392,
+     3993,
+     -0.061
+    ]
+   ]
+  },
+  {
+   "name": "真如—北新泾公路",
+   "at": [
+    [
+     4038,
+     8078,
+     -1.194
+    ]
+   ]
+  },
+  {
+   "name": "真如—南翔公路",
+   "at": [
+    [
+     1208,
+     5395,
+     0.249
+    ],
+    [
+     3341,
+     5896,
+     0.229
+    ]
+   ]
+  },
+  {
+   "name": "中山路",
+   "at": [
+    [
+     7766,
+     6939,
+     -0.329
+    ],
+    [
+     5742,
+     8501,
+     -1.093
+    ]
+   ]
+  },
+  {
+   "name": "京沪铁路",
+   "at": [
+    [
+     1580,
+     5768,
+     0.219
+    ],
+    [
+     4742,
+     6475,
+     0.224
+    ],
+    [
+     7973,
+     7301,
+     0.417
+    ]
+   ]
+  },
+  {
+   "name": "淞沪铁路",
+   "at": [
+    [
+     9813,
+     6976,
+     -1.568
+    ]
+   ]
+  },
+  {
+   "name": "蕰藻浜",
+   "water": true,
+   "at": [
+    [
+     6695,
+     940,
+     -0.819
+    ],
+    [
+     3774,
+     1812,
+     -0.398
+    ],
+    [
+     1326,
+     3020,
+     -1.088
+    ]
+   ]
+  },
+  {
+   "name": "苏州河",
+   "water": true,
+   "at": [
+    [
+     1157,
+     8351,
+     -0.824
+    ],
+    [
+     2687,
+     9235,
+     0.262
+    ],
+    [
+     5147,
+     9574,
+     -0.071
+    ],
+    [
+     6757,
+     8209,
+     -0.837
+    ],
+    [
+     7799,
+     7509,
+     -0.101
+    ],
+    [
+     8894,
+     8213,
+     0.365
+    ]
+   ]
+  },
+  {
+   "name": "走马塘",
+   "water": true,
+   "at": [
+    [
+     1941,
+     3785,
+     0.177
+    ],
+    [
+     4157,
+     3667,
+     0.283
+    ],
+    [
+     6399,
+     3760,
+     0.347
+    ],
+    [
+     8634,
+     3911,
+     -0.075
+    ]
+   ]
+  },
+  {
+   "name": "荻泾",
+   "water": true,
+   "at": [
+    [
+     4028,
+     403,
+     1.017
+    ]
+   ]
+  },
+  {
+   "name": "俞泾浦",
+   "water": true,
+   "at": [
+    [
+     8738,
+     5639,
+     0.902
+    ]
+   ]
+  },
+  {
+   "name": "彭越浦",
+   "water": true,
+   "at": [
+    [
+     7710,
+     5989,
+     0.823
+    ]
+   ]
+  },
+  {
+   "name": "泗塘",
+   "water": true,
+   "at": [
+    [
+     8853,
+     2526,
+     -1.138
+    ]
+   ]
+  }
+ ],
+ "forbidden": [],
+ "bridges": [
+  [
+   15,
+   4
+  ],
+  [
+   26,
+   0
+  ],
+  [
+   10,
+   34
+  ],
+  [
+   17,
+   33
+  ]
+ ]
+}
