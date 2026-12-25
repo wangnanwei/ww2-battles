@@ -228,6 +228,7 @@ func _tell() -> void:
 		s += "\n\n[color=#c9a24a]撤退[/color]\n" + data["withdraw"]
 	if t.get("flag", false):
 		_flag.visible = true
+		s = DayPicture.bbcode(DayPicture.find("sihang"), 720) + s
 	_show(s)
 
 

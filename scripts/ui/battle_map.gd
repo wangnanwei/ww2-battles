@@ -647,6 +647,7 @@ func _show_day(come: Array[BattleUnit]) -> void:
 	var rest: Dictionary = state.texts.get("pause", {})
 	if not rest.is_empty() and state is FieldState and (state as FieldState).after_pause():
 		t = "[font_size=30]%s[/font_size]\n\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]\n\n[color=#c9a24a]休整[/color]　%s\n\n" % [rest["title"], rest["text"], rest["source"], rest["game"]]
+	t += DayPicture.bbcode(DayPicture.find(state.battle, state.date(), state.is_night()), 606)
 	t += "[font_size=30]%s[/font_size]" % state.date_text()
 	if d.get("weather", "") != "":
 		t += "　[color=#b8aa84]天气：%s[/color]" % d["weather"]

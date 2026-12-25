@@ -1,0 +1,23 @@
+{
+ "_说明": "关键日子的剪影插图，显示在当天（或当夜）的日期卡片最上面。图由 tools/make_pictures.py 画，都是示意，不是照片，没有真人的脸。",
+ "shanghai_1937": [
+  {"date": 814, "night": false, "image": "shanghai_0814", "caption": "示意图：8月14日下午，第87、88师在闸北街头发起总攻"},
+  {"date": 821, "night": false, "image": "shanghai_0821", "caption": "示意图：战车和步兵冲向汇山码头，江上的日舰开炮"}
+ ],
+ "luodian_1937": [
+  {"date": 823, "night": false, "image": "luodian_0823", "caption": "示意图：拂晓，日军在川沙一带江边登陆"},
+  {"date": 903, "night": true, "image": "luodian_0903", "caption": "示意图：9月3日夜，各师从西面、南面围攻罗店，照明弹照亮稻田"}
+ ],
+ "dachang_1937": [
+  {"date": 1021, "night": true, "image": "dachang_1021", "caption": "示意图：晚上8时，广西部队出击反攻，斗笠背在身后"},
+  {"date": 1026, "night": true, "image": "dachang_1026", "caption": "示意图：深夜，部队撤过苏州河，身后在燃烧"}
+ ],
+ "sihang": [
+  {"image": "sihang_1029", "caption": "示意图：10月29日清晨，国旗在四行仓库楼顶升起，从苏州河对岸看过去"}
+ ],
+ "hangzhouwan_1937": [
+  {"date": 1105, "night": false, "image": "hangzhouwan_1105", "caption": "示意图：清晨，日军在金山卫一带海边登陆（雾是示意）"},
+  {"date": 1110, "night": true, "image": "hangzhouwan_1110", "caption": "示意图：夜里，后卫部队在白鹤港一带涉水过河【推定】"},
+  {"date": 1112, "night": false, "image": "hangzhouwan_1112", "caption": "示意图：撤退的长队往昆山方向走"}
+ ]
+}
