@@ -22,13 +22,13 @@ func _shot(n: String) -> void:
 	root.get_texture().get_image().save_png(OS.get_environment("SHOTS") + "/" + n + ".png")
 
 
-func _click(at: Vector2) -> void:
+func _click(at: Vector2, right := false) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.position = at
 		e.global_position = at
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		e.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
+		e.button_mask = (MOUSE_BUTTON_MASK_RIGHT if right else MOUSE_BUTTON_MASK_LEFT) if down else 0
 		e.pressed = down
 		root.push_input(e, true)
 		await process_frame
@@ -79,18 +79,18 @@ func _run() -> void:
 	await _click(_on_screen(u.cell))
 	var to := Vector2i(6, 11)
 	_expect(s.over.marks.get(to, "") == "stop", "爱国女校可以走到，要停下")
-	await _click(_on_screen(to))
+	await _click(_on_screen(to), true)
 	await _wait(0.5)
 	_expect(u.cell == to and st.owners["aiguo"] == "CN", "占领爱国女校")
 	var foe := st.unit("j1")
 	_expect(s.over.marks.get(foe.cell, "") == "hit", "日军第1大队可以进攻")
-	await _click(_on_screen(foe.cell))
+	await _click(_on_screen(foe.cell), true)
 	await _wait(0.3)
 	_expect(s.hud._ask.visible and foe.strength == 10, "先显示预测，不直接打")
 	await _shot("2_forecast")
 	await _button("ask_no")
 	_expect(not s.hud._ask.visible and not u.acted, "取消")
-	await _click(_on_screen(foe.cell))
+	await _click(_on_screen(foe.cell), true)
 	await _wait(0.2)
 	_click(s.hud._buttons["ask_yes"].get_global_rect().get_center())
 	await _wait_time(0.75)
@@ -101,7 +101,7 @@ func _run() -> void:
 	await _button("guns")
 	_expect(s._mode == "guns" and s.over.marks.size() >= 9, "重炮选目标")
 	await _wait()
-	await _click(_on_screen(foe.cell))
+	await _click(_on_screen(foe.cell), true)
 	await _wait(0.3)
 	await _shot("4_guns")
 	var before := foe.strength
@@ -116,7 +116,7 @@ func _run() -> void:
 	await _click(_on_screen(w.cell))
 	await _button("lay")
 	_expect(s._mode == "lay" and s.over.marks.size() > 2, "选埋雷的格子")
-	await _click(_on_screen(Vector2i(4, 14)))
+	await _click(_on_screen(Vector2i(4, 14)), true)
 	await _wait(0.5)
 	_expect(st.mines_left == 5 and st.mines.has(Vector2i(4, 14)), "埋地雷")
 	var v := st.unit("c524")

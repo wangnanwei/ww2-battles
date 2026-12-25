@@ -354,6 +354,20 @@ func _choice_page() -> Control:
 	if SaveFile.exists(Session.save_name("auto")):
 		note += "开始以后会覆盖这场战役的自动存档，手动保存的不受影响。"
 	var foot := _foot(note, func() -> void: _open(_battle_page()))
+	if Replay.exists(Session.folder()):     # watch the battle as it went in 1937, like a documentary
+		var w := Look.button("看历史经过：像纪录片一样", 46, 19)
+		w.size_flags_horizontal = Control.SIZE_SHRINK_END
+		w.custom_minimum_size.x = 280
+		w.pressed.connect(func() -> void:
+			Session.watch = true
+			Session.course = "history"
+			Session.level = BattleState.Level.NORMAL
+			Session.slot = ""
+			Session.teach = false
+			get_tree().change_scene_to_file(Session.FIGHT))
+		_buttons["watch"] = w
+		foot.add_child(w)
+		foot.move_child(w, 1)
 	if Session.json("texts.json").has("ending"):     # the campaign in one minute
 		var b := Look.button("看总结：会战的三个月", 46, 19)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END

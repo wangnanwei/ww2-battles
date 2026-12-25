@@ -191,7 +191,7 @@ func _side_panel() -> void:
 	_button(box, "theatre", "战区全图（M）：整个上海", 34)
 	var help := Label.new()
 	_style(help, 14, Color("8f866f"))
-	help.text = "拖动地图；滚轮或双指开合缩放；右键取消选择"      # the M key is named on the button above
+	help.text = "左键选中，右键移动和进攻（Mac触控板双指点按，或按住Ctrl点）；Esc取消；拖动地图，滚轮缩放"      # the M key is named on the button above
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # a long line would widen the panel past the screen
 	help.custom_minimum_size.x = WIDTH - 40
 	box.add_child(help)
@@ -392,7 +392,7 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		_sub.text = "%s　%d年%s" % [state.texts["title"], state.texts["year"], state.date_text().replace("　白天", "")]
 		if state.level != _shown_level:
 			_set_level(state.level)
-		_event.text = "先点一个中国部队，再点一个发亮的格子。点到自己人就互换位置。"
+		_event.text = "左键点一个中国部队，再用右键点一个发亮的格子。右键点到自己人就互换位置。"
 	else:
 		_title.text = state.date_text()
 		var w: String = state.day_info().get("weather", "")

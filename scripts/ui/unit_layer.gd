@@ -85,7 +85,7 @@ func _kit(u: BattleUnit) -> String:
 	return {"south": "gx", "sichuan": "sc"}.get(_look(u), "cn")
 
 
-## Close up: two men for each point of strength, in groups of two to four spread over the cell, kneeling and standing;
+## Close up: three men for each point of strength, in groups of three or four spread over the cell, kneeling and standing;
 ## behind sandbags where the unit has works (the Japanese always have some cover).
 func _groups(p: Piece, u: BattleUnit) -> void:
 	for c in p.art.get_children():
@@ -94,13 +94,13 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 	var o := Vector2(0, -42 / SCALE)               # the middle of the cell, in the piece's own measure
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(u.id)
-	var men := clampi(u.strength * 2, 2, 20)
-	var groups := clampi(ceili(men / 3.0), 1, 7)
+	var men := clampi(u.strength * 3, 3, 30)
+	var groups := clampi(ceili(men / 3.5), 1, 9)
 	var cover := not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN"
 	var spots: Array[Vector2] = []
 	for g in groups:
 		var a := TAU * g / groups + r.randf_range(-0.3, 0.3) + 0.4
-		var far := 0.5 if groups > 1 else 0.0
+		var far := (0.62 if g % 2 == 0 else 0.36) if groups > 2 else (0.5 if groups > 1 else 0.0)
 		spots.append(o + Vector2(cos(a) * R * far, sin(a) * R * far * 0.62 + R * 0.08))
 	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)       # the far ones first
 	var kit := _kit(u)
@@ -109,15 +109,15 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 		var q := spots[i]
 		var k := ceili(left / float(spots.size() - i))
 		left -= k
-		p.art.add_child(_ground(q + Vector2(0, R * 0.02), Vector2(R * 0.27, R * 0.12), u.side))
+		p.art.add_child(_ground(q + Vector2(0, R * 0.03), Vector2(R * 0.36, R * 0.15), u.side))
 		for j in k:
-			var at := q + Vector2((j - (k - 1) * 0.5) * R * 0.15, r.randf_range(-1, 1) * R * 0.04)
-			p.add_art("units/%s_%s" % [kit, "rifle" if j % 3 == 0 else "kneel"], R * 0.36, at.x, at.y)
+			var at := q + Vector2((j - (k - 1) * 0.5) * R * 0.19, r.randf_range(-1, 1) * R * 0.05)
+			p.add_art("units/%s_%s" % [kit, "rifle" if j % 3 == 0 else "kneel"], R * 0.5, at.x, at.y)
 		if cover:
-			p.add_art("sandbags", R * 0.13, q.x + R * 0.16, q.y + R * 0.05)
+			p.add_art("sandbags", R * 0.17, q.x + R * 0.2, q.y + R * 0.06)
 
 
-## Far away: a crowd of small men under a large flag, four for each point of strength.
+## Far away: a crowd of men under a large flag, eight for each point of strength.
 func _crowd(c: Node2D, u: BattleUnit) -> void:
 	for n in c.get_children():
 		n.queue_free()
@@ -125,11 +125,11 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 	var o := Vector2(0, -42 / SCALE)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(u.id) + 7
-	c.add_child(_ground(o + Vector2(0, R * 0.12), Vector2(R * 1.0, R * 0.6), u.side))
-	var men := clampi(u.strength * 5, 8, 50)
+	c.add_child(_ground(o + Vector2(0, R * 0.12), Vector2(R * 1.2, R * 0.7), u.side))
+	var men := clampi(u.strength * 8, 10, 80)
 	var pts: Array[Vector2] = []
 	for i in men:
-		pts.append(o + Vector2(clampf(r.randfn(0, R * 0.42), -R * 0.85, R * 0.85), clampf(r.randfn(0, R * 0.22), -R * 0.45, R * 0.45) + R * 0.12))
+		pts.append(o + Vector2(clampf(r.randfn(0, R * 0.5), -R * 1.0, R * 1.0), clampf(r.randfn(0, R * 0.26), -R * 0.52, R * 0.52) + R * 0.12))
 	pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	var kit := _kit(u)
 	var flip := -1.0 if u.side != "CN" else 1.0
@@ -137,17 +137,17 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 		var t: Texture2D = load("res://assets/units/%s_%s.png" % [kit if u.kind != "column" else ("gx" if kit == "gx" else "cn"), "march" if u.kind == "column" else "rifle"])
 		var sp := Sprite2D.new()
 		sp.texture = t
-		var k := R * 0.62 / t.get_height()
+		var k := R * 0.85 / t.get_height()
 		sp.scale = Vector2(k * flip, k)
-		sp.position = q - Vector2(0, R * 0.31)
+		sp.position = q - Vector2(0, R * 0.42)
 		c.add_child(sp)
 	var flag := Node2D.new()             # a large flag in the middle: what the eye finds first from far away
 	var tex: Texture2D = FLAGS[u.side]
 	flag.draw.connect(func() -> void:
 		var foot := o + Vector2(0, R * 0.05)
-		var top := foot - Vector2(0, R * 1.4)
+		var top := foot - Vector2(0, R * 1.6)
 		flag.draw_line(foot, top, Color("1d1a16"), 9.0, true)
-		var w := R * 0.9
+		var w := R * 1.05
 		flag.draw_texture_rect(tex, Rect2(top + Vector2(0 if flip > 0 else -w, 0), Vector2(w, w * tex.get_height() / tex.get_width())), false))
 	c.add_child(flag)
 

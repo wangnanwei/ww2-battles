@@ -61,11 +61,11 @@ func _run() -> void:
 	var u55 := st.unit("c55")
 	var men := func(id: String) -> int:
 		return (s.units.piece(id).art.get_children().filter(func(c: Node) -> bool: return c is Sprite2D and "units/" in c.texture.resource_path) as Array).size()
-	_expect(men.call("c55") == clampi(u55.strength * 2, 2, 20), "近看：兵力%d的部队画%d个人" % [u55.strength, men.call("c55")])
+	_expect(men.call("c55") == clampi(u55.strength * 3, 3, 30), "近看：兵力%d的部队画%d个人" % [u55.strength, men.call("c55")])
 	u55.strength = 3
 	s.units.refresh()
 	await _wait(0.1)
-	_expect(men.call("c55") == 6, "打残了，人就少：兵力3只剩6个人")
+	_expect(men.call("c55") == 9, "打残了，人就少：兵力3只剩9个人")
 	u55.strength = 9
 	s.units.refresh()
 	await _center(st.unit("c133").cell, 0.6)

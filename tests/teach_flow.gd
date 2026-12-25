@@ -20,13 +20,13 @@ func _shot(n: String) -> void:
 		root.get_texture().get_image().save_png(OS.get_environment("SHOTS") + "/" + n + ".png")
 
 
-func _press(at: Vector2) -> void:
+func _press(at: Vector2, right := false) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.position = at
 		e.global_position = at
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		e.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
+		e.button_mask = (MOUSE_BUTTON_MASK_RIGHT if right else MOUSE_BUTTON_MASK_LEFT) if down else 0
 		e.pressed = down
 		root.push_input(e, true)
 		await process_frame
@@ -38,9 +38,10 @@ func _click(b: Button) -> void:
 	await _press(b.get_global_rect().get_center())
 
 
-func _cell(b: BattleScreen, c: Vector2i) -> void:
+## Left: choose; right: move or attack there.
+func _cell(b: BattleScreen, c: Vector2i, right := false) -> void:
 	await create_timer(1.2).timeout          # the camera may still be flying
-	await _press(b._cell_on_screen(c).get_center())
+	await _press(b._cell_on_screen(c).get_center(), right)
 
 
 func _expect(good: bool, what: String) -> void:
@@ -106,7 +107,7 @@ func _run() -> void:
 		if b.state.can_stop(r, c) and not r[c]["stop"]:
 			wrong = c
 			break
-	await _cell(b, wrong)
+	await _cell(b, wrong, true)
 	await _wait_idle(b)
 	await create_timer(0.4).timeout
 	_expect(t._text.text.contains("撤销移动"), "走错了：提示撤销")
@@ -114,16 +115,16 @@ func _run() -> void:
 	await _click(b.hud._buttons["undo"])
 	await _frames(6)
 	b.select(u)
-	await _cell(b, Vector2i(6, 11))
+	await _cell(b, Vector2i(6, 11), true)
 	await _wait_idle(b)
 	await create_timer(0.4).timeout
 	_expect(b.state.owners["aiguo"] == "CN" and t._step()["wait"] == "attack", "走进爱国女校，占领了；下一步：进攻")
 	await _shot("t7_attack")
 	var foe := t._foe()
-	await _cell(b, foe.cell)
+	await _cell(b, foe.cell, true)
 	_expect(b._asked_cell == foe.cell, "点日军：先看预计损失")
 	await _shot("t8_forecast")
-	await _cell(b, foe.cell)
+	await _cell(b, foe.cell, true)
 	await _wait_idle(b)
 	await create_timer(0.4).timeout
 	_expect(u.acted and t._step()["wait"] == "guns_mode", "进攻以后：叫重炮")
@@ -134,8 +135,8 @@ func _run() -> void:
 	foe = t._foe()
 	var left := b.state.guns_left
 	if foe:
-		await _cell(b, foe.cell)
-		await _cell(b, foe.cell)
+		await _cell(b, foe.cell, true)
+		await _cell(b, foe.cell, true)
 		await _wait_idle(b)
 	await create_timer(0.4).timeout
 	_expect(b.state.guns_left == left - 1 and t._step()["wait"] == "ok", "重炮开了火，说明别的部队")
@@ -183,12 +184,12 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	u = b.state.unit("c528")
 	await _cell(b, u.cell)
-	await _cell(b, Vector2i(6, 11))
+	await _cell(b, Vector2i(6, 11), true)
 	await _wait_idle(b)
 	await create_timer(0.4).timeout
 	foe = t._foe()
-	await _cell(b, foe.cell)
-	await _cell(b, foe.cell)
+	await _cell(b, foe.cell, true)
+	await _cell(b, foe.cell, true)
 	await _wait_idle(b)
 	await create_timer(0.4).timeout
 	_expect(t._alt and t._text.text.contains("14日白天起"), "提前进攻：13日没有重炮，换成说明")

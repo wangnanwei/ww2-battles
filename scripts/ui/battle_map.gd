@@ -38,6 +38,9 @@ var _asked_cell := HexMap.NONE
 var tutorial: Tutorial           ## the guide through the first turns, when the player asked for it
 var camp: Campaign               ## the four battles one after another; null when this battle is played alone
 var deeds: Dictionary = {}       ## unit id -> {"took": [place names], "kills": n}: what the player's counters did, for the campaign
+var replay: Replay              ## the battle as it went in 1937, shown instead of played; null in a game
+var stories: Dictionary = {}     ## unit id -> what the unit did in 1937 and what became of it
+var _told: Dictionary = {}       ## units whose leaving the field has been told
 
 
 func _ready() -> void:
@@ -95,13 +98,22 @@ func _ready() -> void:
 	add_child(cam)
 	cam.view_changed.connect(_on_view)
 	cam.clicked.connect(_on_click)
-	cam.cancelled.connect(_cancel)
+	cam.ordered.connect(_on_order)
 	get_viewport().size_changed.connect(func() -> void: cam.set_view(cam.position, cam.zoom.x))
 	var v: Array = state.texts["view"]
 	cam.set_view(Vector2(v[0], v[1]), v[2])
 	FrameMeter.watch(self, cam)
 	select(null)
 	_refresh()
+	stories = Stories.of(state.battle)
+	if Session.watch and Replay.exists(Session.folder()):
+		Session.watch = false
+		hud.visible = false
+		replay = Replay.new(self)
+		add_child(replay)
+		Session.teach = false
+		return
+	Session.watch = false
 	if Session.slot != "":
 		_load(Session.slot, "找不到这个存档")
 		Session.slot = ""
@@ -109,6 +121,7 @@ func _ready() -> void:
 		tutorial = Tutorial.new(self, Session.json("tutorial.json"))
 		add_child(tutorial)
 	Session.teach = false
+	_leavers()
 
 
 ## The same film grading that the approved sample uses.
@@ -217,6 +230,9 @@ func _confirm() -> void:
 
 
 func _on_click(at: Vector2) -> void:
+	if replay:
+		replay.clicked(map.cell_at(at))
+		return
 	if _busy or hud.card_open():
 		return
 	var c := map.cell_at(at)
@@ -226,6 +242,34 @@ func _on_click(at: Vector2) -> void:
 			return
 		_forget()
 	var sel := _selected()
+	if _mode != "":
+		if over.marks.has(c):
+			_special(sel, c)
+		else:
+			select(sel)
+		return
+	var u := state.unit_at(c)
+	if u:
+		select(u)
+		return
+	select(null)
+	over.picked = c
+	if c != HexMap.NONE:
+		hud.describe(_cell_text(c, {}))
+
+
+## The right button (or Ctrl and the left one) gives the order: move, attack, place before the battle.
+## The left button only chooses. A right click where nothing can be done lets go of the unit.
+func _on_order(at: Vector2) -> void:
+	if replay or _busy or hud.card_open():
+		return
+	var c := map.cell_at(at)
+	var sel := _selected()
+	if _asked_cell != HexMap.NONE:
+		if c == _asked_cell:         # a second order on the target confirms
+			_confirm()
+			return
+		_forget()
 	if _mode != "":
 		if over.marks.has(c):
 			_special(sel, c)
@@ -242,14 +286,7 @@ func _on_click(at: Vector2) -> void:
 		else:
 			_move(sel, c)
 		return
-	var u := state.unit_at(c)
-	if u:
-		select(u)
-		return
-	select(null)
-	over.picked = c
-	if c != HexMap.NONE:
-		hud.describe(_cell_text(c, {}))
+	_cancel()
 
 
 func _span(a: Array) -> String:
@@ -331,9 +368,27 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	select(u if u and u.on_map() and state.phase == BattleState.Phase.PLAY else null)
 	_refresh()
 	_news(e, won)
+	var gone := _leavers()
+	if not gone.is_empty() and state.phase != BattleState.Phase.OVER:
+		hud.show_card(Stories.farewell(stories, gone))
 	stepped.emit(e["k"])
 	if state.phase == BattleState.Phase.OVER:
 		_show_result()
+
+
+## Units that have left the field since the last look and have a story of how the real ones left it.
+## The first look, when the screen opens or a game is loaded, only takes note of those already gone.
+func _leavers() -> Array[BattleUnit]:
+	var first := _told.is_empty()
+	var out: Array[BattleUnit] = []
+	for u in state.units:
+		if u.arrived and not u.on_map() and not _told.has(u.id):
+			_told[u.id] = true
+			if not first and stories.has(u.id) and stories[u.id].get("end", "") != "":
+				out.append(u)
+	if _told.is_empty():
+		_told[""] = true
+	return out
 
 
 ## A line at the top for things that are easy to miss.
@@ -390,6 +445,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if not _busy and not _reach.is_empty() and over.selected != "" and state.can_stop(_reach, c):
 				over.route = state.path(_selected(), _reach, c)
 			over.queue_redraw()
+	elif e is InputEventKey and e.pressed and not e.echo and replay:
+		replay.key(e)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE:
@@ -621,8 +678,11 @@ func _end_turn() -> void:
 		said.append(_scout_line())
 	if not _save("auto"):
 		said.append("自动保存失败，磁盘可能写不进去")
+	var gone := _leavers()
 	if state.date() != state.date(last) or not come.is_empty():
-		_show_day(come)
+		_show_day(come, gone)
+	elif not gone.is_empty():
+		hud.show_card(Stories.farewell(stories, gone))
 	if state.is_night():
 		said.append(state.date_text() + "　" + state.texts.get("night", "移动力减1，重炮不能开火"))
 	if state is FieldState:
@@ -645,7 +705,7 @@ func _far_march(e: Dictionary) -> bool:
 	return c == HexMap.NONE or not state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return map.distance(u.cell, c) <= 6)
 
 
-func _show_day(come: Array[BattleUnit]) -> void:
+func _show_day(come: Array[BattleUnit], gone: Array[BattleUnit] = []) -> void:
 	var d := state.day_info()
 	var t := ""
 	var rest: Dictionary = state.texts.get("pause", {})
@@ -666,6 +726,8 @@ func _show_day(come: Array[BattleUnit]) -> void:
 		t += "\n\n[color=#c9a24a]到达战场[/color]"
 		for u in come:
 			t += "\n%s　%s%s" % ["中国军队" if u.side == "CN" else "日军", u.full, "，在江边上岸" if u.fresh else ""]
+	if not gone.is_empty():
+		t += "\n\n" + Stories.farewell(stories, gone).replace("[font_size=30]退出战场[/font_size]", "[color=#c9a24a]退出战场[/color]")
 	hud.show_card(t)
 
 
@@ -784,6 +846,8 @@ func _load(slot: String, none: String) -> void:
 		over.vets = _vets()
 		over.massing = {}
 		traces.from_list(d.get("traces"))
+		_told.clear()
+		_leavers()
 		_scout()
 		if _result:
 			_result.queue_free()
@@ -821,7 +885,7 @@ func _hint() -> String:
 			return "[color=#b8aa84]日军正在行动。[/color]"
 		BattleState.Phase.OVER:
 			return "[color=#b8aa84]本章已经结束。点“看结算”可以再看结果。[/color]"
-	return "[color=#b8aa84]点一个中国部队。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
+	return "[color=#b8aa84]左键点一个中国部队选中它，再用右键点格子下命令。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
 
 
 func _fort_text(c: Vector2i) -> String:
@@ -847,7 +911,8 @@ func _unit_text(u: BattleUnit) -> String:
 	t += _fort_text(u.cell)
 	if u.side == BattleState.PLAYER and state.in_ship_range(u.cell):
 		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
-	return t + "\n[font_size=15][color=#8f866f]%s【%s】[/color][/font_size]" % [u.note, u.tag]
+	t += "\n[font_size=15][color=#8f866f]%s【%s】[/color][/font_size]" % [u.note, u.tag]
+	return t + Stories.text(stories, u, 16)
 
 
 func _cell_text(c: Vector2i, p: Dictionary) -> String:

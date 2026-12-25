@@ -300,6 +300,15 @@ func deploy(u: BattleUnit, c: Vector2i) -> bool:
 	return true
 
 
+## Sets a unit down anywhere, or takes it off the map with NONE, outside the rules: for the history film only.
+func put(u: BattleUnit, c: Vector2i) -> void:
+	if _by_cell.get(u.cell) == u:
+		_by_cell.erase(u.cell)
+	u.cell = c
+	if c != HexMap.NONE:
+		_by_cell[c] = u
+
+
 func restore_deployment() -> void:
 	_by_cell.clear()
 	for u in units:

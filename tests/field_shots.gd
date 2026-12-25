@@ -22,13 +22,13 @@ func _shot(n: String) -> void:
 	root.get_texture().get_image().save_png(OS.get_environment("SHOTS") + "/" + n + ".png")
 
 
-func _click(at: Vector2) -> void:
+func _click(at: Vector2, right := false) -> void:
 	for down: bool in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.position = at
 		e.global_position = at
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		e.button_index = MOUSE_BUTTON_RIGHT if right else MOUSE_BUTTON_LEFT
+		e.button_mask = (MOUSE_BUTTON_MASK_RIGHT if right else MOUSE_BUTTON_MASK_LEFT) if down else 0
 		e.pressed = down
 		root.push_input(e, true)
 		await process_frame
@@ -95,7 +95,7 @@ func _run() -> void:
 	await _click(_on_screen(u.cell))
 	await _shot("4_move")
 	_expect(s.over.marks.has(Vector2i(14, 22)), "62团可以前进")
-	await _click(_on_screen(Vector2i(14, 22)))
+	await _click(_on_screen(Vector2i(14, 22)), true)
 	await _wait(0.3)
 	await _button("build")
 	await _wait(0.4)
@@ -115,7 +115,7 @@ func _run() -> void:
 				foe = o
 				await _center(o.cell, 0.55)
 				await _click(_on_screen(a.cell))
-				await _click(_on_screen(o.cell))
+				await _click(_on_screen(o.cell), true)
 				await _wait(0.3)
 				await _shot("7_raid")
 				await _button("ask_yes")
@@ -147,7 +147,7 @@ func _run() -> void:
 					_expect(s._mode == "regroup" and not s.over.marks.is_empty(), "可以选调动的位置")
 					var to: Vector2i = s.over.marks.keys()[0]
 					await _center(to, 0.3)
-					await _click(_on_screen(to))
+					await _click(_on_screen(to), true)
 					await _wait(0.5)
 					_expect(a.cell == to and st.regroup_left == 2, "调动到新位置")
 					break
