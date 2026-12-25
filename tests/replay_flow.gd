@@ -17,6 +17,8 @@ func _open(battle: String) -> void:
 func _until(r: Replay, step: int, most := 60.0) -> bool:
 	var end := Time.get_ticks_msec() + int(most * 1000)
 	while r.at < step and Time.get_ticks_msec() < end:
+		if r.memorial and r.memorial.open:      # the film waits at a memorial until the viewer goes on
+			r.memorial.close()
 		await process_frame
 	return r.at >= step
 

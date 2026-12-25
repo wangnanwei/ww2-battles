@@ -41,6 +41,9 @@ var deeds: Dictionary = {}       ## unit id -> {"took": [place names], "kills": 
 var replay: Replay              ## the battle as it went in 1937, shown instead of played; null in a game
 var stories: Dictionary = {}     ## unit id -> what the unit did in 1937 and what became of it
 var _told: Dictionary = {}       ## units whose leaving the field has been told
+var _fallen: Array[BattleUnit] = []   ## destroyed since the last look, with commanders or fallen to remember
+var _mourned: Dictionary = {}    ## people already remembered in this game, each only once
+var memorial: Memorial           ## the page in memory of them, while it is open
 
 
 func _ready() -> void:
@@ -374,6 +377,7 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	stepped.emit(e["k"])
 	if state.phase == BattleState.Phase.OVER:
 		_show_result()
+	_mourn()
 
 
 ## Units that have left the field since the last look and have a story of how the real ones left it.
@@ -381,14 +385,44 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 func _leavers() -> Array[BattleUnit]:
 	var first := _told.is_empty()
 	var out: Array[BattleUnit] = []
+	if first:
+		_mourned.clear()
 	for u in state.units:
 		if u.arrived and not u.on_map() and not _told.has(u.id):
 			_told[u.id] = true
+			if u.strength <= 0 and not Heroes.of_unit(state.battle, u.id).is_empty():
+				if first:          # destroyed before this game was loaded: remembered then
+					for h: Dictionary in Heroes.of_unit(state.battle, u.id):
+						_mourned[h["id"]] = true
+				else:
+					_fallen.append(u)
 			if not first and stories.has(u.id) and stories[u.id].get("end", "") != "":
 				out.append(u)
 	if _told.is_empty():
 		_told[""] = true
 	return out
+
+
+## The page in memory of the commanders and the fallen of the units destroyed since the last look; each person once a game.
+## It lies over the map and the cards, and the game waits until it is closed.
+func _mourn() -> void:
+	if memorial or _fallen.is_empty():
+		return
+	var people: Array = []
+	for u in _fallen:
+		for h: Dictionary in Heroes.of_unit(state.battle, u.id):
+			if not _mourned.has(h["id"]):
+				_mourned[h["id"]] = true
+				people.append(h)
+	_fallen.clear()
+	if people.is_empty():
+		return
+	memorial = Memorial.new(people, Hud.WIDTH)
+	add_child(memorial)
+	hud.cover(true)
+	memorial.closed.connect(func() -> void:
+		memorial = null
+		hud.cover(_result != null and _result.visible))
 
 
 ## A line at the top for things that are easy to miss.
@@ -490,7 +524,10 @@ func _on_button(what: String) -> void:
 		"ask_no":
 			_forget()
 		"card_ok":
-			hud.hide_card()
+			if memorial:
+				memorial.close()
+			else:
+				hud.hide_card()
 		"menu":
 			_leave()
 		"settings":
@@ -683,6 +720,7 @@ func _end_turn() -> void:
 		_show_day(come, gone)
 	elif not gone.is_empty():
 		hud.show_card(Stories.farewell(stories, gone))
+	_mourn()
 	if state.is_night():
 		said.append(state.date_text() + "　" + state.texts.get("night", "移动力减1，重炮不能开火"))
 	if state is FieldState:

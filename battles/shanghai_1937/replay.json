@@ -49,6 +49,10 @@
      "target": "j1",
      "hit": 1,
      "back": 3
+    },
+    {
+     "k": "remember",
+     "hero": "huang_meixing"
     }
    ]
   },

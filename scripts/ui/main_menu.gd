@@ -16,6 +16,7 @@ var _history: Dictionary
 var _texts: Dictionary
 var _size := Vector2.ZERO
 var _wipe_until := 0
+var memorial: Memorial       ## one person of the gallery, while open
 
 
 func _ready() -> void:
@@ -94,6 +95,7 @@ func _title() -> void:
 	_button(_menu, "film", "开场动画", func() -> void: get_tree().change_scene_to_file(Session.OPENING))
 	_button(_menu, "theatre", "战区全图", func() -> void: _theatre())
 	_button(_menu, "history", "史料", func() -> void: _open(_history_page()))
+	_button(_menu, "heroes", "将领与英烈", func() -> void: _open(_heroes_page()))
 	_button(_menu, "settings", "设置", func() -> void: _open(_settings_page()))
 	_button(_menu, "quit", "退出", func() -> void: _quit())
 	var foot := Look.text(Label.new(), "这是有大量军人和平民死伤的真实战争。史实、推定和玩法设计的区别，见“史料”。", 16, Look.FAINT)
@@ -455,6 +457,56 @@ func _history_page() -> Control:
 	group[0].button_pressed = true
 	r.text = _history_text(0)
 	return a[0]
+
+
+## The commanders and the fallen of the four battles, a column for each battle and one for those beyond the maps.
+func _heroes_page() -> Control:
+	var a := _sheet(Vector2(1700, 0), "将领与英烈")
+	var why := Look.text(Label.new(), "淞沪会战中阵亡、殉国或负伤的中国将领和军官，以及几处著名的坚守。只收有出处的话；没有出处的，宁可不写。点名字，看他们的事迹。在战役里，这些人所在的部队被打光时，也会出现这一页。", 18, Look.DIM)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size.x = 1600
+	a[1].add_child(why)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 22)
+	a[1].add_child(cols)
+	var groups: Array = []
+	for b: Dictionary in Session.battles():
+		groups.append([b["id"], b["name"], b["date"]])
+	groups.append(["", "四场地图以外", "宝山、月浦、四行仓库"])
+	for g: Array in groups:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(v)
+		v.add_child(Look.text(Label.new(), g[1], 24, Look.GOLD))
+		v.add_child(Look.text(Label.new(), g[2], 16, Look.FAINT))
+		for h: Dictionary in Heroes.all():
+			if h["battle"] != g[0]:
+				continue
+			var b := Look.button("%s　%s\n%s" % [h["name"], h["fate"], String(h["date"]).trim_prefix("1937年")], 68, 18)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			for k in ["normal", "hover", "pressed", "hover_pressed"]:
+				var sb: StyleBoxFlat = b.get_theme_stylebox(k).duplicate()
+				sb.content_margin_left = 16
+				b.add_theme_stylebox_override(k, sb)
+			b.pressed.connect(func() -> void: _remember(h))
+			_buttons["hero_" + h["id"]] = b
+			v.add_child(b)
+	var back := Look.button("返回", 46, 19)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	back.custom_minimum_size.x = 180
+	back.pressed.connect(_close)
+	_buttons["back"] = back
+	a[1].add_child(back)
+	return a[0]
+
+
+func _remember(h: Dictionary) -> void:
+	if memorial:
+		return
+	memorial = Memorial.new([h])
+	add_child(memorial)
+	memorial.closed.connect(func() -> void: memorial = null)
 
 
 static func refs(list: Array) -> String:

@@ -98,6 +98,10 @@
      "target": "j19",
      "hit": 1,
      "back": 2
+    },
+    {
+     "k": "remember",
+     "hero": "lin_xianghou"
     }
    ]
   },
@@ -342,6 +346,21 @@
     {
      "k": "enter",
      "id": "c514"
+    },
+    {
+     "k": "remember",
+     "hero": [
+      "pang_hanzhen",
+      "qin_lin"
+     ]
+    },
+    {
+     "k": "remember",
+     "hero": [
+      "liao_xiong",
+      "xie_dingxin",
+      "chu_zhaotong"
+     ]
     }
    ]
   },
@@ -541,7 +560,13 @@
    "say": "四行仓库的四百多人打退日军多次进攻，守到30日夜，奉命撤进公共租界。第36师掩护后面的部队撤退。",
    "more": "撤进租界以后，他们被租界当局关在胶州路的营地里。11月5日，日军在杭州湾登陆，上海的中国军队侧后受到威胁。",
    "src": "澎湃《四行仓库守卫战》；英文维基百科；知乎《淞沪会战》部队换防和撤退",
-   "tag": "史实"
+   "tag": "史实",
+   "do": [
+    {
+     "k": "remember",
+     "hero": "xie_jinyuan"
+    }
+   ]
   }
  ]
 }

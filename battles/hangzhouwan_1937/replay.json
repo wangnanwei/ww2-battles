@@ -47,6 +47,10 @@
      "target": "j13",
      "hit": 1,
      "back": 3
+    },
+    {
+     "k": "remember",
+     "hero": "li_bojiao"
     }
    ]
   },
@@ -186,6 +190,10 @@
      "target": "c319",
      "hit": 3,
      "back": 1
+    },
+    {
+     "k": "remember",
+     "hero": "zhu_zhirong"
     }
    ]
   },
@@ -215,6 +223,10 @@
      "by": "air",
      "at": "songjiang",
      "hit": 2
+    },
+    {
+     "k": "remember",
+     "hero": "liu_qiwen"
     }
    ]
   },
@@ -353,6 +365,10 @@
      "k": "lose",
      "id": "c324",
      "hit": 3
+    },
+    {
+     "k": "remember",
+     "hero": "wu_keren"
     }
    ]
   },
@@ -456,6 +472,10 @@
     {
      "k": "fall",
      "id": "c174"
+    },
+    {
+     "k": "remember",
+     "hero": "wu_jiguang"
     }
    ]
   },

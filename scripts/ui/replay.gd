@@ -32,6 +32,7 @@ var _speed := Button.new()
 var _day_row := HFlowContainer.new()
 var _day_buttons: Dictionary[String, Button] = {}
 var _end := false
+var memorial: Memorial      ## the page in memory of the fallen, while the film waits for it
 
 
 static func exists(folder: String) -> bool:
@@ -419,6 +420,28 @@ func _act(a: Dictionary, show: bool) -> void:
 		"wait":
 			if show:
 				await get_tree().create_timer(float(a.get("s", 1.0))).timeout
+		"remember":       # the film stops for the memorial of the people who fell here; "hero" is an id or a list of ids
+			if show:
+				await _memorial(a["hero"])
+
+
+## Shows the memorial and waits until it is closed, or until the player goes on to another step or day.
+func _memorial(who: Variant) -> void:
+	var people: Array = []
+	for id: String in (who if who is Array else [who]):
+		var h := Heroes.one(id)
+		if not h.is_empty():
+			people.append(h)
+	if people.is_empty():
+		return
+	var m := Memorial.new(people, Hud.WIDTH, true)
+	memorial = m
+	add_child(m)
+	while m.open and _jump < 0 and is_inside_tree():
+		await get_tree().create_timer(0.1).timeout
+	if is_instance_valid(m) and m.open:
+		m.close()
+	memorial = null
 
 
 func _hurt(u: BattleUnit, n: int) -> void:
