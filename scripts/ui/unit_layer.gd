@@ -9,6 +9,7 @@ var state: BattleState
 var font: Font
 var _pieces: Dictionary[String, Piece] = {}
 var _ships: Array[Piece] = []
+var _looks: Dictionary = {}
 var _walls: Dictionary[Vector2i, Node2D] = {}
 var _view := Rect2()
 
@@ -41,17 +42,19 @@ func _make(u: BattleUnit) -> Piece:
 	p.set_meta("no_tag", true)
 	p.scale = Vector2.ONE * SCALE
 	var s := "cn" if cn else "jp"
+	var look := _look(u)
 	match u.kind:
 		"infantry":
-			p.add_art("units/%s_rifle" % s, 118, 44 if cn else 38, -10)
-			p.add_art("units/%s_rifle" % s, 118, -34 if cn else -38, 0)
-			p.add_art("units/%s_kneel" % s, 118, 10 if cn else 2, 13)
+			var k := {"south": "gx", "sichuan": "sc"}.get(look, s) as String
+			p.add_art("units/%s_rifle" % k, 118, 44 if cn else 38, -10)
+			p.add_art("units/%s_rifle" % k, 118, -34 if cn else -38, 0)
+			p.add_art("units/%s_kneel" % k, 118, 10 if cn else 2, 13)
 			if not cn:
 				p.add_art("sandbags", 44, 58, 24)
-		"column":
-			p.add_art("units/cn_howitzer", 74, 52, -4)
-			p.add_art("units/cn_rifle", 104, -58, -6)
-			p.add_art("units/cn_rifle", 104, -18, 10)
+		"column":          # a division on the march: a file of men, rifles on the shoulder
+			var k := "gx" if look == "south" else "cn"
+			for i in [3, 2, 1, 0]:        # the last man first, so that the leading ones stand in front
+				p.add_art("units/%s_march" % k, 104, 66 - i * 40, -12 + (i % 2) * 14)
 		"tank":
 			p.add_gun("units/cn_tank_gun", 3, 0.63, Vector2(6, 8), Vector2(28, -65), 0.0)
 			p.add_art("units/cn_tank", 100, 0, 10)
@@ -59,6 +62,17 @@ func _make(u: BattleUnit) -> Piece:
 			p.add_gun("units/jp_car_gun", 3, 0.6, Vector2(6, 7), Vector2(24.5, -69), 0.0)
 			p.add_art("units/jp_car", 100, 0, 10)
 	return p
+
+
+## Which army a Chinese counter comes from, as battles/looks.json says: "south", "sichuan" or "" (the Central Army).
+func _look(u: BattleUnit) -> String:
+	if _looks.is_empty():
+		_looks = JSON.parse_string(FileAccess.get_file_as_string("res://battles/looks.json"))
+	var b: Dictionary = _looks.get(state.battle, {})
+	for k: String in b:
+		if u.id in b[k]:
+			return k
+	return ""
 
 
 func _ship(d: Dictionary) -> Piece:
