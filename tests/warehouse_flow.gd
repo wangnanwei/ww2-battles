@@ -5,9 +5,9 @@ extends "res://tests/field_flow.gd"
 func _run() -> void:
 	DirAccess.remove_absolute("user://settings.cfg")
 	Session.battle = "dachang_1937"
-	Session.page = "choice"
 	change_scene_to_file(Session.MENU)
 	var m := await _scene(Session.MENU)
+	await _press(m._buttons["new"])
 	await _shot("s_choice")
 	await _press(m._buttons["last"])
 	var w := await _scene(Session.LAST)
