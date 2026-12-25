@@ -32,7 +32,7 @@ func _run() -> void:
 	st.turn += 1
 	s._refresh()
 	await _time(3.0)
-	_expect(desk.playing() == "day" and desk.drums_level() == 0.0, "白天的曲子，平时没有鼓")
+	_expect(desk.playing() == "dachang_day" and desk.drums_level() == 0.0, "第三场白天放自己的变奏，平时没有鼓")
 	for i in 6:
 		desk.hush()
 		await _time(0.3)
@@ -48,4 +48,21 @@ func _run() -> void:
 	desk.play("menu")
 	await _time(3.5)
 	_expect(desk.bed_level("wind") == 0.0 and desk.bed_level("guns") == 0.0, "回到主菜单，战场的声音停了")
+	# every battle has its own variation by day
+	for b: String in ["shanghai_1937", "luodian_1937", "hangzhouwan_1937"]:
+		await _open(b)
+		_expect(s._day_piece() == b.get_slice("_", 0) + "_day", b + "：白天放自己的变奏")
+	# the summary film at the very end has music; the openings have none
+	s.queue_free()
+	Session.battle = "hangzhouwan_1937"
+	Session.film = "ending.json"
+	change_scene_to_file(Session.OPENING)
+	await _time(1.0)
+	_expect(current_scene._score.playing, "结尾总结短片配了乐")
+	current_scene._leave()
+	await _time(1.0)
+	Session.film = "opening.json"
+	change_scene_to_file(Session.OPENING)
+	await _time(1.0)
+	_expect(not current_scene._score.playing and desk.playing() == "", "开场片仍然不配乐")
 	quit()
