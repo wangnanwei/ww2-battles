@@ -182,6 +182,7 @@ func _side_panel() -> void:
 		t.button_pressed = true
 	_button(r3, "all", "看全图")
 	_button(r3, "menu", "主菜单")
+	_button(box, "theatre", "战区全图：为什么在这里打", 34)
 	var help := Label.new()
 	_style(help, 14, Color("8f866f"))
 	help.text = "拖动地图；滚轮或双指开合缩放；右键取消选择"

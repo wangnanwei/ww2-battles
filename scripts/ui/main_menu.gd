@@ -89,6 +89,7 @@ func _title() -> void:
 		var when := str(SaveFile.read(slot).get("when", ""))
 		b.text = "继续上次" + ("　" + when if when != "" else "")
 	_button(_menu, "film", "开场动画", func() -> void: get_tree().change_scene_to_file(Session.OPENING))
+	_button(_menu, "theatre", "战区全图", func() -> void: _theatre())
 	_button(_menu, "history", "史料", func() -> void: _open(_history_page()))
 	_button(_menu, "settings", "设置", func() -> void: _open(_settings_page()))
 	_button(_menu, "quit", "退出", func() -> void: _quit())
@@ -169,6 +170,13 @@ func _sheet(size: Vector2, heading: String) -> Array:
 	if heading != "":
 		v.add_child(Look.text(Label.new(), heading, 36))
 	return [back, v]
+
+
+## The whole of Shanghai and the divisions of both sides.
+func _theatre() -> void:
+	var t := TheatrePage.new()
+	add_child(t)
+	t.closed.connect(t.queue_free)
 
 
 func _settings_page() -> Control:

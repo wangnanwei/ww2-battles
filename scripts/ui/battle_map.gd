@@ -453,6 +453,8 @@ func _on_button(what: String) -> void:
 			_load(Session.save_name("manual"), "还没有保存过")
 		"load_auto":
 			_load(Session.save_name("auto"), "还没有自动存档")
+		"theatre":
+			_theatre()
 		"all":
 			cam.fly_to(map.size * 0.5, cam.limits().x)
 
@@ -564,6 +566,19 @@ func _show_day(come: Array[BattleUnit]) -> void:
 		for u in come:
 			t += "\n%s　%s%s" % ["中国军队" if u.side == "CN" else "日军", u.full, "，在江边上岸" if u.fresh else ""]
 	hud.show_card(t)
+
+
+func _theatre() -> void:
+	var t := TheatrePage.new(state)
+	add_child(t)
+	hud.cover(true)
+	cam.set_process(false)
+	cam.set_process_unhandled_input(false)
+	t.closed.connect(func() -> void:
+		t.queue_free()
+		hud.cover(false)
+		cam.set_process(true)
+		cam.set_process_unhandled_input(true))
 
 
 func _show_result() -> void:
