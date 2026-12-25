@@ -14,6 +14,7 @@ var ai: BattleAI
 var settings := GameSettings.new()
 var ground := MapGround.new()
 var scars := Scars.new()
+var traces := Traces.new()
 var units := UnitLayer.new()
 var cam := MapCamera.new()
 var over := MapOverlay.new()
@@ -53,6 +54,9 @@ func _ready() -> void:
 	_world.add_child(ground)
 	scars.state = state
 	_world.add_child(scars)
+	traces.state = state
+	traces.flashes = settings.flashes
+	_world.add_child(traces)
 	var mark: Dictionary = state.texts.get("landmark", {})
 	if not mark.is_empty():
 		_hq.scale = Vector2.ONE * float(mark["scale"])
@@ -85,7 +89,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.pressed.connect(_on_button)
 	hud.place_chosen.connect(_go)
-	hud.settings_changed.connect(func() -> void: show_.apply_settings(); settings.save())
+	hud.settings_changed.connect(func() -> void: show_.apply_settings(); traces.flashes = settings.flashes; settings.save())
 	cam.map_size = map.size
 	cam.panel = Hud.WIDTH
 	add_child(cam)
@@ -124,6 +128,7 @@ func _grade() -> void:
 func _refresh() -> void:
 	units.refresh()
 	scars.refresh()
+	traces.refresh(state.phase != BattleState.Phase.DEPLOY and state.is_night())
 	if _hq_whole:
 		var hf: Dictionary = state.forts.get(map.place(state.texts["landmark"]["place"])["cell"], {})
 		# a barricade there means that the building's own works are gone
@@ -143,6 +148,7 @@ func _on_view() -> void:
 	if _asked_cell != HexMap.NONE:       # the forecast stays beside its target
 		hud.place_ask(_cell_on_screen(_asked_cell))
 	units.show_view(cam.visible_rect())
+	traces.show_view(cam.visible_rect())
 	over.queue_redraw()
 
 
@@ -726,6 +732,7 @@ func _leave() -> void:
 
 func _save(slot: String) -> bool:
 	var d := state.to_dict()
+	d["traces"] = traces.to_list()
 	d["when"] = "战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text().replace("　", "")
 	if camp:
 		d["campaign"] = {"veterans": state.veterans, "deeds": deeds}
@@ -750,6 +757,7 @@ func _load(slot: String, none: String) -> void:
 		Session.campaign = camp != null
 		over.vets = _vets()
 		over.massing = {}
+		traces.from_list(d.get("traces"))
 		_scout()
 		if _result:
 			_result.queue_free()
@@ -933,6 +941,7 @@ func _vet_lines() -> Array[String]:
 
 ## Keeps what the player's counters do, for the campaign's record of each division.
 func _tally(e: Dictionary) -> void:
+	traces.note(e)
 	if camp == null:
 		return
 	match e["k"]:
