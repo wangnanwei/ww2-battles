@@ -10,10 +10,10 @@ extends RefCounted
 
 var s: CreekState
 var style := ""
-var worn_from := 19             ## turn from which "guard" sends them off
-var stay := 7                  ## so many are kept back for Dachang, however worn they are
+var worn_from := 17             ## turn from which "guard" sends them off
+var stay := 8                  ## so many are kept back for Dachang, however worn they are
 var _off: Dictionary[String, bool] = {}
-var worn := 3                   ## up to this strength a unit counts as worn out
+var worn := 5                   ## up to this strength a unit counts as worn out
 var ai: CreekAI
 var _tired: Dictionary[String, bool] = {}
 var _post: Dictionary[String, Vector2i] = {}

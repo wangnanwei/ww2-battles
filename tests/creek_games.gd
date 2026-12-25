@@ -17,6 +17,7 @@ func _series(n: int, lv: int, st: String) -> void:
 	var count := {}
 	var sum := {"kept": 0.0, "cn": 0.0, "jp": 0.0, "saved": 0.0, "bound": 0.0, "fell": 0.0, "fallen": 0, "turn": 0.0}
 	var shares: Array[float] = []
+	var held: Array[Array] = []          ## saved, still here, to be saved: of the games in which Dachang was held
 	var died := {}          ## units lost after the withdrawal was allowed
 	var cut := 0
 	for g in n:
@@ -71,6 +72,7 @@ func _series(n: int, lv: int, st: String) -> void:
 		sum["kept"] += s.kept()
 		if s.owners["dachang"] == "CN" and s.bound > 0:
 			shares.append(float(s.kept()) / s.bound)
+			held.append([s.saved.size(), s.staying(), s.bound])
 		sum["turn"] += s.turn
 		for e in s.log:
 			if e["k"] == "take" and e["id"] == "dachang" and e["side"] == "JP":
@@ -85,5 +87,11 @@ func _series(n: int, lv: int, st: String) -> void:
 	for k: float in [0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85]:
 		t += "　%d%%以上：%d%%" % [roundi(k * 100), roundi(100.0 * shares.filter(func(x: float) -> bool: return x >= k).size() / n)]
 	print(t)
+	if OS.get_environment("SCAN") != "":
+		for most: int in [4, 5, 6, 7, 8]:
+			t = "    留守最多算%d" % most
+			for k: float in [0.5, 0.55, 0.6, 0.65, 0.7, 0.75]:
+				t += "　%d%%：%d%%" % [roundi(k * 100), roundi(100.0 * held.filter(func(x: Array) -> bool: return x[0] + mini(most, x[1]) >= ceili(x[2] * k)).size() / n)]
+			print(t)
 	if OS.get_environment("DIED") != "":
 		print("    24日以后被消灭：", died, "　最后被切断：", cut)

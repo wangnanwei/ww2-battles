@@ -275,10 +275,15 @@ func saved_share() -> float:
 	return float(saved.size()) / maxi(1, bound)
 
 
-## Units that have been preserved: those who got away and those still on the map whose way back is open.
-func kept() -> int:
+## Units still on the map whose way back is open.
+func staying() -> int:
 	var lost := cut_off(PLAYER)
-	return saved.size() + side_units(PLAYER).filter(func(u: BattleUnit) -> bool: return u.id != "ctax" and not u in lost).size()
+	return side_units(PLAYER).filter(func(u: BattleUnit) -> bool: return u.id != "ctax" and not u in lost).size()
+
+
+## Units that have been preserved: those who got away, and of those still here only as many as a garrison needs.
+func kept() -> int:
+	return saved.size() + mini(int(_f["garrison"]), staying())
 
 
 ## So many must be preserved for a victory at Dachang.
@@ -351,8 +356,8 @@ func held_turns() -> int:
 func progress() -> PackedStringArray:
 	var out: PackedStringArray = []
 	if withdrawing():
-		out.append("现在保住 %d 个部队，需要 %d 个（撤走的，加上后路没断的）" % [kept(), keep_goal()])
-		out.append("已撤走 %d 个，应撤 %d 个，七成是 %d 个" % [saved.size(), bound, ceili(bound * 0.7)])
+		out.append("现在保住 %d 个部队，需要 %d 个（撤走 %d 个，留守 %d 个，留守最多算 %d 个）" % [kept(), keep_goal(), saved.size(), staying(), int(_f["garrison"])])
+		out.append("大场万一丢了：要撤走 %d 个才是局部胜利" % ceili(bound * 0.7))
 	elif push_turn == turn and phase == Phase.PLAY:
 		out.append("总反攻进行中：打同一个目标的部队越多，后面的越狠")
 	elif can_push():

@@ -159,9 +159,9 @@ func _marks() -> void:
 		_ok(s.reason.contains(str(int(share[0]))) and not s.reason.contains("{"), "结算的话写了数目：" + s.reason)
 
 
-## Holding Dachang is a victory only while enough units are left with an open way back.
+## Holding Dachang is a victory only when enough got away; of those who stay only six count.
 func _keep() -> void:
-	for lost: int in [0, 5, 6, 12]:
+	for gone: int in [0, 5, 6, 9]:
 		for bank: bool in [false, true]:
 			var s := _new()
 			s.start()
@@ -172,22 +172,26 @@ func _keep() -> void:
 					s._by_cell.erase(u.cell)
 					u.cell = HexMap.NONE
 			s.bound = 20
-			_ok(s.keep_goal() == 15, "20个里要保住15个")
-			var mine := s.side_units("CN").filter(func(u: BattleUnit) -> bool: return u.id != "ctax")
+			_ok(s.keep_goal() == 12, "20个里要保住12个")
 			for u: BattleUnit in s.units:
-				if u.side == "CN" and not u.on_map() and mine.size() + s.saved.size() < 20:
+				if u.side == "CN" and not u.on_map() and s.saved.size() < gone:
 					s.saved[u.id] = true
-			for u: BattleUnit in mine.slice(0, lost):
-				s._by_cell.erase(u.cell)
-				u.cell = HexMap.NONE
-			_ok(s.kept() == 20 - lost, "保住的 = 撤走的 + 场上后路没断的：%d" % s.kept())
+			_ok(s.staying() > 6 and s.kept() == gone + 6, "撤走%d个，留守只算6个：%d" % [gone, s.kept()])
 			s.owners["dachang"] = "CN"
 			for id: String in ["chenjiahang", "dunwusi", "zhaojiajiao", "heidahuang", "gejiapailou"]:
 				s.owners[id] = "CN" if bank else "JP"
 			s._finish()
-			var want := "partial" if lost > 5 else "decisive" if bank else "campaign"
-			_ok(s.result == want, "守住大场，保住%d：该是%s，得到%s" % [20 - lost, want, s.result])
-			_ok(lost <= 5 or s.reason.contains("伤亡过重"), "写明伤亡过重")
+			var want := "partial" if gone < 6 else "decisive" if bank else "campaign"
+			_ok(s.result == want, "守住大场，撤走%d：该是%s，得到%s" % [gone, want, s.result])
+			_ok(gone >= 6 or s.reason.contains("保住的部队不够"), "写明保住的不够")
+	var t := _new()
+	t.start()
+	t.bound = 20
+	var few := t.side_units("CN").filter(func(u: BattleUnit) -> bool: return u.id != "ctax")
+	for u: BattleUnit in few.slice(4):
+		t._by_cell.erase(u.cell)
+		u.cell = HexMap.NONE
+	_ok(t.kept() == t.staying() and t.staying() <= 4, "留守不到6个，有几个算几个")
 
 
 func _games() -> void:
