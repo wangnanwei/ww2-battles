@@ -255,15 +255,17 @@ func _ends() -> void:
 func _march() -> void:
 	var s := _started(9)
 	var far := {}
+	var may := {}
 	for u in s.main_units():
 		u.left = s.full_move(u)
+		may[u.id] = s.ordered(u)
 		far[u.id] = s.way_out(Vector2i(0, 1)).get(u.cell, 999)
 	var guard := 0
 	while not s.march_next().is_empty() and guard < 60:
 		guard += 1
 	var went := s.main_units().filter(func(u: BattleUnit) -> bool: return u.moved)
 	_ok(guard < 60 and went.size() >= 6, "照常撤退：%d支动了" % went.size())
-	_ok(went.all(func(u: BattleUnit) -> bool: return u.zone == "S" or s.ordered(u)), "没有命令的不动")
+	_ok(went.all(func(u: BattleUnit) -> bool: return may[u.id]), "没有命令的不动")
 	_ok(went.filter(func(u: BattleUnit) -> bool: return s.way_out(Vector2i(0, 1)).get(u.cell, 999) < far[u.id]).size() >= went.size() - 2, "往撤退口走")
 
 
