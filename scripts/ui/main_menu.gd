@@ -15,6 +15,7 @@ var _time := 0.0
 var _history: Dictionary
 var _texts: Dictionary
 var _size := Vector2.ZERO
+var _wipe_until := 0
 
 
 func _ready() -> void:
@@ -38,6 +39,8 @@ func _ready() -> void:
 	match Session.page:
 		"choice":
 			_open(_choice_page())
+		"campaign":
+			_open(_campaign_page())
 	Session.page = ""
 
 
@@ -200,20 +203,132 @@ func _battle_page() -> Control:
 	grid.add_theme_constant_override("v_separation", 20)
 	a[1].add_child(grid)
 	for b: Dictionary in Session.battles():
-		grid.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "先看地图", false, "battle_" + b["id"], func() -> void: _begin(b["id"]), true))
+		grid.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "先看地图", false, "battle_" + b["id"], func() -> void:
+			Session.campaign = false
+			_begin(b["id"]), true))
 		_buttons["battle_" + b["id"]].disabled = not b["ready"] and not b["map"]
 		if b["id"] != Session.LAST_AFTER:
 			continue
 		var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))       # the short fight stands beside the battles
 		grid.add_child(_card(w["card"]["date"], w["title"], "", w["card"]["text"], w["card"]["facts"], "选择" + w["title"], false, "last", func() -> void: get_tree().change_scene_to_file(Session.LAST), true))
-	a[1].add_child(_foot("各场战役分开存档，互不影响。四行仓库不存档。", _close))
+	grid.add_child(_campaign_card())
+	a[1].add_child(_foot("单独打的各场分开存档，互不影响。四行仓库不存档。", _close))
+	return a[0]
+
+
+# ---- the four battles one after another
+
+func _campaign_card() -> Control:
+	var c := Campaign.open()
+	var next := c.next_battle()
+	var facts: Array = []
+	for b in c.order:
+		if c.done.has(b):
+			facts.append("%s：%s" % [c.short[b], ResultPage.NAMES[c.done[b]["result"]]])
+	if facts.is_empty():
+		facts = ["四场，约要十几个小时", "也可以随时停下，下次接着打"]
+	var yes := "从第一场开始" if not c.started() else "继续：第%d场 %s" % [c.number(next), Session.about(next)["name"]] if next != "" else "重新开始会战"
+	var p := _card("连着打四场", "整个会战", "", "从8月的市区攻坚打到11月的大撤退。打过仗的师带着番号和战绩往下走：上一场保得好，下一场兵力多；打残了，下一场就弱。历史走向不变。", facts, yes, true, "campaign", func() -> void:
+		if next == "":
+			c.clear()
+		Session.campaign = true
+		_begin(c.order[0] if next == "" else next), true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	p.get_child(0).add_child(row)
+	var see := Look.button("部队战绩", 40, 17)
+	see.disabled = not c.started()
+	see.pressed.connect(func() -> void: _open(_campaign_page()))
+	_buttons["campaign_roster"] = see
+	row.add_child(see)
+	var again := Look.button("从头再来", 40, 17)
+	again.disabled = not c.started() or next == ""
+	again.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() > _wipe_until:      # throws away the record of the battles played, so it takes two clicks
+			_wipe_until = Time.get_ticks_msec() + 4000
+			again.text = "再点一次：清掉战绩"
+			return
+		c.clear()
+		_open(_battle_page()))
+	_buttons["campaign_again"] = again
+	row.add_child(again)
+	return p
+
+
+## What the battles so far left of each division, and the next battle.
+func _campaign_page() -> Control:
+	var c := Campaign.open()
+	var next := c.next_battle()
+	var a := _sheet(Vector2(1760, 0), "整个会战：部队战绩")
+	var change := {}
+	if next != "":
+		change = c.changes(BattleState.load_battle(Session.BATTLES + "/" + next, 0))
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 8)
+	const WIDE := [230, 300, 300, 300, 300, 200]
+	var cell := func(t: String, i: int) -> void:
+		var r := Look.rich(RichTextLabel.new(), 16)
+		r.custom_minimum_size.x = WIDE[i]
+		r.text = t
+		grid.add_child(r)
+	cell.call("[color=#c9a24a]部队[/color]", 0)
+	for i in c.order.size():
+		cell.call("[color=#c9a24a]%d　%s[/color]" % [i + 1, c.short[c.order[i]]], i + 1)
+	cell.call("[color=#c9a24a]%s[/color]" % ("下一场：" + c.short[next] if next != "" else ""), 5)
+	var rows := 0
+	for f: Dictionary in c.formations:
+		var any: bool = next != "" and f["units"].has(next) and not c.before(f, next).is_empty()
+		for b in c.order:
+			any = any or c.done.get(b, {}).get("kept", {}).has(f["key"])
+		if not any:
+			continue
+		rows += 1
+		cell.call("[font_size=19]%s[/font_size]" % f["name"], 0)
+		for i in c.order.size():
+			var r: Dictionary = c.done.get(c.order[i], {}).get("kept", {}).get(f["key"], {})
+			cell.call(c.deeds_line(r) if not r.is_empty() else "[color=#5d5644]还没打[/color]" if f["units"].has(c.order[i]) and not c.done.has(c.order[i]) else "", i + 1)
+		var n: Variant = change.get(f["units"].get(next, [""])[0]) if next != "" else null
+		cell.call("" if n == null else ("兵力不变" if n == 0 else "[color=%s]兵力%+d[/color]" % ["#8fb7d6" if n > 0 else "#e8a090", n]), 5)
+	if rows > 0:
+		a[1].add_child(grid)
+	else:
+		a[1].add_child(Look.text(Label.new(), "还没有打完一场。", 20, Look.DIM))
+	var note := Look.rich(RichTextLabel.new(), 16)
+	note.text = "[color=#8f866f]保住：这一场结束时，这个师还剩多少兵力。下一场的兵力按它比历史上多保住还是少保住来定【玩法】：照历史打法，兵力和单独打时一样。番号的对应来自各场的部队资料【史实】。[/color]"
+	a[1].add_child(note)
+	var foot := _foot("会战打完了。" if next == "" else "下一场：第%d场 %s" % [c.number(next), Session.about(next)["name"]], func() -> void: _open(_battle_page()))
+	var go := Look.main(Look.button("开始第%d场" % c.number(next) if next != "" else "看总结：会战的三个月", 50, 20))
+	go.size_flags_horizontal = Control.SIZE_SHRINK_END
+	go.custom_minimum_size.x = 300
+	go.pressed.connect(func() -> void:
+		if next == "":
+			Session.battle = c.order[-1]
+			Session.film = "ending.json"
+			get_tree().change_scene_to_file(Session.OPENING)
+			return
+		Session.campaign = true
+		_begin(next))
+	_buttons["campaign_next"] = go
+	foot.add_child(go)
+	foot.move_child(go, 1)
+	a[1].add_child(foot)
 	return a[0]
 
 
 # ---- choosing the course of events
 
 func _choice_page() -> Control:
-	var a := _sheet(Vector2(1480, 0), "从哪里开始？")
+	var c := Campaign.open() if Session.campaign else null
+	var a := _sheet(Vector2(1480, 0), "第%d场　%s：从哪里开始？" % [c.number(Session.battle), Session.about()["name"]] if c else "从哪里开始？")
+	if c:
+		var lines := c.roster(Session.battle, c.changes(BattleState.load_battle(Session.folder(), 0)))
+		if not lines.is_empty():
+			var r := Look.rich(RichTextLabel.new(), 18)
+			r.custom_minimum_size.x = 1400
+			r.text = "[color=#c9a24a]从前面几场带来的部队[/color]\n" + "\n".join(lines)
+			a[1].add_child(r)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	a[1].add_child(row)

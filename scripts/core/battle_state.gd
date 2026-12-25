@@ -43,6 +43,7 @@ var texts: Dictionary = {}     ## words that belong to this battle only
 var variant: Dictionary = {}   ## the chosen course of events, from "variants" in the data
 var shift := 0                 ## turns by which this course starts before the historical one
 var log: Array[Dictionary] = []    ## what the result page tells: {turn, k = "take" / "lost", id, side}
+var veterans: Dictionary = {}      ## unit id -> points of strength more (or less) than in the data: what the battle before left
 var rng := RandomNumberGenerator.new()
 var _rules: Dictionary = {}
 var _start_owners: Dictionary[String, String] = {}
@@ -826,6 +827,17 @@ func losses(side: String) -> int:
 		if u.side == side and u.arrived:
 			n += u.full_strength - u.strength
 	return n
+
+
+## Divisions that come from an earlier battle start stronger or weaker: unit id -> points. Before the battle starts the
+## counters are filled up to the new strength; later only what they can recover to changes.
+func apply_veterans(d: Dictionary) -> void:
+	for u in units:
+		var was := u.full_strength - int(veterans.get(u.id, 0))
+		u.full_strength = maxi(1, was + int(d.get(u.id, 0)))
+		if phase == Phase.DEPLOY or not u.arrived:
+			u.strength = u.full_strength
+	veterans = d.duplicate()
 
 
 ## Everything the side has or will get in this chapter.

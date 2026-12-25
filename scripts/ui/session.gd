@@ -16,6 +16,7 @@ static var level := 1                ## difficulty for a new battle
 static var slot := ""               ## saved game to open, "" for a new battle
 static var film := "opening.json"    ## which film the opening scene plays
 static var page := ""               ## page that the main menu opens with
+static var campaign := false         ## the new battle is part of the four battles played one after another
 static var teach := false            ## lead the player through the first turns of the new battle
 
 

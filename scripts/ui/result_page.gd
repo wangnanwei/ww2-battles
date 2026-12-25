@@ -9,11 +9,13 @@ const BETTER := ["decisive", "campaign", "partial"]
 
 var buttons: Dictionary[String, Button] = {}
 var state: BattleState
+var camp: Campaign               ## null when the battle was played alone
 var _h: Dictionary
 
 
-func _init(p_state: BattleState) -> void:
+func _init(p_state: BattleState, p_camp: Campaign = null) -> void:
 	state = p_state
+	camp = p_camp
 	_h = Session.json("history.json")
 	layer = 5
 	var dark := ColorRect.new()
@@ -67,12 +69,15 @@ func _init(p_state: BattleState) -> void:
 		keys.insert(2, ["last", "接着看：四行仓库"])
 	if state.texts.has("ending"):
 		keys.insert(2, ["ending", state.texts["ending"]])
+	if camp:
+		var next := camp.next_battle()
+		keys.insert(2, ["camp", "部队战绩，接着打第%d场" % camp.number(next) if next != "" else "会战打完了：看部队战绩"])
 	for k: Array in keys:
 		var b := Look.button(k[1], 48, 20)
 		b.pressed.connect(func() -> void: pressed.emit(k[0]))
 		buttons[k[0]] = b
 		row.add_child(b)
-	Look.main(buttons["last" if buttons.has("last") else "ending" if buttons.has("ending") else "menu"])
+	Look.main(buttons["camp" if camp else "last" if buttons.has("last") else "ending" if buttons.has("ending") else "menu"])
 
 
 func _column(to: Control, share: float, text: String) -> void:

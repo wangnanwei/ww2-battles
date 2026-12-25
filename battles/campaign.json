@@ -1,0 +1,34 @@
+{
+ "note": "会战模式：四场连着打。同一个师在后面的战役里再出现时，带着上一场剩下的兵力。formations 里按战役列出这个师的棋子。番号的对应来自各场 units.json 里的番号【史实】；兵力怎么增减是【玩法】。",
+ "order": ["shanghai_1937", "luodian_1937", "dachang_1937", "hangzhouwan_1937"],
+ "short": {"shanghai_1937": "市区攻坚", "luodian_1937": "罗店", "dachang_1937": "大场", "hangzhouwan_1937": "杭州湾"},
+ "par_note": "par：玩家打得和历史上差不多时，这个师大约剩下的兵力比例【玩法】。市区攻坚、罗店、大场三场伤亡都极重，罗店最重。下一场的兵力按“比 par 多保住多少”来定，所以照历史打法，下一场的兵力和数据里一样。",
+ "par": {"shanghai_1937": 0.6, "luodian_1937": 0.3, "dachang_1937": 0.5, "hangzhouwan_1937": 0.6},
+ "steps": [
+  {"from": 0.3, "change": 2, "word": "保存完好"},
+  {"from": 0.1, "change": 1, "word": "保存得好"},
+  {"from": -0.15, "change": 0, "word": "和历史上差不多"},
+  {"from": -0.35, "change": -1, "word": "伤亡很大"},
+  {"from": -9, "change": -2, "word": "打残了"}
+ ],
+ "column_most": 1,
+ "least": 2,
+ "formations": [
+  {"key": "88", "name": "第88师", "units": {"shanghai_1937": ["c523", "c524", "c527", "c528"], "dachang_1937": ["c88"], "hangzhouwan_1937": ["m88"]}},
+  {"key": "87", "name": "第87师", "units": {"shanghai_1937": ["c517", "c518", "c521", "c522"], "dachang_1937": ["c87"], "hangzhouwan_1937": ["m87"]}},
+  {"key": "36", "name": "第36师", "units": {"shanghai_1937": ["c215", "c216"], "dachang_1937": ["c36"], "hangzhouwan_1937": ["m36"]}},
+  {"key": "98", "name": "第98师", "units": {"shanghai_1937": ["c98"], "luodian_1937": ["c584", "c587"], "hangzhouwan_1937": ["m98"]}},
+  {"key": "tank", "name": "装甲兵团", "units": {"shanghai_1937": ["t1", "t2"]}},
+  {"key": "11", "name": "第18军 第11师", "units": {"luodian_1937": ["c62", "c66", "c61", "c65"], "hangzhouwan_1937": ["m11"]}},
+  {"key": "14", "name": "第14师", "units": {"luodian_1937": ["c79", "c83"], "hangzhouwan_1937": ["m14"]}},
+  {"key": "67", "name": "第67师", "units": {"luodian_1937": ["c401", "c402"]}},
+  {"key": "51", "name": "第74军 第51师", "units": {"luodian_1937": ["c302", "c306"], "hangzhouwan_1937": ["c151", "c153"]}},
+  {"key": "58", "name": "第74军 第58师", "units": {"luodian_1937": ["c172", "c174"], "hangzhouwan_1937": ["c172", "c174"]}},
+  {"key": "1", "name": "第1军 第1师", "units": {"dachang_1937": ["c1"], "hangzhouwan_1937": ["m1"]}},
+  {"key": "78", "name": "第1军 第78师", "units": {"dachang_1937": ["c78"], "hangzhouwan_1937": ["m78"]}},
+  {"key": "tax", "name": "税警总团", "units": {"dachang_1937": ["ctax"], "hangzhouwan_1937": ["mtax"]}},
+  {"key": "171", "name": "第171师", "units": {"dachang_1937": ["c511"], "hangzhouwan_1937": ["m171"]}},
+  {"key": "173", "name": "第48军 第173师", "units": {"dachang_1937": ["c517", "c519"], "hangzhouwan_1937": ["m173"]}},
+  {"key": "66a", "name": "第66军", "units": {"dachang_1937": ["c66"], "hangzhouwan_1937": ["m66"]}}
+ ]
+}

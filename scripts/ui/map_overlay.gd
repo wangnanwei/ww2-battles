@@ -20,6 +20,7 @@ var selected := ""                                     ## unit id
 var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there), "place", "hit" (can be attacked) or "work"
 var route: Array[Vector2i] = []
 var ways: Array[Vector2i] = []                         ## cells of the camps, tinted while a worn unit is chosen
+var vets: Dictionary = {}                             ## unit id -> change of strength: divisions from an earlier battle
 var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
 var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
 var _spots: Array[Dictionary] = []                     ## where the name plates of the far view stand, see _find_spots
@@ -618,7 +619,18 @@ func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) 
 		draw_string(font, o + Vector2(fw + 10 + tw - fs, -3), "疲", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("d9a441"))
 	var on := u.id == selected
 	draw_rect(box, Color("f0d890") if on else side.lightened(0.12), false, 3.0 if on else 2.0)
+	if vets.has(u.id):
+		_chevrons(o + Vector2(-h * 0.62, h * 0.5), h * 0.5, int(vets[u.id]))
 	used.append(box)
+
+
+## Marks of a division that comes from an earlier battle: one chevron, two when it comes stronger, a dull one when weaker.
+func _chevrons(at: Vector2, s: float, change: int) -> void:
+	var col := Color("d9b75a") if change >= 0 else Color("a0705e")
+	draw_rect(Rect2(at - Vector2(s * 0.62, s * 0.95), Vector2(s * 1.24, s * 1.9)), Color(0.1, 0.095, 0.085, 0.94))
+	for i in (2 if change > 0 else 1):
+		var y := at.y - s * 0.35 + i * s * 0.55 - (s * 0.27 if change > 0 else 0.0)
+		draw_polyline([Vector2(at.x - s * 0.45, y), Vector2(at.x, y + s * 0.4), Vector2(at.x + s * 0.45, y)], col, maxf(2.0, s * 0.2), true)
 
 
 func _works(u: BattleUnit) -> int:
@@ -635,6 +647,8 @@ func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
 		draw_string(font, q.position + Vector2(0, q.size.y * 0.5 + r.size.x * 0.1), str(works), HORIZONTAL_ALIGNMENT_CENTER, q.size.x, int(r.size.x * 0.28), Color("f1ebdc"))
 	if u.id == selected:
 		draw_rect(r.grow(2), Color("f0d890"), false, 3.0)
+	if vets.has(u.id):
+		_chevrons(r.position + Vector2(-r.size.x * 0.3, r.size.y * 0.5), r.size.x * 0.3, int(vets[u.id]))
 
 
 func _symbol_box(at: Vector2, z: float) -> Rect2:

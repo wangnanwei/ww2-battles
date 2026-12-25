@@ -35,12 +35,17 @@ var _push_until := 0            ## the same for the great counter-attack
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
 var tutorial: Tutorial           ## the guide through the first turns, when the player asked for it
+var camp: Campaign               ## the four battles one after another; null when this battle is played alone
+var deeds: Dictionary = {}       ## unit id -> {"took": [place names], "kills": n}: what the player's counters did, for the campaign
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	state = BattleState.load_battle(Session.folder(), 0, Session.course)
 	state.level = Session.level as BattleState.Level
+	if Session.campaign and Session.slot == "":
+		camp = Campaign.open()
+		state.apply_veterans(camp.changes(state))
 	map = state.map
 	ai = BattleAI.for_battle(state)
 	add_child(_world)
@@ -73,6 +78,7 @@ func _ready() -> void:
 	over.font = font
 	over.state = state
 	over.layer = units
+	over.vets = _vets()
 	ui.add_child(over)
 	hud.layer = 3
 	hud.setup(state, font, settings)
@@ -310,6 +316,7 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	hud.update(null, false)
 	over.queue_redraw()
 	await show_.play(e)
+	_tally(e)
 	var won := state.mark_news(_marks)
 	_marks = state.marks.duplicate()
 	_busy = false
@@ -570,10 +577,12 @@ func _end_turn() -> void:
 			break
 		for e in list:
 			if _far_march(e):           # nobody of ours is near: no need to go and look
+				_tally(e)
 				units.refresh()
 				over.queue_redraw()
 				continue
 			await show_.play(e, true)
+			_tally(e)
 			if e["k"] in ["attack", "ships", "air", "battery"] and e["dead"]:
 				lost.append(state.unit(e["target"]).name)
 			if not show_.off():
@@ -629,6 +638,10 @@ func _show_day(come: Array[BattleUnit]) -> void:
 	t += "\n\n[color=#b8aa84]历史上的这一天[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
 	if state.is_hypothesis() and state.turn == 1:
 		t += "\n\n[color=#c9a24a]【历史假设】[/color]" + state.texts["first_day"][state.variant["id"]]
+	if camp and state.turn == 1 and not over.vets.is_empty():
+		t += "\n\n[color=#c9a24a]从前面几场带来的部队[/color]"
+		for line: String in _vet_lines():
+			t += "\n" + line
 	if not come.is_empty():
 		t += "\n\n[color=#c9a24a]到达战场[/color]"
 		for u in come:
@@ -651,9 +664,12 @@ func _theatre() -> void:
 
 func _show_result() -> void:
 	hud.hide_toast()
+	if camp:
+		camp.record(state, deeds)
+		camp.save()
 	if _result:
 		_result.queue_free()
-	_result = ResultPage.new(state)
+	_result = ResultPage.new(state, camp)
 	_result.pressed.connect(_on_result)
 	add_child(_result)
 	hud.cover(true)
@@ -667,6 +683,7 @@ func _on_result(what: String) -> void:
 		"again":
 			Session.course = state.variant["id"]
 			Session.level = state.level
+			Session.campaign = camp != null
 			get_tree().reload_current_scene()
 		"ending":
 			Session.film = "ending.json"
@@ -674,6 +691,12 @@ func _on_result(what: String) -> void:
 		"last":
 			get_tree().change_scene_to_file(Session.LAST)
 		"menu":
+			get_tree().change_scene_to_file(Session.MENU)
+		"camp":          # the roster of the divisions, and the next battle
+			Session.campaign = true
+			var next := camp.next_battle()
+			Session.battle = next if next != "" else state.battle
+			Session.page = "campaign"
 			get_tree().change_scene_to_file(Session.MENU)
 
 
@@ -695,6 +718,9 @@ func _leave() -> void:
 func _save(slot: String) -> bool:
 	var d := state.to_dict()
 	d["when"] = "战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text().replace("　", "")
+	if camp:
+		d["campaign"] = {"veterans": state.veterans, "deeds": deeds}
+		d["when"] = "会战　" + d["when"]
 	return SaveFile.write(Session.save_name(slot), d)
 
 
@@ -708,6 +734,12 @@ func _load(slot: String, none: String) -> void:
 	if not SaveFile.exists(slot):
 		hud.toast(none)
 	elif state.from_dict(d):
+		var c: Variant = d.get("campaign")
+		camp = Campaign.open() if c is Dictionary and c.get("veterans") is Dictionary else null
+		state.apply_veterans(c["veterans"] if camp else {})
+		deeds = c["deeds"] if camp and c.get("deeds") is Dictionary else {}
+		Session.campaign = camp != null
+		over.vets = _vets()
 		if _result:
 			_result.queue_free()
 			_result = null
@@ -763,6 +795,8 @@ func _unit_text(u: BattleUnit) -> String:
 		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)
 	t += "\n[color=#b8aa84]地形[/color]　%s，减伤 %d%%" % [d["name"], d["cover"]]
+	if over.vets.has(u.id):
+		t += "\n" + _vet_line(u.id)
 	if state is FieldState and state.phase != BattleState.Phase.DEPLOY:
 		t += _field_text(u)
 	t += _fort_text(u.cell)
@@ -855,3 +889,56 @@ func _ways() -> Array[Vector2i]:
 				if (state as FieldState).is_camp(Vector2i(x, y)):
 					out.append(Vector2i(x, y))
 	return out
+
+
+# ---- the campaign: divisions that come from earlier battles
+
+## Counters of divisions that fought in an earlier battle of the campaign: unit id -> change of strength.
+func _vets() -> Dictionary:
+	var out := {}
+	if camp == null:
+		return out
+	for f: Dictionary in camp.in_battle(state.battle):
+		if camp.before(f, state.battle).is_empty():
+			continue
+		for id: String in f["units"][state.battle]:
+			out[id] = int(state.veterans.get(id, 0))
+	return out
+
+
+func _vet_line(id: String) -> String:
+	for f: Dictionary in camp.in_battle(state.battle):
+		if id in f["units"][state.battle]:
+			var b := camp.before(f, state.battle)
+			var n := int(state.veterans.get(id, 0))
+			return "[color=#c9a24a]老部队[/color]　%s在%s%s；这一场兵力%s" % [f["name"], camp.short[b["battle"]], camp.deeds_line(b), "不变" if n == 0 else "%+d" % n]
+	return ""
+
+
+## One line per division, for the first day's card.
+func _vet_lines() -> Array[String]:
+	return camp.roster(state.battle, state.veterans)
+
+
+## Keeps what the player's counters do, for the campaign's record of each division.
+func _tally(e: Dictionary) -> void:
+	if camp == null:
+		return
+	match e["k"]:
+		"move":
+			var u := state.unit(e["id"])
+			if u and u.side == BattleState.PLAYER and e["took"] != "":
+				var d: Dictionary = deeds.get(u.id, {"took": [], "kills": 0})
+				var n: String = state.texts.get("shorter", {}).get(e["took"], map.place(e["took"])["name"])
+				if not n in d["took"]:
+					d["took"].append(n)
+				deeds[u.id] = d
+		"attack":
+			var a := state.unit(e["id"])
+			var o := state.unit(e["target"])
+			for pair: Array in [[a, o, e["dead"]], [o, a, e.get("lost", false)]]:
+				var who: BattleUnit = pair[0]
+				if who and who.side == BattleState.PLAYER and pair[2]:
+					var d: Dictionary = deeds.get(who.id, {"took": [], "kills": 0})
+					d["kills"] = int(d["kills"]) + 1
+					deeds[who.id] = d
