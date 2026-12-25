@@ -195,6 +195,13 @@ func _side_panel() -> void:
 	box.add_child(help)
 
 
+## A part of the panel that a guide can point at: a button by its id, or "goals" for the list of objectives.
+func spot(id: String) -> Control:
+	if id == "goals":
+		return _goals
+	return _buttons.get(id)
+
+
 ## A battle in the making: there is a map to look at but nobody on it yet.
 func only_map() -> bool:
 	return state.units.is_empty()

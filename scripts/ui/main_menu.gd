@@ -217,13 +217,24 @@ func _choice_page() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	a[1].add_child(row)
+	var teach: Button = null
+	if FileAccess.file_exists(Session.folder() + "/tutorial.json"):      # only the first battle teaches
+		teach = Look.button("", 50, 19)
+		teach.toggle_mode = true
+		teach.toggled.connect(func(on: bool) -> void: teach.text = "边打边教：%s　　头两个回合一步一步带你玩" % ("开" if on else "关"))
+		teach.button_pressed = not _settings.taught
+		teach.toggled.emit(teach.button_pressed)
+		_buttons["teach"] = teach
 	for v: Dictionary in Session.json("units.json")["variants"]:
 		var what_if: bool = v["hypothesis"]
 		row.add_child(_card("【历史假设】" if what_if else "【史实】", v["name"], v["sub"], v["text"], v["facts"], "选择" + v["name"], what_if, "course_" + v["id"], func() -> void:
 			Session.course = v["id"]
 			Session.level = BattleState.Level.NORMAL
 			Session.slot = ""
+			Session.teach = teach != null and teach.button_pressed
 			get_tree().change_scene_to_file(Session.FIGHT)))
+	if teach:
+		a[1].add_child(teach)
 	var note := "下一步可以选难度，也可以调整部队的位置。"
 	if SaveFile.exists(Session.save_name("auto")):
 		note += "开始以后会覆盖这场战役的自动存档，手动保存的不受影响。"

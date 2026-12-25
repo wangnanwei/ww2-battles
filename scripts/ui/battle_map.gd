@@ -1,5 +1,8 @@
+class_name BattleScreen
 extends Node2D
 ## The battle screen: joins the rules (BattleState), the computer player and the effects to the map and the panel.
+
+signal stepped(what: String)     ## something happened that a guide may wait for: a button, an action, a turn
 
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
 const NIGHT := Color(0.60, 0.67, 0.84)
@@ -31,6 +34,7 @@ var _stop_until := 0            ## a second click before this time ends the batt
 var _push_until := 0            ## the same for the great counter-attack
 var _asked := Callable()        ## what happens when the forecast is confirmed
 var _asked_cell := HexMap.NONE
+var tutorial: Tutorial           ## the guide through the first turns, when the player asked for it
 
 
 func _ready() -> void:
@@ -91,6 +95,10 @@ func _ready() -> void:
 	if Session.slot != "":
 		_load(Session.slot, "找不到这个存档")
 		Session.slot = ""
+	elif Session.teach and FileAccess.file_exists(Session.folder() + "/tutorial.json"):
+		tutorial = Tutorial.new(self, Session.json("tutorial.json"))
+		add_child(tutorial)
+	Session.teach = false
 
 
 ## The same film grading that the approved sample uses.
@@ -167,6 +175,7 @@ func select(u: BattleUnit) -> void:
 	hud.describe(_unit_text(u) if u else _hint())
 	hud.update(u, false)
 	over.queue_redraw()
+	stepped.emit("select")
 
 
 func _forget() -> void:
@@ -307,6 +316,7 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	select(u if u and u.on_map() and state.phase == BattleState.Phase.PLAY else null)
 	_refresh()
 	_news(e, won)
+	stepped.emit(e["k"])
 	if state.phase == BattleState.Phase.OVER:
 		_show_result()
 
@@ -492,6 +502,7 @@ func _on_button(what: String) -> void:
 			_theatre()
 		"all":
 			cam.fly_to(map.size * 0.5, cam.limits().x)
+	stepped.emit(what)
 
 
 func _choose(mode: String, cells: Array[Vector2i]) -> void:
@@ -502,6 +513,7 @@ func _choose(mode: String, cells: Array[Vector2i]) -> void:
 	for c in cells:
 		over.marks[c] = "hit" if mode == "guns" else "work"
 	hud.update(_selected(), mode == "guns")
+	stepped.emit("mode")
 	hud.describe({"fall": "[color=#b8aa84]点旁边的一个虚线格，边打边退过去。每个部队一天只能用一次。[/color]", "blow": "[color=#b8aa84]点旁边的一座桥%s，把它毁掉。上面不能有人。我军自己也过不去了。[/color]" % ("或渡口" if state is RetreatState else ""), "guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
 		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]",
 		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}[mode])
@@ -545,6 +557,7 @@ func _end_turn() -> void:
 	var last := state.turn
 	select(null)
 	state.end_turn()
+	stepped.emit("end_turn")
 	_busy = true
 	show_.skip = false
 	_refresh()
@@ -593,6 +606,7 @@ func _end_turn() -> void:
 	said.append_array(won)
 	if not said.is_empty():
 		hud.toast("\n".join(said), 5.0 if said.size() > 1 or not won.is_empty() else 2.6)
+	stepped.emit("enemy_done")
 
 
 ## In the open country Japanese battalions march a long way before they meet anyone.

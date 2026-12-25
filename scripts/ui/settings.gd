@@ -13,12 +13,13 @@ var sound := true
 var music := 2          ## index into MUSIC
 var seen_opening := false       ## the film of the first battle; its name is older than the choice of battles
 var seen: PackedStringArray = []       ## battles whose film has been shown
+var taught := false     ## the guided first turns have been played through or skipped
 
 
 func _init() -> void:
 	var c := ConfigFile.new()
 	if c.load(FILE) == OK:
-		for k: String in ["speed", "shake", "flashes", "sound", "music", "seen_opening"]:
+		for k: String in ["speed", "shake", "flashes", "sound", "music", "seen_opening", "taught"]:
 			var v: Variant = c.get_value("show", k, get(k))
 			if typeof(v) == typeof(get(k)):        # the file may have been changed by hand
 				set(k, v)
@@ -40,4 +41,5 @@ func save() -> void:
 	c.set_value("show", "music", music)
 	c.set_value("show", "seen_opening", BattleState.FIRST in seen)
 	c.set_value("show", "seen", seen)
+	c.set_value("show", "taught", taught)
 	c.save(FILE)
