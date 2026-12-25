@@ -60,8 +60,24 @@ func _run() -> void:
 	_expect(t._z > 0.3, "能放大")
 	for i in 40:
 		t.zoom_at(Vector2(10, 10), 0.8)
-	var k: Array = t._d["ground"]
-	_expect(t._p([k[0], k[1]]).x <= 0.5 and t._p([k[0], k[1]]).y <= 0.5, "缩到最小，也不露出边")
+	var all: Rect2 = t._area()
+	var a0 := t._p([all.position.x, all.position.y])
+	var a1 := t._p([all.end.x, all.end.y])
+	_expect(a0.x >= -0.5 and a0.y >= -0.5 and a1.x <= t._box.size.x + 0.5 and a1.y <= t._box.size.y + 0.5 and (a0.x <= 0.5 or a0.y <= 0.5), "缩到最小，整个上海和浦东都在画面里")
+	_expect(all.end.x > 40000, "画到了浦东的海边")
+	for i in 30:
+		await process_frame
+	await _shot("t_all")
+	var narrow := t._box.size.x
+	t.buttons["wide"].button_pressed = true
+	for i in 10:
+		await process_frame
+	_expect(t._box.size.x > narrow + 300 and not t._side.visible and t.buttons["back_wide"].visible, "大图：收起说明，地图变宽，下面有返回")
+	await _shot("t_wide")
+	t.buttons["wide"].button_pressed = false
+	for i in 10:
+		await process_frame
+	_expect(t._side.visible, "再按一次，说明回来")
 	t.buttons["back"].pressed.emit()
 	for i in 4:
 		await process_frame
@@ -75,7 +91,12 @@ func _run() -> void:
 		b._on_button("start")
 		b._on_button("card_ok")
 		var before := JSON.stringify(b.state.to_dict())
-		b._on_button("theatre")
+		var key := InputEventKey.new()
+		key.keycode = KEY_M
+		key.pressed = true
+		root.push_input(key)
+		for i in 4:
+			await process_frame
 		t = _page(b)
 		_expect(t != null and t._live() and b.hud.card_open(), "战场上能打开：" + id)
 		await _shot("t_" + id)

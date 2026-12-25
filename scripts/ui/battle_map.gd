@@ -394,6 +394,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				_on_button("next")
 			KEY_Z:
 				_on_button("undo")
+			KEY_M:              # the whole theatre, at any time
+				if not hud.card_open():
+					_on_button("theatre")
 
 
 # ---- buttons

@@ -15,6 +15,8 @@ var state: BattleState             ## null in the main menu
 var day := 0                       ## index into the days of the data
 var _d: Dictionary
 var _ground := MapGround.new()
+var _outer := Sprite2D.new()       ## the coarse picture under the painted map, east to the sea
+var _side: Control                 ## the column of text, which can be folded away for a bigger map
 var _z := 0.0                     ## pixels on the screen for one unit of the map
 var _mid := Vector2.ZERO           ## the point of the map in the middle
 var _drag := false
@@ -62,7 +64,25 @@ func _init(p_state: BattleState = null) -> void:
 		b.pressed.connect(show_day.bind(i))
 		buttons["day%d" % i] = b
 		row.add_child(b)
+	var wide := Look.button("大图", 46, 20)
+	wide.toggle_mode = true
+	wide.custom_minimum_size.x = 110
+	wide.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var out := Look.button("返回", 46, 20)          # the one in the column is folded away with it
+	out.custom_minimum_size.x = 110
+	out.size_flags_horizontal = Control.SIZE_SHRINK_END
+	out.visible = false
+	out.pressed.connect(func() -> void: closed.emit())
+	buttons["back_wide"] = out
+	wide.toggled.connect(func(on: bool) -> void:
+		_side.visible = not on
+		out.visible = on
+		wide.text = "带说明" if on else "大图")
+	buttons["wide"] = wide
+	row.add_child(wide)
+	row.add_child(out)
 	var right := VBoxContainer.new()
+	_side = right
 	right.custom_minimum_size.x = SIDE
 	right.add_theme_constant_override("separation", 12)
 	all.add_child(right)
@@ -85,6 +105,13 @@ func _init(p_state: BattleState = null) -> void:
 
 func _ready() -> void:
 	_box.add_child(_world)
+	var o: Array = _d["outer"]
+	_outer.texture = load("res://battles/theatre/outer.webp")
+	_outer.centered = false
+	_outer.position = Vector2(o[0], o[1])
+	_outer.scale = Vector2.ONE * float(o[2])
+	_outer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_world.add_child(_outer)
 	var k: Array = _d["ground"]
 	_ground.setup("res://battles/theatre", Vector2(k[3], k[4]))
 	_ground.position = Vector2(k[0], k[1])
@@ -119,9 +146,11 @@ func _home() -> void:
 
 func _fit() -> void:
 	var a := _area()
-	_z = clampf(_z, maxf(_box.size.x / a.size.x, _box.size.y / a.size.y), NEAREST)
+	_z = clampf(_z, minf(_box.size.x / a.size.x, _box.size.y / a.size.y), NEAREST)      # far enough to see all of it
 	var half := _box.size * 0.5 / _z
-	_mid = _mid.clamp(a.position + half, a.end - half)
+	var lo := a.position + half
+	var hi := a.end - half
+	_mid = Vector2(clampf(_mid.x, lo.x, hi.x) if lo.x <= hi.x else a.get_center().x, clampf(_mid.y, lo.y, hi.y) if lo.y <= hi.y else a.get_center().y)
 	_world.scale = Vector2.ONE * _z
 	_world.position = _box.size * 0.5 - _mid * _z
 	var u: float = _d["ground"][2]
@@ -129,10 +158,11 @@ func _fit() -> void:
 	_ink.queue_redraw()
 
 
-## The painted part of the map.
+## All that can be shown: the painted part and the coarse picture east of it.
 func _area() -> Rect2:
 	var k: Array = _d["ground"]
-	return Rect2(k[0], k[1], float(k[3]) * k[2], float(k[4]) * k[2])
+	var o: Array = _d["outer"]
+	return Rect2(k[0], k[1], float(k[3]) * k[2], float(k[4]) * k[2]).merge(Rect2(o[0], o[1], float(o[3]) * o[2], float(o[4]) * o[2]))
 
 
 ## Enlarges the map around a point of the box.
@@ -264,7 +294,7 @@ func _paint() -> void:
 			_plate(_p(u["at"]), u["side"], u["name"] + ("？" if u["tag"] != "史实" else ""))
 	if _live():
 		_troops()
-	_write(Vector2(12, _box.size.y - 16), "滚轮放大缩小，按住拖动", 16, Look.DIM, 0.0)
+	_write(Vector2(12, _box.size.y - 16), "滚轮放大缩小，按住拖动；缩到最小能看到整个上海", 16, Look.DIM, 0.0)
 	if _lost:
 		for a: Dictionary in _loss()["arrows"]:
 			_arrow(_line(a["line"]), a["text"])
