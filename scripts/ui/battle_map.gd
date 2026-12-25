@@ -37,7 +37,7 @@ func _ready() -> void:
 	state = BattleState.load_battle(Session.folder(), 0, Session.course)
 	state.level = Session.level as BattleState.Level
 	map = state.map
-	ai = BattleAI.new(state)
+	ai = BattleAI.for_battle(state)
 	add_child(_world)
 	ground.setup(Session.folder() + "/map", map.size)
 	_world.add_child(ground)
@@ -162,6 +162,7 @@ func select(u: BattleUnit) -> void:
 					over.marks[c] = "stop" if _reach[c]["stop"] else "go"
 			for o in state.targets(u):
 				over.marks[o.cell] = "hit"
+	over.ways = _ways()
 	hud.describe(_unit_text(u) if u else _hint())
 	hud.update(u, false)
 	over.queue_redraw()
@@ -237,9 +238,15 @@ func _ask_attack(u: BattleUnit, o: BattleUnit) -> void:
 	t += "预计敌军损失　[color=#e8a090]%s[/color]（现有%d）\n" % [_span(f["hit"]), o.strength]
 	t += "预计我军损失　[color=#8fb7d6]%s[/color]（现有%d）" % [_span(f["back"]), u.strength]
 	var w := state.fort_for(o.cell, o.side)
+	var raid := state is FieldState and (state as FieldState).is_raid(u)
 	if not w.is_empty():
 		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
-		t += "\n[color=#b8aa84]工事没破，守军受到的伤害减半%s。[/color]" % ("，也不会被消灭" if w["kind"] == "fort" else "")
+		if not raid:
+			t += "\n[color=#b8aa84]工事没破，守军受到的伤害减半%s。[/color]" % ("，也不会被消灭" if w["kind"] == "fort" else "")
+	if raid:
+		t += "\n[color=#8fb7d6]夜袭：敌人的工事不起作用，我军挨的还击减半。[/color]"
+	if o.fresh:
+		t += "\n[color=#8fb7d6]敌人刚上岸，立足未稳，损失增加一半。[/color]"
 	if u.is_vehicle() and not state.infantry_beside(u.cell, u.side, u):
 		t += "\n[color=#d9a441]战车旁边没有步兵，损失会增加一半。[/color]"
 	_ask(o.cell, t, "进攻", func() -> void: _do(state.attack(u, o), u))
@@ -266,6 +273,8 @@ func _special(u: BattleUnit, c: Vector2i) -> void:
 			_do(state.lay_mine(u, c), u)
 		"sweep":
 			_do(state.sweep(u, c), u)
+		"regroup":
+			_do((state as FieldState).regroup(u, c), u)
 
 
 func _move(u: BattleUnit, c: Vector2i) -> void:
@@ -305,7 +314,7 @@ func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 				t.append("%s 发现了日军地雷" % u.name)
 			if e["took"] != "":
 				t.append("%s 占领 %s" % [u.name, map.place(e["took"])["name"]])
-		"attack", "guns", "ships":
+		"attack", "guns", "ships", "air", "battery":
 			if e["broke"]:
 				t.append("工事被打破了")
 			if e["dead"]:
@@ -313,9 +322,12 @@ func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 			if e.get("lost", false):
 				t.append("%s 被消灭" % state.unit(e["id"]).name)
 			if e.get("ruin", false):
-				t.append("这片街区变成了废墟，战车不能进入")
+				t.append(state.texts.get("ruin", "这片街区变成了废墟，战车不能进入"))
 		"build":
-			t.append("街垒修好了")
+			if state.unit(e["id"]).side == BattleState.PLAYER:
+				t.append("%s修好了" % state.forts[e["at"]]["name"])
+		"regroup":
+			t.append("%s 调到新的位置，还能调动 %d 个部队" % [state.unit(e["id"]).name, (state as FieldState).regroup_left])
 		"lay":
 			t.append("那里已经有日军地雷，没有埋成" if e["met"] else "地雷埋好了，还剩 %d 处" % state.mines_left)
 		"sweep":
@@ -409,6 +421,10 @@ func _on_button(what: String) -> void:
 			var u := _selected()
 			if u:
 				_choose(what, state.mine_cells(u) if what == "lay" else state.sweep_cells(u))
+		"regroup":
+			var u := _selected()
+			if u:
+				_choose(what, (state as FieldState).regroup_cells(u))
 		"guns":
 			if _mode == "guns":
 				select(null)
@@ -450,7 +466,8 @@ func _choose(mode: String, cells: Array[Vector2i]) -> void:
 		over.marks[c] = "hit" if mode == "guns" else "work"
 	hud.update(_selected(), mode == "guns")
 	hud.describe({"guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
-		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]"}[mode])
+		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]",
+		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去西边、南边的集结地，也可以去镇外防线附近。调动以后，这一回合不能再行动。[/color]"}[mode])
 	over.queue_redraw()
 
 
@@ -484,7 +501,7 @@ func _end_turn() -> void:
 			break
 		for e in list:
 			await show_.play(e, true)
-			if e["k"] in ["attack", "ships"] and e["dead"]:
+			if e["k"] in ["attack", "ships", "air", "battery"] and e["dead"]:
 				lost.append(state.unit(e["target"]).name)
 			if not show_.off():
 				_news(e)
@@ -506,7 +523,9 @@ func _end_turn() -> void:
 	if state.date() != state.date(last) or not come.is_empty():
 		_show_day(come)
 	if state.is_night():
-		said.append(state.date_text() + "　移动力减1，重炮不能开火")
+		said.append(state.date_text() + "　" + state.texts.get("night", "移动力减1，重炮不能开火"))
+	if state is FieldState:
+		said.append_array((state as FieldState).notices)
 	if not lost.is_empty():
 		said.append("被消灭：" + "、".join(lost))
 	var won := state.mark_news(before)
@@ -518,7 +537,11 @@ func _end_turn() -> void:
 
 func _show_day(come: Array[BattleUnit]) -> void:
 	var d := state.day_info()
-	var t := "[font_size=30]%s[/font_size]" % state.date_text()
+	var t := ""
+	var rest: Dictionary = state.texts.get("pause", {})
+	if not rest.is_empty() and state is FieldState and (state as FieldState).after_pause():
+		t = "[font_size=30]%s[/font_size]\n\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]\n\n[color=#c9a24a]休整[/color]　%s\n\n" % [rest["title"], rest["text"], rest["source"], rest["game"]]
+	t += "[font_size=30]%s[/font_size]" % state.date_text()
 	if d.get("weather", "") != "":
 		t += "　[color=#b8aa84]天气：%s[/color]" % d["weather"]
 	t += "\n\n[color=#b8aa84]历史上的这一天[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
@@ -527,7 +550,7 @@ func _show_day(come: Array[BattleUnit]) -> void:
 	if not come.is_empty():
 		t += "\n\n[color=#c9a24a]到达战场[/color]"
 		for u in come:
-			t += "\n%s　%s" % ["中国军队" if u.side == "CN" else "日军", u.full]
+			t += "\n%s　%s%s" % ["中国军队" if u.side == "CN" else "日军", u.full, "，在江边上岸" if u.fresh else ""]
 	hud.show_card(t)
 
 
@@ -640,6 +663,8 @@ func _unit_text(u: BattleUnit) -> String:
 		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)
 	t += "\n[color=#b8aa84]地形[/color]　%s，减伤 %d%%" % [d["name"], d["cover"]]
+	if state is FieldState and state.phase != BattleState.Phase.DEPLOY:
+		t += _field_text(u)
 	t += _fort_text(u.cell)
 	if u.side == BattleState.PLAYER and state.in_ship_range(u.cell):
 		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
@@ -660,6 +685,42 @@ func _cell_text(c: Vector2i, p: Dictionary) -> String:
 		return t + "部队不能进入" + ("" if d["shell"] else "，也不能炮击")
 	t += "[color=#b8aa84]步兵移动[/color] %d　[color=#b8aa84]战车移动[/color] %s　[color=#b8aa84]减伤[/color] %d%%" % [d["infantry"], str(d["vehicle"]) if d["vehicle"] > 0 else "不能进入", d["cover"]]
 	t += _fort_text(c)
+	if state is FieldState and not hud.only_map():
+		var f := state as FieldState
+		if f.is_town(c):
+			t += "\n[color=#d9a441]镇里不能挖战壕，挨飞机和炮弹时伤害加倍[/color]"
+		elif f.is_camp(c):
+			t += "\n[color=#8fb7d6]集结地：不动时恢复2点，每回合最多3个部队[/color]"
 	if state.in_ship_range(c):
 		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
 	return t
+
+
+## What the rules for the town battle add about a unit.
+func _field_text(u: BattleUnit) -> String:
+	var f := state as FieldState
+	var t := ""
+	if u.fresh:
+		t += "\n[color=#8fb7d6]刚上岸，立足未稳，这一回合受到的伤害增加一半[/color]"
+	if u in f.cut_off(u.side):
+		t += "\n[color=#d9a441]后路被切断，不能恢复兵力[/color]"
+	elif u.side == BattleState.PLAYER and u.strength < u.full_strength:
+		if f.is_camp(u.cell):
+			t += "\n[color=#8fb7d6]在集结地，不动就恢复2点（每回合最多3个部队）[/color]"
+		elif not state.near_enemy(u.cell, u.side):
+			t += "\n[color=#b8aa84]不动就恢复1点，到集结地恢复2点[/color]"
+	if u.side == BattleState.PLAYER and f.is_town(u.cell):
+		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸加倍[/color]"
+	return t
+
+
+## Cells to tint for the chosen unit: the camps, if it needs rest.
+func _ways() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var u := _selected()
+	if state is FieldState and u and u.side == BattleState.PLAYER and u.strength < u.full_strength and state.phase == BattleState.Phase.PLAY:
+		for y in map.rows:
+			for x in map.cols:
+				if (state as FieldState).is_camp(Vector2i(x, y)):
+					out.append(Vector2i(x, y))
+	return out

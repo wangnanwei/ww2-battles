@@ -133,7 +133,7 @@ func piece(id: String) -> Piece:
 
 
 func ship() -> Piece:
-	return _ships[0]
+	return _ships[0]         # only for battles with ships on the map
 
 
 func is_vehicle(p: Piece) -> bool:

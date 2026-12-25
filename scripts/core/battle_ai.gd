@@ -19,6 +19,11 @@ var _pushing := false
 var _blow: Array[BattleUnit] = []                ## attacker and target of the attack that follows the last move
 
 
+## The computer player that fits this battle: one that defends or one that attacks.
+static func for_battle(state: BattleState) -> BattleAI:
+	return load("res://scripts/core/field_ai.gd").new(state) if state is FieldState else BattleAI.new(state)
+
+
 func _init(state: BattleState) -> void:
 	s = state
 	var d: Dictionary = s.enemy_plan()

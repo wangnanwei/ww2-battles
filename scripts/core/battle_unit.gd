@@ -13,9 +13,12 @@ var id := ""
 var side := ""
 var name := ""
 var full := ""
+var short := ""           ## name for the small label on the map
 var kind := "infantry"
 var note := ""
 var tag := ""
+var zone := "C"          ## letter of the cells in "zones" where the player may place it before the battle
+var fresh := false        ## has just come ashore and is not in order yet
 var need := ""            ## place that must still be held by its side for it to arrive
 var turn := 1             ## turn of arrival
 var home := HexMap.NONE   ## historical starting cell, or where it enters
@@ -36,6 +39,8 @@ static func from_data(d: Dictionary) -> BattleUnit:
 	for k: String in ["id", "side", "name", "full", "kind", "note", "tag"]:
 		u.set(k, d[k])
 	u.need = d.get("need", "")
+	u.zone = d.get("zone", "C")
+	u.short = d.get("short", u.name)
 	u.turn = int(d["turn"])
 	u.full_strength = int(d["strength"])
 	u.strength = u.full_strength

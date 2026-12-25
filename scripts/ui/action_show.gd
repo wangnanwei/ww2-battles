@@ -136,9 +136,15 @@ func play(e: Dictionary, follow := false) -> void:
 		"attack":
 			SoundDesk.of(get_tree()).hush()
 			await _fight(e)
-		"guns", "ships":
+		"guns", "ships", "battery":
 			SoundDesk.of(get_tree()).hush()
 			await _shells(e)
+		"air":
+			SoundDesk.of(get_tree()).hush()
+			await _bombs(e)
+		"regroup":
+			layer.refresh()
+			await _look(e["at"])
 		"build", "lay", "sweep":
 			fx.puff(layer.spot(e["at"]) / S, Vector2(0, -20), 10, 46, 0.9, Color(0.5, 0.45, 0.36, 0.6))
 			await _wait(0.35)
@@ -266,12 +272,55 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece) -> void:
 		await _wait(0.12 * fx.rng.randf_range(0.7, 1.3))
 
 
+## Three aircraft come over; only their shadows are seen on the ground, then the bombs fall.
+func _bombs(e: Dictionary) -> void:
+	var to := layer.spot(e["at"])
+	var way := Vector2(-0.5, 0.86)
+	var flight := Node2D.new()
+	flight.position = to - way * 1500.0
+	flight.rotation = way.angle() + PI / 2
+	flight.draw.connect(_paint_flight.bind(flight))
+	layer.add_sibling(flight)
+	flight.modulate = layer.get_parent().modulate
+	var t := flight.create_tween()
+	t.tween_property(flight, "position", to + way * 2300.0, 1.75)
+	t.tween_callback(flight.queue_free)
+	fx.sound("engine", -2, 1.5)
+	await _wait(0.45)
+	fx.sound("whistle", -6, 1.15)
+	await _wait(0.35)
+	for i in 4:
+		var hit := to / S + way * (i - 1.5) * 34.0 + Vector2(fx.rng.randf_range(-46, 46), fx.rng.randf_range(-40, 14))
+		fx.explosion(hit, 86)
+		fx.sound("explosion", -4, 0.9)
+		await _wait(0.11)
+	_let_go()
+	_number(to, e["hit"], e["fort"])
+	await _wait(0.75)
+	if e["dead"]:
+		await _gone(layer.piece(e["target"]))
+
+
+func _paint_flight(n: Node2D) -> void:
+	for at: Vector2 in [Vector2(0, 0), Vector2(-250, 170), Vector2(250, 170)]:
+		var c := Color(0.05, 0.05, 0.04, 0.42)
+		var p := func(list: Array) -> PackedVector2Array: return PackedVector2Array(list.map(func(v: Vector2) -> Vector2: return at + v))
+		n.draw_colored_polygon(p.call([Vector2(-8, -62), Vector2(8, -62), Vector2(11, -20), Vector2(5, 66), Vector2(-5, 66), Vector2(-11, -20)]), c)
+		n.draw_colored_polygon(p.call([Vector2(-104, -26), Vector2(-96, -38), Vector2(-11, -40), Vector2(-11, -8), Vector2(-92, -8), Vector2(-104, -16)]), c)
+		n.draw_colored_polygon(p.call([Vector2(104, -26), Vector2(96, -38), Vector2(11, -40), Vector2(11, -8), Vector2(92, -8), Vector2(104, -16)]), c)
+		n.draw_colored_polygon(p.call([Vector2(-34, 50), Vector2(34, 50), Vector2(30, 64), Vector2(-30, 64)]), c)
+
+
 func _shells(e: Dictionary) -> void:
-	var ships: bool = e["k"] == "ships"
+	var ships: bool = e["k"] == "ships" and not state.ships.is_empty()
 	var to := layer.spot(e["at"]) / S
 	var n := 4 if ships else 3
 	for i in n:
 		var from := to + Vector2(-950, -420)       # the heavy guns stand off the map, to the north-west
+		if e["k"] == "ships":
+			from = to + Vector2(900, -620)         # ships out on the river that are not on the map
+		elif e["k"] == "battery":
+			from = to + Vector2(320, -760)
 		if ships:
 			var sh := layer.ship()
 			from = sh.muzzle(i) / S
@@ -280,7 +329,7 @@ func _shells(e: Dictionary) -> void:
 			if i % 2 == 0:
 				fx.sound("naval", -4)
 		elif i == 0:
-			fx.sound("howitzer", -8)
+			fx.sound("naval" if e["k"] == "ships" else "howitzer", -8)
 			fx.sound("whistle", -4)
 		var hit := to + Vector2(fx.rng.randf_range(-60, 60), fx.rng.randf_range(-70, 20))
 		fx.shell(from, hit, 1.1, 300, 10, func() -> void:

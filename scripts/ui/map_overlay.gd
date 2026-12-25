@@ -18,6 +18,7 @@ var layer: UnitLayer
 var selected := ""                                     ## unit id
 var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there), "place", "hit" (can be attacked) or "work"
 var route: Array[Vector2i] = []
+var ways: Array[Vector2i] = []                         ## cells of the camps, tinted while a worn unit is chosen
 var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
 var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
 var _spots: Array[Dictionary] = []                     ## where the name plates of the far view stand, see _find_spots
@@ -55,6 +56,9 @@ func _draw() -> void:
 	if show_names:      # names stay out of it: letters are sharp only on whole pixels
 		_roads(xf, view, z)
 		_areas(xf, view, z)
+	for c in ways:
+		if view.grow(200).has_point(map.center(c)) and not marks.has(c):
+			draw_colored_polygon(xf * map.corners(c), Color(0.45, 0.62, 0.78, 0.24))
 	if hover != HexMap.NONE:
 		_outline(xf, hover, Color(0.95, 0.9, 0.75, 0.7), 2.0)
 	if picked != HexMap.NONE:
@@ -538,25 +542,34 @@ func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) -> void:
 	var fs := 15 if z < 0.5 else 18
 	var side := Piece.CN if u.side == "CN" else Piece.JP
-	var tw := font.get_string_size(u.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tw := font.get_string_size(u.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var h := fs + 9.0
 	var fw := h * 0.95
 	var works := _works(u)
 	var wf := h * 1.5 if works > 0 else 0.0       # works still standing
-	var full := tw + fw + h + wf + 18.0
+	var pad := 18.0
+	var tight := works > 0 and tw + fw + h + wf + pad > map.hex * z      # would cover the neighbour's label: leave out the sign
+	if tight:
+		wf = h * 0.8
+		pad = 14.0
+	var full := tw + fw + h + wf + pad
 	var o := at - Vector2(full * 0.5, 0)
 	var box := Rect2(o, Vector2(full, h))
 	draw_rect(box, Color(0.1, 0.095, 0.085, 0.94))
 	draw_texture_rect(_flags[u.side], Rect2(o + Vector2(5, h * 0.18), Vector2(fw, h * 0.64)), false)
-	draw_string(font, o + Vector2(fw + 10, h * 0.5 + fs * 0.36), u.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("8f866f") if idle else PAPER)
+	draw_string(font, o + Vector2(fw + 10, h * 0.5 + fs * 0.36), u.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("8f866f") if idle else PAPER)
 	draw_rect(Rect2(o + Vector2(full - h - 2, 0), Vector2(h + 2, h)), side)
 	draw_string(font, o + Vector2(full - h - 2, h * 0.5 + fs * 0.36), str(held.get(u.id, u.strength)), HORIZONTAL_ALIGNMENT_CENTER, h + 2, fs, Color("f1ebdc"))
 	if wf > 0.0:
 		var q := Rect2(o + Vector2(full - h - 2 - wf, 0), Vector2(wf, h))
 		draw_rect(q, Color("5b574e"))
-		_wall_icon(q.position + Vector2(h * 0.42, h * 0.5), h * 0.26)
-		draw_string(font, q.position + Vector2(h * 0.7, h * 0.5 + fs * 0.36), str(works), HORIZONTAL_ALIGNMENT_CENTER, wf - h * 0.7, fs, Color("f1ebdc"))
-	if u.tired:
+		if not tight:
+			_wall_icon(q.position + Vector2(h * 0.42, h * 0.5), h * 0.26)
+		var left := 0.0 if tight else h * 0.7
+		draw_string(font, q.position + Vector2(left, h * 0.5 + fs * 0.36), str(works), HORIZONTAL_ALIGNMENT_CENTER, wf - left, fs, Color("f1ebdc"))
+	if u.fresh:
+		draw_string(font, o + Vector2(fw + 10, -3), "刚上岸", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("9cc4e4"))
+	elif u.tired:
 		draw_string(font, o + Vector2(fw + 10 + tw - fs, -3), "疲", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("d9a441"))
 	var on := u.id == selected
 	draw_rect(box, Color("f0d890") if on else side.lightened(0.12), false, 3.0 if on else 2.0)

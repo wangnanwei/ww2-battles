@@ -41,12 +41,14 @@ var _covered := false          ## the result page lies over everything
 var _level_note := Label.new()
 var _settings: GameSettings
 var _card_row := HBoxContainer.new()
+var _guns := true              ## does the player have heavy guns in this battle
 
 
 func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void:
 	state = p_state
 	_settings = p_settings
 	font = p_font
+	_guns = state.support.any(func(d: Dictionary) -> bool: return d["side"] == BattleState.PLAYER)
 	_side_panel()
 	_day_card()
 	_ask_box()
@@ -155,10 +157,11 @@ func _side_panel() -> void:
 	box.add_child(_play)
 	var r0 := HBoxContainer.new()
 	_play.add_child(r0)
-	_button(r0, "build", "修街垒", 34)
+	_button(r0, "build", state.texts.get("dig", "修街垒"), 34)
 	_button(r0, "lay", "埋地雷", 34)
 	_button(r0, "sweep", "排雷", 34)
 	_button(_play, "guns", "重炮", 34).toggle_mode = true
+	_button(_play, "regroup", "重新调动", 34)
 	var r1 := HBoxContainer.new()
 	_play.add_child(r1)
 	_button(r1, "next", "下一个部队")
@@ -395,6 +398,12 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	_buttons["lay"].disabled = sel == null or state.mine_cells(sel).is_empty()
 	_buttons["lay"].text = "埋地雷（%d）" % state.mines_left
 	_buttons["sweep"].disabled = sel == null or state.sweep_cells(sel).is_empty()
+	_buttons["guns"].visible = _guns
+	var f := state as FieldState
+	_buttons["regroup"].visible = f != null and mine and f.regroup_left > 0
+	if f:
+		_buttons["regroup"].disabled = sel == null or f.regroup_cells(sel).is_empty()
+		_buttons["regroup"].text = "重新调动这个部队（还能调 %d 个）" % f.regroup_left
 	_buttons["guns"].disabled = state.gun_targets().is_empty()
 	_buttons["guns"].button_pressed = aiming
 	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() else "重炮（还能打 %d 次）" % state.guns_left

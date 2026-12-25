@@ -55,9 +55,9 @@ var _undo: Array[Dictionary] = []
 
 
 static func load_battle(folder: String, p_seed := 0, course := "history") -> BattleState:
-	var s := BattleState.new()
-	s.map = HexMap.load_file(folder + "/map.json")
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder + "/units.json"))
+	var s: BattleState = load("res://scripts/core/field_state.gd").new() if d is Dictionary and d.get("rules", "") == "field" else BattleState.new()
+	s.map = HexMap.load_file(folder + "/map.json")
 	if s.map == null or not d is Dictionary:
 		push_error("读不到部队数据：" + folder)
 		return null
@@ -100,7 +100,7 @@ func use_variant(id: String) -> bool:
 	held.clear()
 	for m: Dictionary in _rules["victory"]["marks"]:
 		marks[m["id"]] = false
-		if m.has("hold"):
+		if m.has("turns"):
 			held[m["id"]] = 0
 	for k: String in _rules["owners"]:
 		owners[k] = _rules["owners"][k]
@@ -155,7 +155,7 @@ func is_night(t := turn) -> bool:
 
 ## Month and day in one number, 814 for the 14th of August, so that dates can be compared.
 func date(t := turn) -> int:
-	var d := _first_day + (t - 1) / 2
+	var d := _first_day + (t - 1) / 2 + (int(_rules["pause"]["days"]) if _rules.has("pause") and t > int(_rules["pause"]["after"]) else 0)
 	var m := _month
 	while d > _days_in(m):
 		d -= _days_in(m)
@@ -277,9 +277,9 @@ func deploy_cells(u: BattleUnit) -> Dictionary[Vector2i, bool]:
 	for y in map.rows:
 		for x in map.cols:
 			var c := Vector2i(x, y)
-			if _zones[y][x] == "C" and can_enter(c, u) and not near_enemy(c, u.side):
+			if _zones[y][x] == u.zone and can_enter(c, u) and not near_enemy(c, u.side):
 				var o := unit_at(c)
-				if o == null or (o != u and can_enter(u.cell, o)):
+				if o == null or (o != u and o.zone == u.zone and can_enter(u.cell, o)):
 					out[c] = true
 	return out
 
@@ -763,11 +763,9 @@ func finish_enemy() -> Array[BattleUnit]:
 	if phase != Phase.ENEMY:
 		return come
 	_rest(ENEMY)
-	for m: Dictionary in _rules["victory"]["marks"]:
-		if m.has("hold"):
-			held[m["id"]] = held[m["id"]] + 1 if owners[m["hold"]] == PLAYER else 0
-			if held[m["id"]] >= int(m["turns"]):
-				marks[m["id"]] = true
+	_count_marks()
+	if phase == Phase.OVER:
+		return come
 	if turn >= turns:
 		_finish()
 		return come
@@ -778,7 +776,7 @@ func finish_enemy() -> Array[BattleUnit]:
 		if u.need != "" and owners[u.need] != u.side:
 			u.cancelled = true
 			continue
-		var c := _free_cell(u)
+		var c := _entry(u)
 		if c != HexMap.NONE:
 			u.cell = c
 			u.arrived = true
@@ -788,6 +786,20 @@ func finish_enemy() -> Array[BattleUnit]:
 	phase = Phase.PLAY
 	_refresh(PLAYER)
 	return come
+
+
+## Achievements that take several turns, counted when both sides have moved.
+func _count_marks() -> void:
+	for m: Dictionary in _rules["victory"]["marks"]:
+		if m.has("hold"):
+			held[m["id"]] = held[m["id"]] + 1 if owners[m["hold"]] == PLAYER else 0
+			if held[m["id"]] >= int(m["turns"]):
+				marks[m["id"]] = true
+
+
+## Where a unit that arrives now is put.
+func _entry(u: BattleUnit) -> Vector2i:
+	return _free_cell(u)
 
 
 ## Nearest cell to its entry where the unit may stand.

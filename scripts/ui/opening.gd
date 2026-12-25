@@ -151,7 +151,7 @@ func _paint_rivers() -> void:
 	for i in _shores.size():
 		_line(_shores[i], _boxes[i], Color8(45, 55, 54), 2.0 / _z)
 	for i in _streams.size():
-		var big: bool = i in [3, 5]        # the Huangpu
+		var big: bool = i in _region.get("wide", [3, 5])        # the Huangpu
 		_line(_streams[i], _boxes[_shores.size() + i], WATER, maxf((330.0 if big else 70.0), (3.0 if big else 1.8) / _z))
 
 
