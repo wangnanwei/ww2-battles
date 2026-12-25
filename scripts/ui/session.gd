@@ -5,6 +5,7 @@ extends RefCounted
 const BATTLES := "res://battles"
 const MENU := "res://scenes/main_menu.tscn"
 const OPENING := "res://scenes/opening.tscn"
+const LAST := "res://scenes/warehouse.tscn"        ## the short fight that follows the third battle
 const FIGHT := "res://scenes/battle_map.tscn"
 
 static var battle := BattleState.FIRST    ## folder of the battle that all screens deal with

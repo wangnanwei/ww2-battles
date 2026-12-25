@@ -624,6 +624,8 @@ func _on_result(what: String) -> void:
 			Session.course = state.variant["id"]
 			Session.level = state.level
 			get_tree().reload_current_scene()
+		"last":
+			get_tree().change_scene_to_file(Session.LAST)
 		"menu":
 			get_tree().change_scene_to_file(Session.MENU)
 

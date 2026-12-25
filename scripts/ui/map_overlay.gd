@@ -110,6 +110,8 @@ func _bridges(xf: Transform2D, view: Rect2, z: float) -> void:
 			if view.grow(200).has_point(map.center(c)):
 				draw_colored_polygon(xf * map.corners(c), Color(0.45, 0.62, 0.78, 0.34))
 				_outline(xf, c, Color("8fb7d6"), 3.0)
+		if z < 0.2:                 # the hatched cells are enough, words would cover one another
+			continue
 		var t := "撤退口（每回合%d个）" % int(e["limit"])
 		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var at := xf * mid

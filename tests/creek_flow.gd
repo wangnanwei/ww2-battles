@@ -40,6 +40,7 @@ func _run() -> void:
 	_expect(b.state is CreekState, "进了第三场")
 	await _shot("e_deploy")
 	b.settings.speed = 2
+	b.state.level = BattleState.Level.EASY
 	await _press(b.hud._buttons["start"])
 	await _shot("e_day1")
 	await _press(b.hud._buttons["card_ok"])
@@ -89,5 +90,7 @@ func _run() -> void:
 		b._show_result()
 	_expect(pushed and b._result != null, "打完，出结算")
 	await _shot("i_result")
+	await _press(b._result.buttons["last"])
+	await _scene(Session.LAST)
 	print("第三场流程：", "全部通过" if ok else "有没通过的")
 	SoundDesk.of(self).quit()
