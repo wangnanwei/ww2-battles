@@ -193,18 +193,20 @@ func _settings_page() -> Control:
 # ---- choosing the battle
 
 func _battle_page() -> Control:
-	var a := _sheet(Vector2(1720, 0), "打哪一场？")
+	var a := _sheet(Vector2(1780, 0), "打哪一场？")
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 20)
 	a[1].add_child(grid)
 	for b: Dictionary in Session.battles():
 		grid.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "先看地图", false, "battle_" + b["id"], func() -> void: _begin(b["id"]), true))
 		_buttons["battle_" + b["id"]].disabled = not b["ready"] and not b["map"]
-	var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))       # the short fight stands beside the battles
-	grid.add_child(_card(w["card"]["date"], w["title"], "", w["card"]["text"], w["card"]["facts"], "选择" + w["title"], false, "last", func() -> void: get_tree().change_scene_to_file(Session.LAST), true))
-	a[1].add_child(_foot("前三场分开存档，互不影响。四行仓库不存档。", _close))
+		if b["id"] != Session.LAST_AFTER:
+			continue
+		var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))       # the short fight stands beside the battles
+		grid.add_child(_card(w["card"]["date"], w["title"], "", w["card"]["text"], w["card"]["facts"], "选择" + w["title"], false, "last", func() -> void: get_tree().change_scene_to_file(Session.LAST), true))
+	a[1].add_child(_foot("各场战役分开存档，互不影响。四行仓库不存档。", _close))
 	return a[0]
 
 
@@ -225,7 +227,18 @@ func _choice_page() -> Control:
 	var note := "下一步可以选难度，也可以调整部队的位置。"
 	if SaveFile.exists(Session.save_name("auto")):
 		note += "开始以后会覆盖这场战役的自动存档，手动保存的不受影响。"
-	a[1].add_child(_foot(note, func() -> void: _open(_battle_page())))
+	var foot := _foot(note, func() -> void: _open(_battle_page()))
+	if Session.json("texts.json").has("ending"):     # the campaign in one minute
+		var b := Look.button("看总结：会战的三个月", 46, 19)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.custom_minimum_size.x = 260
+		b.pressed.connect(func() -> void:
+			Session.film = "ending.json"
+			get_tree().change_scene_to_file(Session.OPENING))
+		_buttons["ending"] = b
+		foot.add_child(b)
+		foot.move_child(b, 1)
+	a[1].add_child(foot)
 	return a[0]
 
 
@@ -257,7 +270,7 @@ func _card(kind: String, heading: String, sub: String, text: String, facts: Arra
 	if sub != "":
 		box.add_child(Look.text(Label.new(), sub, 21, Look.DIM))
 	var r := Look.rich(RichTextLabel.new(), 20)
-	r.custom_minimum_size = Vector2(600, 0 if low else 250)
+	r.custom_minimum_size = Vector2(510 if low else 600, 0 if low else 250)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r.text = text + "\n\n" + "\n".join(facts.map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
 	box.add_child(r)

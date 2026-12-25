@@ -56,7 +56,7 @@ var _undo: Array[Dictionary] = []
 
 static func load_battle(folder: String, p_seed := 0, course := "history") -> BattleState:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder + "/units.json"))
-	var s: BattleState = load("res://scripts/core/%s_state.gd" % d["rules"]).new() if d is Dictionary and d.get("rules", "") in ["field", "creek"] else BattleState.new()
+	var s: BattleState = load("res://scripts/core/%s_state.gd" % d["rules"]).new() if d is Dictionary and d.get("rules", "") in ["field", "creek", "retreat"] else BattleState.new()
 	s.map = HexMap.load_file(folder + "/map.json")
 	if s.map == null or not d is Dictionary:
 		push_error("读不到部队数据：" + folder)

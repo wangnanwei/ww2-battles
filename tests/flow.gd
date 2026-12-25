@@ -51,7 +51,7 @@ func _scene(file: String) -> Node:
 
 
 func _run() -> void:
-	for f in ["saves/manual.json", "saves/auto.json", "saves/luodian_manual.json", "saves/luodian_auto.json", "saves/dachang_manual.json", "saves/dachang_auto.json", "settings.cfg"]:
+	for f in ["saves/manual.json", "saves/auto.json", "saves/luodian_manual.json", "saves/luodian_auto.json", "saves/dachang_manual.json", "saves/dachang_auto.json", "saves/hangzhouwan_manual.json", "saves/hangzhouwan_auto.json", "settings.cfg"]:
 		DirAccess.remove_absolute("user://" + f)
 	change_scene_to_file(Session.MENU)
 	var m := await _scene(Session.MENU)
@@ -191,7 +191,7 @@ func _run() -> void:
 	b = await _scene(Session.FIGHT)
 	_expect(b.state.turn == 17 and b.state.level == 0 and b.hud._buttons["stop"].visible, "旧版的存档能继续，已经得到的胜利还在")
 	await _shot("a_old_save")
-	for f in ["saves/manual.json", "saves/auto.json", "saves/luodian_manual.json", "saves/luodian_auto.json", "saves/dachang_manual.json", "saves/dachang_auto.json", "settings.cfg"]:
+	for f in ["saves/manual.json", "saves/auto.json", "saves/luodian_manual.json", "saves/luodian_auto.json", "saves/dachang_manual.json", "saves/dachang_auto.json", "saves/hangzhouwan_manual.json", "saves/hangzhouwan_auto.json", "settings.cfg"]:
 		DirAccess.remove_absolute("user://" + f)
 	print("流程测试：", "全部通过" if ok else "有没通过的")
 	change_scene_to_file(Session.MENU)

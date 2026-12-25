@@ -65,12 +65,14 @@ func _init(p_state: BattleState) -> void:
 	var keys := [["look", "看看战场"], ["again", "再打一次"], ["menu", "回主菜单"]]
 	if state.texts.has("last"):
 		keys.insert(2, ["last", "接着看：四行仓库"])
+	if state.texts.has("ending"):
+		keys.insert(2, ["ending", state.texts["ending"]])
 	for k: Array in keys:
 		var b := Look.button(k[1], 48, 20)
 		b.pressed.connect(func() -> void: pressed.emit(k[0]))
 		buttons[k[0]] = b
 		row.add_child(b)
-	Look.main(buttons["last" if buttons.has("last") else "menu"])
+	Look.main(buttons["last" if buttons.has("last") else "ending" if buttons.has("ending") else "menu"])
 
 
 func _column(to: Control, share: float, text: String) -> void:

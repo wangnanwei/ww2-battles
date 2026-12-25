@@ -455,7 +455,11 @@ func _bad_saves() -> void:
 	check(q.from_dict(JSON.parse_string(text)) and JSON.stringify(q.to_dict()) == text, "好存档照常读取")
 	# on disk; the player's own files are put back afterwards
 	var mine := {}
-	for f: String in ["user://saves/auto.json", "user://saves/manual.json", GameSettings.FILE]:
+	var files: Array[String] = [GameSettings.FILE]
+	for b: Dictionary in Session.battles():
+		for kind: String in ["auto", "manual"]:
+			files.append("user://saves/%s%s.json" % [b["saves"], kind])
+	for f in files:
 		if FileAccess.file_exists(f):
 			mine[f] = FileAccess.get_file_as_string(f)
 			DirAccess.remove_absolute(f)
