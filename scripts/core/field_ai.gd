@@ -58,6 +58,11 @@ func _paths(goal: Vector2i) -> Dictionary[Vector2i, int]:
 	return best
 
 
+## The easy level errs less often than in the first battle: an attacker that stands still is no enemy at all.
+func _slip() -> bool:
+	return s.level == BattleState.Level.EASY and s.rng.randf() < 0.1
+
+
 func _far(c: Vector2i, goal: Vector2i) -> int:
 	return _paths(goal).get(c, 99)
 

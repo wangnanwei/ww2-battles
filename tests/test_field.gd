@@ -111,6 +111,7 @@ func _night() -> void:
 		s._dig(b.cell, "JP")
 		var dug := s._attack_force(a, b)
 		check(is_equal_approx(dug, plain * (1.0 if night else 0.5)), "工事%s" % ("夜袭时不起作用" if night else "白天减半"))
+		check(is_equal_approx(plain, 3.0 * (1.0 - s.terrain(b.cell)["cover"] / 100.0 * (0.5 if night else 1.0))), "地形掩护%s" % ("夜袭时减半" if night else "白天照常"))
 		var back := s._answer_force(a, b)
 		check(is_equal_approx(back, 3.0 * (0.95 if s.map.terrain_key(a.cell) == "A" else 1.0) * (0.5 if night else 1.0)), "还击%s" % ("减半" if night else "照常"))
 		s.phase = BattleState.Phase.ENEMY
@@ -122,7 +123,7 @@ func _night() -> void:
 		s.level = lv as BattleState.Level
 		s.phase = BattleState.Phase.ENEMY
 		s._refresh("JP")
-		check(s.air_left == lv + 1 and s.battery_left == 1, "难度%d的飞机，8月28日起有山炮" % lv)
+		check(s.air_left == [2, 2, 3][lv] and s.battery_left == 1, "难度%d的飞机，8月28日起有山炮" % lv)
 
 
 func _town() -> void:
@@ -244,17 +245,19 @@ func _pause() -> void:
 	_put(s, "c62", Vector2i(5, 28), 4)
 	_put(s, "c66", Vector2i(13, 25), 4)
 	_put(s, "c61", Vector2i(20, 24), 4)
-	_put(s, "j431", Vector2i(14, 17), 4)
-	s.unit("j431").moved = true
+	_put(s, "j441", Vector2i(14, 17), 4)
+	s.unit("j441").moved = true
+	_put(s, "j431", Vector2i(18, 4), 7)
 	s.end_turn()
 	check(s.regroup_left == 0, "休整以前不能调动")
 	var before := s.unit("c62").strength
 	s.finish_enemy()
 	check(s.date() == 902 and s.after_pause(), "跳到9月2日")
 	check(s.unit("c62").strength == before + 3 and s.unit("c66").strength == 6, "休整：集结地3点，别处1点")
-	check(s.unit("j431").strength == 6, "日军恢复：这一回合1点，休整1点：%d" % s.unit("j431").strength)
+	check(s.unit("j441").strength == 6, "日军恢复：这一回合1点，休整1点：%d" % s.unit("j441").strength)
 	check(not s.fort_for(Vector2i(14, 17), "JP").is_empty(), "日军修好战壕")
 	check(s.regroup_left == 3, "可以调动3个")
+	check(not s.unit("j431").on_map() and s.unit("j431").strength == 8 and s.log.is_empty(), "第43联队的大队调走，不算被消灭")
 	var u := s.unit("c61")
 	var to := s.regroup_cells(u)
 	check(not to.is_empty() and to.all(func(c: Vector2i) -> bool: return not s.near_enemy(c, "CN") and s.unit_at(c) == null), "调动的位置都安全")

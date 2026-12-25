@@ -93,12 +93,13 @@ d = {
     "month": 8,
     "pause": {"after": 14, "days": 3},
     "field": {
-        "air": {"sorties": [1, 2, 3], "soft": 2, "fort": 2},
+        "air": {"sorties": [2, 2, 3], "soft": 1.75, "fort": 1},
         "battery": {"day": 1, "from": 828, "soft": 2, "fort": 2},
         "camp": {"west": 1, "from_row": 12, "south": 28, "beds": 3, "rest": 2},
-        "pause": {"camp": 3, "front": 1, "regroup": 3},
+        "pause": {"camp": 3, "front": 1, "regroup": 3, "leave": ["j431", "j433"]},
         "line": LINE,
         "heavy_loss": 0.75,
+        "raid_cover": 0.5,
     },
     "units": units,
     "zones": zones,
@@ -107,7 +108,7 @@ d = {
     "days": [{"month": a, "day": b, "text": c, "weather": "", "source": s} for a, b, c, s in days],
     "ships": [],
     "support": [
-        {"side": "JP", "name": "日军飞机", "note": "每个白天出动2次（简单1次，困难3次），全图都能打。夜间不出动。"},
+        {"side": "JP", "name": "日军飞机", "note": "每个白天出动2次（困难3次），全图都能打。夜间不出动。"},
         {"side": "JP", "name": "江上的军舰", "note": "能打到离长江8格以内，白天2次，夜间1次且伤害减半。打不到罗店。"},
         {"side": "JP", "name": "山炮兵第11联队", "note": "8月28日起，每个白天1次，只能打日军步兵旁边的目标。"},
     ],
@@ -117,7 +118,7 @@ d = {
     "counterattack": [0, 0],
     "victory": {
         "marks": [
-            {"id": "cut", "cut": 2, "turns": 2, "news": "连续2回合切断了日军2个大队的后路。最后罗店在手里，就是决定性胜利"},
+            {"id": "cut", "cut": 1, "turns": 2, "news": "连续2回合切断了日军的后路。最后罗店在手里，就是决定性胜利"},
             {"id": "held12", "count": "luodian", "turns": 12, "news": "累计坚守罗店满12回合。最后罗店在手里，就是战役胜利"},
             {"id": "held5", "count": "luodian", "turns": 5, "news": "累计坚守罗店满5回合"},
             {"id": "line_lost", "enemy_hold": LINE, "n": 2, "turns": 2, "news": ""},
@@ -138,10 +139,10 @@ d = {
     "variants": [
         {"id": "history", "name": "历史路线", "sub": "8月23日白天开始，共22回合", "hypothesis": False, "first_day": 23, "turns": 22, "shift": 0,
          "text": "日军已经上岸，先头部队逼近罗店，镇上几乎没有守军。援军会按历史上的日期陆续赶到。",
-         "facts": ["开局只有镇上的少量守军和刚赶到的第62团", "第11师当夜和次日到齐，第67师、第98师、第14师随后到达", "8月30日至9月1日用一张卡片带过"]},
+         "facts": ["开局只有镇上的少量守军和刚赶到的第62团", "第11师当夜和次日到齐，第67师、第98师、第14师随后到达", "罗店最后在手里，累计守满12回合，就是战役胜利；失守了，但守过5回合、镇外防线还在，是接近历史"]},
         {"id": "early", "name": "提前设防", "sub": "8月23日白天开始，共22回合", "hypothesis": True, "first_day": 23, "turns": 22, "shift": 0,
          "text": "历史上日军登陆时，罗店几乎没有设防。这里假设第11师有一个团提前进驻，并且挖好了战壕。",
-         "facts": ["开局时第61团已经在罗店，镇外有3处战壕", "第14师晚到2个回合", "其余部队和日军的日期不变"],
+         "facts": ["开局时第61团已经在罗店，镇外有3处战壕", "第14师晚到2个回合", "其余部队和日军的日期不变，胜负条件相同"],
          "place": {"c61": [13, 20], "c0": [13, 21]}, "trenches": [[13, 18], [14, 20], [15, 19]], "late": {"c79": 15, "c83": 15}},
     ],
 }

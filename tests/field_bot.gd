@@ -54,6 +54,8 @@ func play() -> void:
 		if s.phase != BattleState.Phase.PLAY:
 			return
 		if u.on_map():
+			if prey and not prey.on_map():      # wiped out: the others go for the next one
+				prey = _prey()
 			_unit(u, prey)
 
 
@@ -69,13 +71,22 @@ func _prey() -> BattleUnit:
 		if d > (6 if style == "cut" else 3):
 			continue
 		var near := 0
+		var men := 0.0
 		for u in s.side_units("CN"):
-			if s.map.distance(u.cell, o.cell) <= 4 and u.strength >= 4:
+			if s.map.distance(u.cell, o.cell) <= 4 and u.strength >= 3 and not u.acted and not u.tired:
 				near += 1
-		var x := near * 1.0 - o.strength * 0.5 - d * 0.6 + (3.0 if o.cell == _town else 0.0)
+				men += u.strength
+		var room := 0                   # cells from which it can be attacked
+		for c in s.map.neighbors(o.cell):
+			if s.unit_at(c) == null and s.map.can_enter(c, HexMap.Mover.INFANTRY) or s.unit_at(c) and s.unit_at(c).side == "CN":
+				room += 1
+		if room == 0:
+			continue
+		var dead := minf(men / maxi(1, near) * mini(near, room) * 0.3 * (1.0 - s.terrain(o.cell)["cover"] / 100.0), o.strength)
+		var x := dead * 0.8 + (3.0 if dead >= o.strength else 0.0) - d * 0.7 + (3.0 if o.cell == _town else 0.0)
 		if style == "cut":
 			x += (_town.y - o.cell.y) * 0.5
-		if near >= (3 if o.strength > 7 else 2) and x > top:
+		if (near >= (3 if o.strength > 7 else 2) or men > 0 and s.turn == s.turns) and x > top:
 			top = x
 			best = o
 	return best
@@ -147,6 +158,8 @@ func _unit(u: BattleUnit, prey: BattleUnit) -> void:
 				x -= maxi(0, near - 1) * 0.6
 		else:
 			x += -0.8 * _far(c) + cover * 2.0
+			if style == "town":            # crowds into the houses and lets the enemy come
+				x += (4.0 if s.is_town(c) else 0.0) - gain * 0.6
 			if c == _town and s.unit_at(c) == u:
 				x += 2.0
 		if s.place_at(c) != "" and s.owners[s.place_at(c)] == "JP" and not rest:

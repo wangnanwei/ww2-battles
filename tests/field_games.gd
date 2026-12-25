@@ -21,10 +21,17 @@ func _series(n: int, lv: int, st: String) -> void:
 	for g in n:
 		var s: FieldState = BattleState.load_battle("res://battles/luodian_1937", g + 1, "early" if OS.get_environment("COURSE") == "early" else "history")
 		s.level = lv as BattleState.Level
+		if OS.get_environment("TUNE") != "":        # try other numbers without touching the data
+			for k: Array in JSON.parse_string(OS.get_environment("TUNE")):
+				var at: Variant = s._rules
+				for i in range(0, k.size() - 2):
+					at = at[k[i]]
+				at[k[-2]] = k[-1]
 		s.start()
 		var bot := FieldBot.new(s, st)
 		var ai := BattleAI.for_battle(s)
 		var guard := 0
+		var most := 0           # most battalions cut off at once
 		while s.phase != BattleState.Phase.OVER and guard < 60:
 			guard += 1
 			bot.play()
@@ -46,7 +53,9 @@ func _series(n: int, lv: int, st: String) -> void:
 					break
 			if OS.get_environment("TRACE") == "1":
 				print(s.date_text(), " 罗店", s.owners["luodian"], " 易手", s.flips("luodian"), " 损失", s.losses("CN"), "/", s.losses("JP"), " 防线", s.line_left(), " 切断", s.cut_off("JP").size(), "/", s.cut_off("CN").size(),
-					"  日 ", " ".join(s.side_units("JP").map(func(u: BattleUnit) -> String: return "%s%d@%d,%d" % [u.id, u.strength, u.cell.x, u.cell.y])))
+					"\n   中 ", " ".join(s.side_units("CN").map(func(u: BattleUnit) -> String: return "%s:%d@%d,%d" % [u.id, u.strength, u.cell.x, u.cell.y])),
+					"\n   日 ", " ".join(s.side_units("JP").map(func(u: BattleUnit) -> String: return "%s:%d@%d,%d" % [u.id, u.strength, u.cell.x, u.cell.y])))
+			most = maxi(most, s.cut_off("JP").size())
 			s.finish_enemy()
 		if guard >= 60:
 			print("卡住了：种子 ", g + 1)
@@ -57,9 +66,10 @@ func _series(n: int, lv: int, st: String) -> void:
 		sum["held"] += s.held_turns()
 		sum["flips"] += s.flips("luodian")
 		sum["turn"] += s.turn
+		sum["cut"] = sum.get("cut", 0.0) + most
 	var line := "%s %-8s" % [["简单", "普通", "困难"][lv], st]
 	for k: String in NAMES:
 		line += "%s %d%%  " % [NAMES[k], roundi(100.0 * count.get(k, 0) / n)]
-	print(line, "损失 中%.0f/143 日%.0f/90  坚守%.1f 易手%.1f 回合%.1f 日军进攻 昼%.1f夜%.1f" % [sum["cn"] / n, sum["jp"] / n, sum["held"] / n, sum["flips"] / n, sum["turn"] / n, sum["day"] / n, sum["night"] / n])
+	print(line, "损失 中%.0f/143 日%.0f/90  坚守%.1f 易手%.1f 回合%.1f 日军进攻 昼%.1f夜%.1f 最多切断%.1f" % [sum["cn"] / n, sum["jp"] / n, sum["held"] / n, sum["flips"] / n, sum["turn"] / n, sum["day"] / n, sum["night"] / n, sum["cut"] / n])
 	if OS.get_environment("WHY") == "1":
 		print("   ", why)

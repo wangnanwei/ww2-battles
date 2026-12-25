@@ -8,6 +8,7 @@ const LANDED := 1.5            ## a battalion that has just come ashore suffers 
 const LANDING_LOSS := 2        ## lost by those who land beside Chinese troops
 const IN_TOWN := 2.0           ## bombs and shells on a town
 const TRENCH := 2
+const QUIET := 2               ## an enemy this near keeps replacements away
 
 var air_left := 0
 var battery_left := 0          ## shots left for the enemy's mountain guns
@@ -55,7 +56,10 @@ func is_raid(u: BattleUnit) -> bool:
 
 
 func _attack_force(u: BattleUnit, o: BattleUnit) -> float:
-	return super(u, o) * (2.0 if is_raid(u) and not fort_for(o.cell, o.side).is_empty() else 1.0)       # works do not help in the dark
+	if not is_raid(u):
+		return super(u, o)
+	# in the dark works do not help the defender, and houses and hedges only half as much
+	return _force(u.power_against(o), u.strength, o, float(_f["raid_cover"])) * (1.0 if fort_for(o.cell, o.side).is_empty() else 2.0)
 
 
 func _answer_force(u: BattleUnit, o: BattleUnit) -> float:
@@ -203,6 +207,11 @@ func is_camp(c: Vector2i) -> bool:
 	return (c.x <= int(_f["camp"]["west"]) and c.y >= int(_f["camp"]["from_row"])) or c.y >= int(_f["camp"]["south"])
 
 
+## No enemy within two cells: only there do replacements come up.
+func is_quiet(c: Vector2i, side: String) -> bool:
+	return not units.any(func(u: BattleUnit) -> bool: return u.on_map() and u.side != side and map.distance(u.cell, c) <= QUIET)
+
+
 func _rest(side: String) -> void:
 	var ok := rear(side)
 	var beds := int(_f["camp"]["beds"])
@@ -210,7 +219,7 @@ func _rest(side: String) -> void:
 		if u.moved or u.acted or near_enemy(u.cell, side):
 			continue
 		u.tired = false
-		if u.strength >= u.full_strength or not ok.has(u.cell):
+		if u.strength >= u.full_strength or not ok.has(u.cell) or not is_quiet(u.cell, side):
 			continue
 		var n := REST
 		if side == PLAYER and is_camp(u.cell) and beds > 0:
@@ -270,6 +279,13 @@ func after_pause() -> bool:
 
 
 func _pause() -> void:
+	var road := rear(ENEMY)
+	for id: String in _f["pause"]["leave"]:          # sent to another front; those without a way out stay
+		var u := unit(id)
+		if u.on_map() and road.has(u.cell):
+			_by_cell.erase(u.cell)
+			u.cell = HexMap.NONE
+			notices.append("日军%s调往狮子林方向" % u.name)
 	for side: String in [PLAYER, ENEMY]:
 		var ok := rear(side)
 		for u in side_units(side):

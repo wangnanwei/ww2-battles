@@ -244,7 +244,7 @@ func _ask_attack(u: BattleUnit, o: BattleUnit) -> void:
 		if not raid:
 			t += "\n[color=#b8aa84]工事没破，守军受到的伤害减半%s。[/color]" % ("，也不会被消灭" if w["kind"] == "fort" else "")
 	if raid:
-		t += "\n[color=#8fb7d6]夜袭：敌人的工事不起作用，我军挨的还击减半。[/color]"
+		t += "\n[color=#8fb7d6]夜袭：敌人的工事不起作用，地形掩护减半，我军挨的还击也减半。[/color]"
 	if o.fresh:
 		t += "\n[color=#8fb7d6]敌人刚上岸，立足未稳，损失增加一半。[/color]"
 	if u.is_vehicle() and not state.infantry_beside(u.cell, u.side, u):
@@ -500,6 +500,10 @@ func _end_turn() -> void:
 		if list.is_empty():
 			break
 		for e in list:
+			if _far_march(e):           # nobody of ours is near: no need to go and look
+				units.refresh()
+				over.queue_redraw()
+				continue
 			await show_.play(e, true)
 			if e["k"] in ["attack", "ships", "air", "battery"] and e["dead"]:
 				lost.append(state.unit(e["target"]).name)
@@ -533,6 +537,14 @@ func _end_turn() -> void:
 	said.append_array(won)
 	if not said.is_empty():
 		hud.toast("\n".join(said), 5.0 if said.size() > 1 or not won.is_empty() else 2.6)
+
+
+## In the open country Japanese battalions march a long way before they meet anyone.
+func _far_march(e: Dictionary) -> bool:
+	if not state is FieldState or not e["k"] in ["move", "build"] or e.get("mine", false) or e.get("took", "") != "":
+		return false
+	var c := state.unit(e["id"]).cell
+	return c == HexMap.NONE or not state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return map.distance(u.cell, c) <= 6)
 
 
 func _show_day(come: Array[BattleUnit]) -> void:
@@ -708,7 +720,7 @@ func _field_text(u: BattleUnit) -> String:
 		if f.is_camp(u.cell):
 			t += "\n[color=#8fb7d6]在集结地，不动就恢复2点（每回合最多3个部队）[/color]"
 		elif not state.near_enemy(u.cell, u.side):
-			t += "\n[color=#b8aa84]不动就恢复1点，到集结地恢复2点[/color]"
+			t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点；到集结地恢复2点[/color]"
 	if u.side == BattleState.PLAYER and f.is_town(u.cell):
 		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸加倍[/color]"
 	return t
