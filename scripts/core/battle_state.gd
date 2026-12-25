@@ -242,7 +242,7 @@ func is_ruin(c: Vector2i) -> bool:
 
 
 func terrain(c: Vector2i) -> Dictionary:
-	return HexMap.TERRAIN["U"] if is_ruin(c) else map.terrain(c)
+	return map.types["U"] if is_ruin(c) else map.terrain(c)
 
 
 func can_enter(c: Vector2i, u: BattleUnit) -> bool:

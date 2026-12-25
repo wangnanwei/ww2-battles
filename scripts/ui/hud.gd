@@ -103,6 +103,8 @@ func _side_panel() -> void:
 	a.button_pressed = true
 	a.pressed.connect(func() -> void: _tab(a, b, true))
 	b.pressed.connect(func() -> void: _tab(a, b, false))
+	if only_map():
+		_tab(a, b, false)
 	_goals.add_theme_constant_override("separation", 3)
 	box.add_child(_goals)
 	for id in state.objectives:
@@ -121,7 +123,7 @@ func _side_panel() -> void:
 	_places.columns = 2
 	_places.add_theme_constant_override("h_separation", 6)
 	_places.add_theme_constant_override("v_separation", 3)
-	_places.visible = false
+	_places.visible = only_map()
 	box.add_child(_places)
 	for p in state.map.places:
 		if not p["id"] in state.objectives and not p["id"] in state.texts["unlisted"]:
@@ -146,7 +148,8 @@ func _side_panel() -> void:
 	_level_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_level_note.custom_minimum_size = Vector2(WIDTH - 40, 42)
 	_deploy.add_child(_level_note)
-	_set_level(state.level)
+	if not only_map():
+		_set_level(state.level)
 	_button(_deploy, "restore", "恢复历史部署")
 	_main(_button(_deploy, "start", "部署完毕，开始战役", 48))
 	box.add_child(_play)
@@ -180,6 +183,11 @@ func _side_panel() -> void:
 	_style(help, 14, Color("8f866f"))
 	help.text = "拖动地图；滚轮或双指开合缩放；右键取消选择"
 	box.add_child(help)
+
+
+## A battle in the making: there is a map to look at but nobody on it yet.
+func only_map() -> bool:
+	return state.units.is_empty()
 
 
 func _tab(a: Button, b: Button, goals: bool) -> void:
@@ -392,3 +400,10 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() else "重炮（还能打 %d 次）" % state.guns_left
 	for k in ["save", "load", "load_auto", "menu"]:
 		_buttons[k].disabled = foe
+	if only_map():
+		_title.text = state.texts["sub"].get_slice("　", 1)
+		_sub.text = "制作中：先看地图"
+		_event.text = "每格%d米。点地名可以跳过去，点格子看地形。" % state.map.meters
+		_deploy.visible = false
+		for k in ["save", "load", "load_auto"]:
+			_buttons[k].disabled = true

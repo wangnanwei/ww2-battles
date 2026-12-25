@@ -25,9 +25,11 @@ var rows := 0
 var hex := 0.0        ## width of a cell, flat side to flat side
 var radius := 0.0     ## centre to corner
 var origin := Vector2.ZERO
+var meters := 0       ## width of a cell on the ground
 var places: Array[Dictionary] = []
 var roads: Array[Dictionary] = []
 var forbidden := PackedVector2Array()
+var types: Dictionary = TERRAIN.duplicate()       ## a battle may add kinds of terrain or change their names and numbers
 var _terrain: PackedStringArray = []
 var _water: Dictionary[Vector2i, int] = {}
 
@@ -44,8 +46,12 @@ static func load_file(path: String) -> HexMap:
 	m.rows = int(data["rows"])
 	m.hex = float(data["hex"])
 	m.radius = m.hex / sqrt(3.0)
+	m.meters = int(data["meters_per_hex"])
 	m.origin = Vector2(data["origin"][0], data["origin"][1])
 	m._terrain = PackedStringArray(data["terrain"])
+	for k: String in data.get("types", {}):
+		var t: Dictionary = data["types"][k]
+		m.types[k] = {"name": t["name"], "infantry": int(t["infantry"]), "vehicle": int(t["vehicle"]), "cover": int(t["cover"]), "shell": t["shell"]}
 	for p: Dictionary in data["places"]:
 		p["pos"] = Vector2(p["pos"][0], p["pos"][1])
 		p["cell"] = Vector2i(int(p["cell"][0]), int(p["cell"][1]))
@@ -114,7 +120,7 @@ func terrain_key(c: Vector2i) -> String:
 
 
 func terrain(c: Vector2i) -> Dictionary:
-	return TERRAIN[terrain_key(c)]
+	return types[terrain_key(c)]
 
 
 ## Movement points needed to enter; 0 means the cell cannot be entered.

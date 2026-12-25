@@ -112,6 +112,12 @@ func _new_battle() -> void:
 
 
 func _begin(id: String) -> void:
+	if not Session.about(id)["ready"]:       # only the map to look at
+		Session.battle = id
+		Session.course = "history"
+		Session.slot = ""
+		get_tree().change_scene_to_file(Session.FIGHT)
+		return
 	if Session.battle != id:             # the backdrop, the sources and the film belong to the battle
 		Session.battle = id
 		Session.page = "choice" if id in _settings.seen else ""
@@ -184,8 +190,8 @@ func _battle_page() -> Control:
 	row.add_theme_constant_override("separation", 26)
 	a[1].add_child(row)
 	for b: Dictionary in Session.battles():
-		row.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "制作中", false, "battle_" + b["id"], func() -> void: _begin(b["id"])))
-		_buttons["battle_" + b["id"]].disabled = not b["ready"]
+		row.add_child(_card(b["date"] if b["ready"] else b["date"] + "　制作中", b["name"], "", b["text"], b["facts"], "选择" + b["name"] if b["ready"] else "先看地图", false, "battle_" + b["id"], func() -> void: _begin(b["id"])))
+		_buttons["battle_" + b["id"]].disabled = not b["ready"] and not b["map"]
 	a[1].add_child(_foot("各场战役分开存档，互不影响。", _close))
 	return a[0]
 

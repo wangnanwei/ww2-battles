@@ -68,7 +68,7 @@ func _run() -> void:
 		await _shot("3_history%d" % i)
 	await _click(m._buttons["back"])
 	await _click(m._buttons["new"])
-	_expect(m._buttons["battle_luodian_1937"].disabled and not m._buttons["battle_shanghai_1937"].disabled, "选战役：市区攻坚可以打，罗店还在制作")
+	_expect(m._buttons["battle_luodian_1937"].text == "先看地图" and m._buttons["battle_shanghai_1937"].text.begins_with("选择"), "选战役：市区攻坚可以打，罗店先看地图")
 	await _shot("4_battles")
 	await _click(m._buttons["battle_shanghai_1937"])
 	var film := await _scene(Session.OPENING)

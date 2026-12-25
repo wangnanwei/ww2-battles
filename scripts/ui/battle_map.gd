@@ -562,6 +562,8 @@ func _notification(what: int) -> void:
 
 ## Back to the title. The battle can be taken up again where it was left.
 func _leave() -> void:
+	if hud.only_map():
+		Session.battle = BattleState.FIRST
 	if state.phase == BattleState.Phase.PLAY:
 		_autosave()
 	get_tree().change_scene_to_file(Session.MENU)
@@ -610,6 +612,8 @@ func _go(p: Dictionary) -> void:
 func _hint() -> String:
 	match state.phase:
 		BattleState.Phase.DEPLOY:
+			if hud.only_map():
+				return "[color=#b8aa84]点一个格子，看它的地形。[/color]"
 			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
 				return "[color=#b8aa84]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
 			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % state.texts["deploy"][state.variant["id"]]

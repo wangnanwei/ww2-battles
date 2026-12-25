@@ -1,0 +1,797 @@
+{
+ "名称": "淞沪会战：罗店争夺战",
+ "底图": "日军1:25000航测图《上海近傍》罗店镇、刘家行、娄塘镇、嘉定城四幅，1932年，斯坦福大学图书馆收藏，公有领域",
+ "底图网址": "https://purl.stanford.edu/pr128bg8106",
+ "size": [
+  9920,
+  8314
+ ],
+ "cols": 31,
+ "rows": 30,
+ "hex": 320,
+ "origin": [
+  80.0,
+  101.61
+ ],
+ "meters_per_hex": 500,
+ "types": {
+  "R": {
+   "name": "公路",
+   "infantry": 1,
+   "vehicle": 1,
+   "cover": 0,
+   "shell": true
+  },
+  "D": {
+   "name": "大路",
+   "infantry": 1,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  },
+  "A": {
+   "name": "农田和小河浜",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 10,
+   "shell": true
+  },
+  "C": {
+   "name": "较宽的河浜",
+   "infantry": 3,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  },
+  "V": {
+   "name": "村庄、竹林",
+   "infantry": 2,
+   "vehicle": 0,
+   "cover": 30,
+   "shell": true
+  },
+  "T": {
+   "name": "集镇",
+   "infantry": 2,
+   "vehicle": 2,
+   "cover": 30,
+   "shell": true
+  },
+  "B": {
+   "name": "江滩",
+   "infantry": 2,
+   "vehicle": 2,
+   "cover": 0,
+   "shell": true
+  },
+  "W": {
+   "name": "长江",
+   "infantry": 0,
+   "vehicle": 0,
+   "cover": 0,
+   "shell": true
+  }
+ },
+ "terrain": [
+  "AAAAAVRAAAAAACAABWWWWWWWWWWWWWW",
+  "AAAAAVRAAVAVVCCABBWWWWWWWWWWWWW",
+  "AAAAAAARRVAAAVVDDCBBWWWWWWWWWWW",
+  "AAAAAAAARAAVDDAACDCBWWWWWWWWWWW",
+  "AAAVVAAAARAADAAVAVVDDBBWWWWWWWW",
+  "AAAAAAAAARDDAVAVADAVDDBBBWWWWWW",
+  "AAVAAAAAVARVVAAVVDCAAAADVBBWWWW",
+  "AAAAAVAAARAAVAVADCAVAAADAABWWWW",
+  "VAAAAAAAAVRAVVAADACAAAAADAABBWW",
+  "AAAAAAAVARAVAVVVAACCAAAAVCCABWW",
+  "AVAAAAAAAARVVAADAAACAAAACDAAAAB",
+  "AAAAAAAAVARAAADAAAVCAAACADAAAAA",
+  "AAAAVAAAVACRAAVDVAVACAACAADAAAC",
+  "VAVAAAAAAVCRAADAAVACVACAVVDCCCA",
+  "AAAAAAVVAAACRAVDVAVACCCAAAADVAA",
+  "AAAAVAAAAAVRVADAAACCVAAAAACDVAA",
+  "AAVAAAVAVAAARAVDACAAAVCCCCAAVDA",
+  "AAAAAAAAAAACRVDCCAAAACVAVAAVDDA",
+  "AAAVAVAAAVVARAADVAVCCAAAADDVDTT",
+  "AAAAAAAAAAACRTDVCCAAAADDDACCAAV",
+  "AAAAAAAAAVRRTTDVVDDDDDDAVCAAAAA",
+  "VAAAVARRRRCCRTCCCVAAACCVVVAAAAA",
+  "AAAAVRRCAAAAVARAVAVAAVVAAAVAAAA",
+  "ARRRRAAAAVVVAARCVAAVAVAVAAVAAAA",
+  "RRAVVVAAAAAVAAARCCAAAVVVAVAAVAV",
+  "VAAVVAVAAAVAAVARVCVVVAAAVAVAVAV",
+  "AAAAAVAAAAVVAVAVRVCVAAVAAVVVAAV",
+  "AVAVAAVVAAVVVAVRACAVAVAAAAVAVAV",
+  "AAAAAAAVAVVVVAAVRVCAAAAAVAAAAAA",
+  "AAAVAAVAAVAAAVAARCAVAAVAAVAAVAA"
+ ],
+ "places": [
+  {
+   "id": "luodian",
+   "name": "罗店镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    4240.0,
+    5644.0
+   ],
+   "cell": [
+    13,
+    20
+   ],
+   "tag": "史实",
+   "note": "沿练祁河的商业镇，沪太、罗嘉两条公路在镇西交会。双方反复争夺的中心。"
+  },
+  {
+   "id": "chuanshazhen",
+   "name": "川沙镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    5897.6,
+    1221.6
+   ],
+   "cell": [
+    18,
+    4
+   ],
+   "tag": "史实",
+   "note": "江堤边的小镇，川沙河从镇旁入江。这是宝山的川沙镇，不是浦东的川沙县城。"
+  },
+  {
+   "id": "chuanshakou",
+   "name": "川沙口",
+   "kind": "江口",
+   "level": 1,
+   "pos": [
+    6119.0,
+    680.2
+   ],
+   "cell": [
+    19,
+    2
+   ],
+   "tag": "史实",
+   "note": "川沙河入长江的地方。8月23日日军第11师团在川沙镇一带登陆。"
+  },
+  {
+   "id": "xiaochuansha",
+   "name": "小川沙口",
+   "kind": "江口",
+   "level": 1,
+   "pos": [
+    5581.4,
+    296.2
+   ],
+   "cell": [
+    17,
+    1
+   ],
+   "tag": "史实",
+   "note": "川沙口西北的小河口。也有资料说日军在这里登陆。"
+  },
+  {
+   "id": "shidongkou",
+   "name": "石洞口",
+   "kind": "江口",
+   "level": 1,
+   "pos": [
+    8794.4,
+    2306.1
+   ],
+   "cell": [
+    27,
+    8
+   ],
+   "tag": "史实",
+   "note": "江堤上的水闸，顾泾塘从这里入江。"
+  },
+  {
+   "id": "yuepu",
+   "name": "月浦镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    9564.8,
+    5080.8
+   ],
+   "cell": [
+    30,
+    18
+   ],
+   "tag": "史实",
+   "note": "罗店与宝山之间的要点，后来也成为战场。"
+  },
+  {
+   "id": "xinzhen",
+   "name": "新镇",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    7593.6,
+    5819.4
+   ],
+   "cell": [
+    23,
+    21
+   ],
+   "tag": "史实",
+   "note": "马路塘边的小镇，在罗店与月浦之间。"
+  },
+  {
+   "id": "shengqiao",
+   "name": "盛桥",
+   "kind": "集镇",
+   "level": 1,
+   "pos": [
+    7875.2,
+    2719.2
+   ],
+   "cell": [
+    24,
+    9
+   ],
+   "tag": "史实",
+   "note": "顾泾塘上的小镇，三条大路在这里交会。老地图写作“盛家桥”。"
+  },
+  {
+   "id": "shixianggong",
+   "name": "施相公庙",
+   "kind": "庙",
+   "level": 1,
+   "pos": [
+    2515.8,
+    6044.7
+   ],
+   "cell": [
+    7,
+    21
+   ],
+   "tag": "史实",
+   "note": "罗嘉公路边，罗店以西约2.8公里。"
+  },
+  {
+   "id": "caowang",
+   "name": "曹王庙",
+   "kind": "庙",
+   "level": 1,
+   "pos": [
+    1948.8,
+    4069.6
+   ],
+   "cell": [
+    6,
+    14
+   ],
+   "tag": "史实",
+   "note": "罗店西北约4公里。"
+  },
+  {
+   "id": "lujiazhai",
+   "name": "陆家宅",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    3081.6,
+    2623.2
+   ],
+   "cell": [
+    9,
+    9
+   ],
+   "tag": "推定",
+   "note": "沪太公路边。第67师第201旅曾在陆家宅与日军交战。附近有好几处同名，位置是推定的。"
+  },
+  {
+   "id": "nantangkou",
+   "name": "南塘口",
+   "kind": "村庄",
+   "level": 1,
+   "pos": [
+    5571.2,
+    5900.0
+   ],
+   "cell": [
+    17,
+    21
+   ],
+   "tag": "史实",
+   "note": "马路塘南岸，罗店以东约2公里。北塘口就在对岸。"
+  },
+  {
+   "id": "zhujiazhai",
+   "name": "朱家宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4547.2,
+    4805.6
+   ],
+   "cell": [
+    13,
+    17
+   ],
+   "tag": "推定",
+   "note": "镇北有两处朱家宅，这是靠近长街的一处。"
+  },
+  {
+   "id": "panzhai",
+   "name": "潘宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4895.4,
+    5404.7
+   ],
+   "cell": [
+    15,
+    19
+   ],
+   "tag": "史实",
+   "note": "罗店以东约1公里。镇东几个村子曾反复争夺。"
+  },
+  {
+   "id": "mengzhai",
+   "name": "孟宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    4937.6,
+    5554.4
+   ],
+   "cell": [
+    15,
+    20
+   ],
+   "tag": "史实",
+   "note": "罗店以东约1公里，紧挨潘宅。"
+  },
+  {
+   "id": "tuzhuyuan",
+   "name": "土竹阁",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5193.6,
+    5605.6
+   ],
+   "cell": [
+    16,
+    20
+   ],
+   "tag": "史实",
+   "note": "罗店以东约1.5公里。有的资料写作“土竹园”，这里照老地图。"
+  },
+  {
+   "id": "beitangkou",
+   "name": "北塘口",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5616.0,
+    5781.0
+   ],
+   "cell": [
+    17,
+    21
+   ],
+   "tag": "史实",
+   "note": "马路塘北岸，和南塘口隔河相对。"
+  },
+  {
+   "id": "mushao",
+   "name": "木杓镇",
+   "kind": "集镇",
+   "level": 2,
+   "pos": [
+    4163.2,
+    2328.8
+   ],
+   "cell": [
+    13,
+    8
+   ],
+   "tag": "史实",
+   "note": "罗店以北约5公里，只有村子大小。"
+  },
+  {
+   "id": "beitu",
+   "name": "西金家村",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3644.8,
+    2949.6
+   ],
+   "cell": [
+    11,
+    10
+   ],
+   "tag": "推定",
+   "note": "资料说9月4日中国军队曾攻占“西金家村一带”，位置是推定的。"
+  },
+  {
+   "id": "yangjiaqiao",
+   "name": "杨家桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    5206.4,
+    3903.2
+   ],
+   "cell": [
+    16,
+    14
+   ],
+   "tag": "推定",
+   "note": "老地图上至少有三处杨家桥，这里取离罗店最近的一处。"
+  },
+  {
+   "id": "nanzhudian",
+   "name": "南朱店",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    6659.2,
+    6732.0
+   ],
+   "cell": [
+    21,
+    24
+   ],
+   "tag": "史实",
+   "note": "罗店东南约4公里。"
+  },
+  {
+   "id": "shenjiaqiao",
+   "name": "沈家桥",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    2550.4,
+    1823.2
+   ],
+   "cell": [
+    8,
+    6
+   ],
+   "tag": "史实",
+   "note": "西北面较大的村子。"
+  },
+  {
+   "id": "dacunzhai",
+   "name": "大村宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    6262.4,
+    1509.6
+   ],
+   "cell": [
+    19,
+    5
+   ],
+   "tag": "史实",
+   "note": "江堤内侧最大的村子。"
+  },
+  {
+   "id": "linjiaqiao",
+   "name": "林家桥",
+   "kind": "桥",
+   "level": 2,
+   "pos": [
+    8694.4,
+    4031.2
+   ],
+   "cell": [
+    27,
+    14
+   ],
+   "tag": "史实",
+   "note": "盛桥到月浦的大路在这里过练祁河。"
+  },
+  {
+   "id": "xiqianqiao",
+   "name": "西钱桥",
+   "kind": "桥",
+   "level": 2,
+   "pos": [
+    7363.2,
+    4511.2
+   ],
+   "cell": [
+    23,
+    16
+   ],
+   "tag": "史实",
+   "note": "练祁河上的桥。"
+  },
+  {
+   "id": "dingjiazhai",
+   "name": "丁家宅",
+   "kind": "村庄",
+   "level": 2,
+   "pos": [
+    3907.2,
+    7704.8
+   ],
+   "cell": [
+    12,
+    28
+   ],
+   "tag": "史实",
+   "note": "罗店以南约3公里，南面较大的村子。"
+  },
+  {
+   "id": "to_liuhe",
+   "name": "往浏河",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    2110,
+    60
+   ],
+   "cell": [
+    6,
+    0
+   ],
+   "tag": "史实",
+   "note": "沪太公路往西北通浏河。"
+  },
+  {
+   "id": "to_jiading",
+   "name": "往嘉定",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    150,
+    6790
+   ],
+   "cell": [
+    0,
+    24
+   ],
+   "tag": "史实",
+   "note": "罗嘉公路往西南通嘉定，援军从这里来。"
+  },
+  {
+   "id": "to_liuhang",
+   "name": "往刘家行",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    5330,
+    8210
+   ],
+   "cell": [
+    16,
+    29
+   ],
+   "tag": "史实",
+   "note": "沪太公路往南通刘家行、大场，援军从这里来。"
+  },
+  {
+   "id": "to_baoshan",
+   "name": "往宝山",
+   "kind": "路口",
+   "level": 1,
+   "pos": [
+    9850,
+    5450
+   ],
+   "cell": [
+    30,
+    19
+   ],
+   "tag": "史实",
+   "note": "从月浦往东通宝山县城。"
+  },
+  {
+   "id": "yangtze",
+   "name": "长江",
+   "kind": "江河",
+   "level": 0,
+   "pos": [
+    8300,
+    900
+   ],
+   "cell": [
+    25,
+    3
+   ],
+   "tag": "史实",
+   "note": "日军军舰停在江上，舰炮能打到岸上。"
+  }
+ ],
+ "roads": [
+  {
+   "name": "沪太公路",
+   "at": [
+    [
+     2705,
+     985,
+     0.951
+    ],
+    [
+     3369,
+     3096,
+     0.874
+    ],
+    [
+     3943,
+     5231,
+     1.549
+    ],
+    [
+     4993,
+     7157,
+     1.197
+    ]
+   ]
+  },
+  {
+   "name": "罗嘉公路",
+   "at": [
+    [
+     3100,
+     5853,
+     -0.308
+    ],
+    [
+     1114,
+     6537,
+     -0.358
+    ]
+   ]
+  },
+  {
+   "name": "练祁河",
+   "water": true,
+   "at": [
+    [
+     1318,
+     6494,
+     -0.439
+    ],
+    [
+     3711,
+     5889,
+     -0.024
+    ],
+    [
+     5521,
+     5363,
+     -0.463
+    ],
+    [
+     7225,
+     4651,
+     -0.543
+    ],
+    [
+     8932,
+     3872,
+     -0.889
+    ]
+   ]
+  },
+  {
+   "name": "顾泾塘",
+   "water": true,
+   "at": [
+    [
+     5355,
+     4681,
+     -0.574
+    ],
+    [
+     7162,
+     3868,
+     -1.051
+    ],
+    [
+     8401,
+     2596,
+     -0.848
+    ]
+   ]
+  },
+  {
+   "name": "川沙河",
+   "water": true,
+   "at": [
+    [
+     5688,
+     1430,
+     -0.197
+    ],
+    [
+     6291,
+     2915,
+     1.466
+    ]
+   ]
+  },
+  {
+   "name": "荻泾",
+   "water": true,
+   "at": [
+    [
+     5590,
+     6952,
+     0.936
+    ]
+   ]
+  },
+  {
+   "name": "界泾河",
+   "water": true,
+   "at": [
+    [
+     3797,
+     4279,
+     1.35
+    ]
+   ]
+  },
+  {
+   "name": "马路塘",
+   "water": true,
+   "at": [
+    [
+     5392,
+     5789,
+     -0.282
+    ],
+    [
+     7586,
+     5871,
+     -0.429
+    ],
+    [
+     9036,
+     5328,
+     -0.03
+    ]
+   ]
+  }
+ ],
+ "forbidden": [],
+ "补的村庄【推定】": [
+  [
+   5,
+   18
+  ],
+  [
+   6,
+   16
+  ],
+  [
+   8,
+   16
+  ],
+  [
+   4,
+   12
+  ],
+  [
+   9,
+   8
+  ],
+  [
+   7,
+   9
+  ],
+  [
+   4,
+   15
+  ],
+  [
+   2,
+   6
+  ],
+  [
+   1,
+   10
+  ]
+ ]
+}

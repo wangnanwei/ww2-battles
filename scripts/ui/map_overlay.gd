@@ -155,7 +155,10 @@ func _roads(xf: Transform2D, view: Rect2, z: float) -> void:
 			var p := Vector2(a[0], a[1])
 			if view.grow(200).has_point(p):
 				draw_set_transform(xf * p, a[2])
-				_halo(Vector2(-tw * 0.5, fs * 0.36), r["name"], fs, Color("2b2418"))
+				if r.get("water", false):
+					_halo(Vector2(-tw * 0.5, fs * 0.36), r["name"], fs, Color("d5e4e4"), Color(0.08, 0.1, 0.11, 0.6), 5)
+				else:
+					_halo(Vector2(-tw * 0.5, fs * 0.36), r["name"], fs, Color("2b2418"))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -396,11 +399,32 @@ func _icon(kind: String, o: Vector2, r: float) -> void:
 				draw_line(o + Vector2(s * r, -r), o + Vector2(s * r, r), c, 2.0)
 			for i in 4:
 				draw_line(o + Vector2(-r * 0.95, -r * 0.8 + i * r * 0.53), o + Vector2(r * 0.95, -r * 0.8 + i * r * 0.53), c, 1.8)
+		"集镇":
+			for d: Vector2 in [Vector2(-0.62, 0.25), Vector2(0.62, 0.25), Vector2(0, -0.35)]:
+				_hut(o + d * r, r * 0.62, c)
+		"村庄":
+			_hut(o, r * 0.95, c)
+		"庙":
+			draw_colored_polygon(PackedVector2Array([o + Vector2(-r * 1.2, -r * 0.1), o + Vector2(-r * 0.5, -r * 0.45), o + Vector2(0, -r), o + Vector2(r * 0.5, -r * 0.45), o + Vector2(r * 1.2, -r * 0.1)]), c)
+			for x: float in [-0.7, 0.0, 0.7]:
+				draw_line(o + Vector2(x * r, 0), o + Vector2(x * r, r * 0.9), c, 2.0)
+		"江口":
+			for i in 3:
+				var y := (i - 1) * r * 0.62
+				draw_polyline(PackedVector2Array([o + Vector2(-r, y), o + Vector2(-r * 0.5, y - r * 0.28), o + Vector2(0, y), o + Vector2(r * 0.5, y + r * 0.28), o + Vector2(r, y)]), c, 2.0, true)
+		"路口":
+			draw_line(o + Vector2(-r, 0), o + Vector2(r * 0.4, 0), c, 2.6)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(r * 0.2, -r * 0.7), o + Vector2(r * 1.1, 0), o + Vector2(r * 0.2, r * 0.7)]), c)
 		"公园", "场地":
 			draw_circle(o + Vector2(0, -r * 0.3), r * 0.7, c, true, -1, true)
 			draw_line(o, o + Vector2(0, r), c, 2.4)
 		_:
 			draw_rect(Rect2(o - Vector2(r, r) * 0.7, Vector2(r, r) * 1.4), c)
+
+
+func _hut(o: Vector2, r: float, c: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r), o + Vector2(r, -r * 0.05), o + Vector2(-r, -r * 0.05)]), c)
+	draw_rect(Rect2(o + Vector2(-r * 0.7, r * 0.05), Vector2(r * 1.4, r * 0.8)), c)
 
 
 ## Where the chosen unit may go. Dots and bars repeat what the colour says.
