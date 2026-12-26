@@ -21,4 +21,5 @@
 | `assets/ambience/`（风、虫鸣、水声、远处炮声） | 本项目用代码合成，由 `tools/make_ambience.py` 生成 | 本项目自制 |
 | `assets/music/*_drums.ogg`（激战时的鼓点） | 本项目用代码合成，由 `tools/make_drums.py` 生成 | 本项目自制 |
 | `assets/audio/volley.wav`、`mg_burst.wav`、`crump.wav`、`rumble.wav`、`debris.wav`（齐射、机枪连发、近处重爆、远处回声、落土落石） | 本项目用代码合成，由 `tools/make_feel_audio.py` 生成（只用 numpy） | 本项目自制 |
+| `battles/*/map/` 四场战场画面的江南水乡样子（河岸、芦苇、柳树、水的深浅，白墙黑瓦的房子），`map/water.png`（水面位置）、`map/houses.json`（每座房子的位置） | 在上面各场已画好的画面上加画，由 `tools/map_land/land.py` 生成；废墟、水面波光、雨在游戏里用代码画（`scripts/ui/ruins.gd`、`scripts/water.gdshader`、`scripts/rain.gdshader`） | 本项目自制 |
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |
