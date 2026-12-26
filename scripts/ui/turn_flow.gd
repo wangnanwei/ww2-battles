@@ -14,6 +14,8 @@ var why := ""               ## why the moves of this turn cannot be taken back a
 var _turn := -1
 var _deeds: Dictionary = {} ## undo steps -> the campaign's deeds before that move, put back when it is taken back
 var _all_done := false
+var asking := ""            ## unit id: it has done what it can but could still build, so it waits for 修 or 不修
+var _ask: AskBox
 var _end_until := 0
 
 
@@ -104,7 +106,11 @@ func after(bm: BattleScreen, e: Dictionary, u: BattleUnit, before: Dictionary) -
 	var by_it := u != null and str(e.get("id", "")) == u.id
 	if by_it:
 		held.erase(u.id)
-	if by_it and bm.state.phase == BattleState.Phase.PLAY and auto(bm) and not can_do(bm, u):
+	if e["k"] == "build":
+		drop()
+	if by_it and bm.state.phase == BattleState.Phase.PLAY and auto(bm) and not can_do(bm, u) and u.on_map() and bm.state.can_build(u):
+		ask(bm, u)          # it could still build a barricade or dig in: wait for the player's word instead of moving on
+	elif by_it and bm.state.phase == BattleState.Phase.PLAY and auto(bm) and not can_do(bm, u):
 		var at: Vector2i = u.cell if u.on_map() else (e["path"][-1] if e.has("path") else e.get("from", HexMap.NONE))
 		jump(bm, at)
 	tell(bm, true)
@@ -160,6 +166,13 @@ func tell(bm: BattleScreen, say := false) -> void:
 ## "Next unit": the units that have something to do one after another; those on hold come last, once the rest are done.
 func next(bm: BattleScreen) -> void:
 	if bm.state.phase != BattleState.Phase.PLAY:
+		return
+	if asking != "":                    # "不修": the waiting unit stays as it is and the next one is chosen
+		var u := bm.state.unit(asking)
+		drop()
+		if not jump(bm, u.cell if u and u.on_map() else HexMap.NONE):
+			bm.hud.toast("都已行动，可以结束回合（回车）", 2.0)
+		tell(bm, true)
 		return
 	var list := left(bm)
 	if list.is_empty():
@@ -234,3 +247,65 @@ func end_key(bm: BattleScreen) -> void:
 		return
 	_end_until = 0
 	bm._on_button("end")
+
+
+## The unit has moved or fought as far as it can but could still build: it stays chosen, and two buttons beside it
+## ask whether to build (B) or not (Space). Either way the next unit is chosen after.
+func ask(bm: BattleScreen, u: BattleUnit) -> void:
+	drop()
+	asking = u.id
+	if bm.over.selected != u.id:
+		bm.select(u)
+	show(bm, u.cell)
+	_ask = AskBox.new(bm, self, u.id, str(bm.state.texts.get("dig", "修街垒")))
+	bm.hud.add_child(_ask)
+
+
+func drop() -> void:
+	asking = ""
+	if is_instance_valid(_ask):
+		_ask.queue_free()
+	_ask = null
+
+
+## The two buttons beside the waiting unit. They go away by themselves as soon as the unit is not chosen any more,
+## can move or fight again (a move taken back), or cannot build any longer.
+class AskBox extends PanelContainer:
+	var bm: BattleScreen
+	var flow: TurnFlow
+	var id := ""
+	var yes: Button
+	var no: Button
+
+	func _init(p_bm: BattleScreen, p_flow: TurnFlow, p_id: String, what: String) -> void:
+		bm = p_bm
+		flow = p_flow
+		id = p_id
+		theme = Look.theme()
+		add_theme_stylebox_override("panel", Look.box(Color(0.1, 0.095, 0.085, 0.94), Color("8f7b45"), 8))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		add_child(h)
+		yes = Look.main(Look.button("%s（B）" % what, 40, 18))
+		no = Look.button("不修（空格）", 40, 18)
+		for b in [yes, no]:
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size.x = 150
+			h.add_child(b)
+		yes.pressed.connect(func() -> void: bm._on_button("build"))
+		no.pressed.connect(func() -> void: flow.next(bm))
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
+
+	func _process(_dt: float) -> void:
+		var u := bm.state.unit(id)
+		if flow.asking != id or u == null or not u.on_map() or bm.over.selected != id \
+				or bm.state.phase != BattleState.Phase.PLAY or not bm.state.can_build(u) or flow.can_do(bm, u):
+			if flow.asking == id:
+				flow.asking = ""
+			queue_free()
+			return
+		var r := bm._cell_on_screen(u.cell)
+		var room := bm.get_viewport().get_visible_rect().size - Vector2(Hud.WIDTH, 0)
+		position = Vector2(clampf(r.get_center().x - size.x * 0.5, 8, room.x - size.x - 8),
+				clampf(r.position.y - size.y - 6, 8, room.y - size.y - 8))

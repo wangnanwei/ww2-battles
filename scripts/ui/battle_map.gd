@@ -589,6 +589,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				_on_button("card_ok" if hud.card_shown() and e.keycode == KEY_SPACE else "next")
 			KEY_H:
 				_on_button("hold")
+			KEY_B:               # build a barricade, or dig in where the battle has trenches
+				if not hud.card_open():
+					_on_button("build")
 			KEY_Z:               # also with Ctrl or Cmd
 				_on_button("undo")
 			KEY_ENTER, KEY_KP_ENTER:
