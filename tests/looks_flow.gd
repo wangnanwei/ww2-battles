@@ -61,7 +61,7 @@ func _run() -> void:
 	var u55 := st.unit("c55")
 	var men := func(id: String) -> int:
 		return (s.units.piece(id).art.get_children().filter(func(c: Node) -> bool: return c is Sprite2D and "units/" in c.texture.resource_path) as Array).size()
-	_expect(men.call("c55") == clampi(u55.strength * 3, 3, 30), "近看：兵力%d的部队画%d个人" % [u55.strength, men.call("c55")])
+	_expect(men.call("c55") == UnitLayer.near_men(u55.strength), "近看：兵力%d的部队画%d个人" % [u55.strength, men.call("c55")])
 	u55.strength = 3
 	s.units.refresh()
 	await _wait(0.1)

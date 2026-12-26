@@ -7,6 +7,15 @@ extends Node2D
 const SCALE := 1.32          ## sample size -> map size, so that one base fits one cell
 const STEP_TIME := 0.24
 
+
+## How many men a unit of this strength shows up close, and in the crowd seen from afar.
+static func near_men(strength: int) -> int:
+	return clampi(strength * 5, 5, 50)
+
+
+static func crowd_men(strength: int) -> int:
+	return clampi(strength * 14, 16, 140)
+
 var state: BattleState
 var font: Font
 var _pieces: Dictionary[String, Piece] = {}
@@ -144,15 +153,15 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 	var o := Vector2(0, -42 / SCALE)               # the middle of the cell, in the piece's own measure
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(u.id)
-	var men := clampi(u.strength * 3, 3, 30)
-	var groups := clampi(ceili(men / 3.5), 1, 9)
+	var men := near_men(u.strength)
+	var groups := clampi(ceili(men / 3.6), 1, 14)
 	var cover := not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN"
 	var stance: Dictionary = STANCES[("cover" if cover else "day" if not _night() else "night") + ("_night" if cover and _night() else "")]
 	var spots: Array[Vector2] = []
 	for g in groups:
 		var a := TAU * g / groups + r.randf_range(-0.3, 0.3) + 0.4
-		var far := (0.62 if g % 2 == 0 else 0.36) if groups > 2 else (0.5 if groups > 1 else 0.0)
-		spots.append(o + Vector2(cos(a) * R * far * r.randf_range(0.85, 1.1), sin(a) * R * far * 0.55 + R * 0.06))
+		var far: float = ([0.8, 0.52, 0.24][g % 3] if groups > 9 else (0.62 if g % 2 == 0 else 0.36)) if groups > 2 else (0.5 if groups > 1 else 0.0)
+		spots.append(o + Vector2(cos(a) * R * far * r.randf_range(0.85, 1.1), sin(a) * R * far * (0.6 if groups > 9 else 0.55) + R * 0.06))
 	var kit := _kit(u)
 	var luck := RandomNumberGenerator.new()          # apart from `r`, so that the men stand where they always stood
 	luck.seed = hash(u.id) + 13
@@ -222,7 +231,7 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(u.id) + 7
 	c.add_child(_ground(o + Vector2(0, R * 0.12), Vector2(R * 1.2, R * 0.7), u.side))
-	var men := clampi(u.strength * 8, 10, 80)
+	var men := crowd_men(u.strength)
 	var pts: Array[Vector2] = []
 	for i in men:
 		pts.append(o + Vector2(clampf(r.randfn(0, R * 0.5), -R * 1.0, R * 1.0), clampf(r.randfn(0, R * 0.26), -R * 0.52, R * 0.52) + R * 0.12))
@@ -539,7 +548,7 @@ func thin(id: String) -> void:
 		for c in p.art.get_children():
 			if c is Sprite2D and not c.has_meta("down") and not c.is_queued_for_deletion() and "units/" in c.texture.resource_path:
 				list.append(c)
-		var lose := list.size() - clampi(u.strength * 3, 3, 30)
+		var lose := list.size() - near_men(u.strength)
 		for i in lose:
 			var k := r.randi_range(i, list.size() - 1)        # chosen at random, all over the company
 			var s := list[k]
@@ -562,7 +571,7 @@ func thin(id: String) -> void:
 		for n in c.get_children():
 			if n is Sprite2D:
 				crowd.append(n)
-		var lose := crowd.size() - clampi(u.strength * 8, 10, 80)
+		var lose := crowd.size() - crowd_men(u.strength)
 		for i in lose:
 			var s := crowd[r.randi() % crowd.size()]
 			if not s.has_meta("down"):

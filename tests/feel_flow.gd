@@ -85,7 +85,7 @@ func _fight(a: BattleUnit, o: BattleUnit, hit: int, back: int) -> Dictionary:
 
 
 func _men_match(u: BattleUnit, what: String) -> void:
-	var want := clampi(u.strength * 3, 3, 30)
+	var want := UnitLayer.near_men(u.strength)
 	_check(_all_men(u.id) == want and _standing(u.id) == want, "%s：兵力%d，画着%d个人（应为%d）" % [what, u.strength, _all_men(u.id), want])
 	_check(s.units._drawn.get(u.id, "") == s.units._men_key(u), what + "：画面记着的和兵力一致，refresh 不会再整个重画")
 
@@ -192,7 +192,7 @@ func _run() -> void:
 		e = _fight(cn, jp2, 2, 1)
 		await _play(e, {0.6: "8_far_firing", 1.5: "8_far_hit"})
 		await _game(0.5)
-		_check(_crowd_men(jp2.id) == clampi(jp2.strength * 8, 10, 80), "远看：人潮的人数跟着兵力变（%d / %d）" % [_crowd_men(jp2.id), clampi(jp2.strength * 8, 10, 80)])
+		_check(_crowd_men(jp2.id) == UnitLayer.crowd_men(jp2.strength), "远看：人潮的人数跟着兵力变（%d / %d）" % [_crowd_men(jp2.id), UnitLayer.crowd_men(jp2.strength)])
 	# 7. the flashes setting: bursts stay, the strong light is held down
 	s.settings.flashes = false
 	s.show_.apply_settings()

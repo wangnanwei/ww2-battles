@@ -54,7 +54,7 @@ func _stage(u: BattleUnit, z := 0.8) -> void:
 func _check_company(u: BattleUnit, what: String) -> Dictionary:
 	var p := _poses(u.id)
 	var all := _sprites(u.id)
-	_check(all.size() == clampi(u.strength * 3, 3, 30), "%s：画%d个人" % [what, all.size()])
+	_check(all.size() == UnitLayer.near_men(u.strength), "%s：画%d个人" % [what, all.size()])
 	_check(p.size() >= 3, "%s：至少三种姿势（%s）" % [what, p])
 	_check(p.has("officer"), what + "：旗旁有一个军官")
 	_check(p.has("mg"), what + "：有一挺轻机枪")
