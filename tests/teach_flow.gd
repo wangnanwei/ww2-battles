@@ -110,7 +110,7 @@ func _run() -> void:
 	await _cell(b, wrong, true)
 	await _wait_idle(b)
 	await create_timer(0.4).timeout
-	_expect(t._text.text.contains("撤销移动"), "走错了：提示撤销")
+	_expect(t._text.text.contains("撤销"), "走错了：提示撤销")
 	await _shot("t6_stuck")
 	await _click(b.hud._buttons["undo"])
 	await _frames(6)

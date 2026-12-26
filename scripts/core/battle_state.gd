@@ -517,6 +517,11 @@ func can_undo() -> bool:
 	return phase == Phase.PLAY and not _undo.is_empty()
 
 
+## How many moves of this turn can still be taken back, the last first.
+func undo_steps() -> int:
+	return _undo.size() if can_undo() else 0
+
+
 func undo() -> BattleUnit:
 	if not can_undo():
 		return null

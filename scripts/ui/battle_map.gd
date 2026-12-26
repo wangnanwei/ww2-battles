@@ -54,6 +54,7 @@ var choice: ChoiceCard           ## a battlefield choice waiting for an answer, 
 var choice_wait := false         ## one is due and waits until the other cards are closed
 var chronicle := Chronicle.new()   ## each unit turn by turn, for the review after the battle: scripts/core/chronicle.gd
 var review: Review               ## the review after the battle, while it is open: scripts/ui/review.gd
+var flow := TurnFlow.new()       ## next unit by itself, hold, undo, Enter: scripts/ui/turn_flow.gd
 
 
 func _ready() -> void:
@@ -119,6 +120,8 @@ func _ready() -> void:
 	hud.setup(state, font, settings)
 	add_child(hud)
 	hud.pressed.connect(_on_button)
+	hud.held = flow.held
+	hud.left_count = func() -> int: return flow.left(self).size()
 	hud.place_chosen.connect(_go)
 	hud.settings_changed.connect(func() -> void:
 		show_.apply_settings()
@@ -200,6 +203,7 @@ func _refresh() -> void:
 	over.queue_redraw()
 	SoundDesk.of(get_tree()).play("menu" if state.phase == BattleState.Phase.OVER else "night" if night else _day_piece())
 	_ambience()
+	flow.tell(self)
 
 
 ## How much it rains in the turn on the screen: only on days whose weather the history gives (units.json "days").
@@ -317,7 +321,8 @@ func _on_click(at: Vector2) -> void:
 
 
 ## The right button (or Ctrl and the left one) gives the order: move, attack, place before the battle.
-## The left button only chooses. A right click where nothing can be done lets go of the unit.
+## The left button only chooses. A right click on a unit that is no target chooses it; on ground where the unit cannot
+## go it keeps the unit and says why.
 func _on_order(at: Vector2) -> void:
 	if replay or review or _busy or hud.card_open():
 		return
@@ -344,7 +349,19 @@ func _on_order(at: Vector2) -> void:
 		else:
 			_move(sel, c)
 		return
-	_cancel()
+	_missed(sel, c)
+
+
+func _missed(sel: BattleUnit, c: Vector2i) -> void:
+	if _busy:
+		return
+	var o := state.unit_at(c)
+	if o and (sel == null or o.side == sel.side):
+		select(o)
+	elif sel and c != HexMap.NONE and c != sel.cell:
+		var t := "只能放在发亮的格子里" if state.phase == BattleState.Phase.DEPLOY else "这个部队这一回合已经行动过了" if sel.acted \
+			else "要先走到它旁边才能进攻" if o else "这一回合走不到这一格"
+		hud.toast(t, 1.6)
 
 
 func _span(a: Array) -> String:
@@ -415,6 +432,7 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	if e.is_empty():
 		return
 	_busy = true
+	var deeds_before := deeds.duplicate(true)
 	over.marks.clear()
 	over.route.clear()
 	over.picked = HexMap.NONE
@@ -428,6 +446,7 @@ func _do(e: Dictionary, u: BattleUnit) -> void:
 	select(u if u and u.on_map() and state.phase == BattleState.Phase.PLAY else null)
 	_refresh()
 	_news(e, won)
+	flow.after(self, e, u, deeds_before)
 	var gone := _leavers()
 	if not gone.is_empty() and state.phase != BattleState.Phase.OVER:
 		hud.show_card(Stories.farewell(stories, gone))
@@ -544,16 +563,27 @@ func _unhandled_input(e: InputEvent) -> void:
 		review.key(e)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
-			KEY_ESCAPE:
+			KEY_ESCAPE:          # one layer at a time: a card, the forecast, choosing a target, the unit
 				if hud.card_open() and not (_result and _result.visible):
 					hud.hide_card()
 					hud.show_settings(false)
+				elif _asked_cell != HexMap.NONE:
+					_forget()
+				elif _mode != "" and not _busy:
+					select(_selected())
 				else:
 					_cancel()
-			KEY_N, KEY_TAB:
-				_on_button("next")
-			KEY_Z:
+			KEY_SPACE, KEY_N, KEY_TAB:
+				_on_button("card_ok" if hud.card_shown() and e.keycode == KEY_SPACE else "next")
+			KEY_H:
+				_on_button("hold")
+			KEY_Z:               # also with Ctrl or Cmd
 				_on_button("undo")
+			KEY_ENTER, KEY_KP_ENTER:
+				if hud.card_shown():
+					_on_button("card_ok")
+				else:
+					flow.end_key(self)
 			KEY_M:              # the whole theatre, at any time
 				if not hud.card_open():
 					_on_button("theatre")
@@ -613,14 +643,11 @@ func _on_button(what: String) -> void:
 				hud.toast(_scout_line(), 4.0)
 			ChoiceCard.offer(self)
 		"next":
-			_next()
+			flow.next(self)
+		"hold":
+			flow.hold(self)
 		"undo":
-			var u := state.undo()
-			if u:
-				chronicle.forget_undone(state)
-				_marks = state.marks.duplicate()
-				_refresh()
-				select(u)
+			flow.undo(self)
 		"build":
 			var u := _selected()
 			if u:
@@ -720,18 +747,6 @@ func _march() -> void:
 	select(null)
 	_refresh()
 	hud.toast("%d 支纵队往前走了" % n if n > 0 else "没有能往前走的纵队：路被堵住了，或者桥已经过满")
-
-
-func _next() -> void:
-	var w := state.waiting().filter(func(x: BattleUnit) -> bool: return friend == null or friend.commands(x))
-	if state.phase != BattleState.Phase.PLAY or w.is_empty():
-		return
-	var i := 0
-	for k in w.size():
-		if w[k].id == over.selected:
-			i = (k + 1) % w.size()
-	select(w[i])
-	cam.fly_to(map.center(w[i].cell), maxf(cam.zoom.x, 0.42))
 
 
 func _end_turn() -> void:
@@ -1020,6 +1035,7 @@ func _load(slot: String, none: String) -> void:
 			_result = null
 		_marks = state.marks.duplicate()
 		show_.fx._marks.clear()        # craters of the battle that was on the screen before
+		flow.reset()                   # nothing on hold, nothing to take back
 		select(null)
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))
