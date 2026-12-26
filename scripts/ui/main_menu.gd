@@ -345,6 +345,13 @@ func _campaign_page() -> Control:
 		a[1].add_child(grid)
 	else:
 		a[1].add_child(Look.text(Label.new(), "还没有打完一场。", 20, Look.DIM))
+	var reviews := Review.links(c, func(to: Control, id: String, s: String, what: Callable) -> Button:
+		var b := _button(to, id, s, what)
+		b.custom_minimum_size.y = 44
+		b.add_theme_font_size_override("font_size", 18)
+		return b)
+	if reviews.get_child_count() > 0:
+		a[1].add_child(reviews)
 	var note := Look.rich(RichTextLabel.new(), 16)
 	note.text = "[color=#8f866f]保住：这一场结束时，这个师还剩多少兵力。下一场的兵力按它比历史上多保住还是少保住来定【玩法】：照历史打法，兵力和单独打时一样。番号的对应来自各场的部队资料【史实】。[/color]"
 	a[1].add_child(note)

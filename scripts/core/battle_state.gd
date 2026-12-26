@@ -222,7 +222,19 @@ func is_night(t := turn) -> bool:
 
 ## Month and day in one number, 814 for the 14th of August, so that dates can be compared.
 func date(t := turn) -> int:
-	var d := _first_day + (t - 1) / 2 + (int(_rules["pause"]["days"]) if _rules.has("pause") and t > int(_rules["pause"]["after"]) else 0)
+	return _date_from(_first_day, t)
+
+
+## The date of turn `t` in the historical course, whatever course this game takes: for comparing a game with 1937.
+func history_date(t: int) -> int:
+	for v: Dictionary in _rules["variants"]:
+		if v["id"] == "history":
+			return _date_from(int(v["first_day"]), t)
+	return date(t)
+
+
+func _date_from(first: int, t: int) -> int:
+	var d := first + (t - 1) / 2 + (int(_rules["pause"]["days"]) if _rules.has("pause") and t > int(_rules["pause"]["after"]) else 0)
 	var m := _month
 	while d > _days_in(m):
 		d -= _days_in(m)

@@ -52,6 +52,8 @@ var friend: FriendAI             ## single-division mode: moves the other Chines
 var _friends := false            ## the friends are acting
 var choice: ChoiceCard           ## a battlefield choice waiting for an answer, scripts/ui/choice_card.gd
 var choice_wait := false         ## one is due and waits until the other cards are closed
+var chronicle := Chronicle.new()   ## each unit turn by turn, for the review after the battle: scripts/core/chronicle.gd
+var review: Review               ## the review after the battle, while it is open: scripts/ui/review.gd
 
 
 func _ready() -> void:
@@ -148,6 +150,12 @@ func _ready() -> void:
 	if Session.slot != "":
 		_load(Session.slot, "找不到这个存档")
 		Session.slot = ""
+		if Session.review != "":         # the review of a finished battle, opened from the menu
+			Session.review = ""
+			if state.phase == BattleState.Phase.OVER and not chronicle.is_empty():
+				hud.hide_toast()
+				open_review(true)
+				return
 	elif Session.teach and FileAccess.file_exists(Session.folder() + "/tutorial.json"):
 		tutorial = Tutorial.new(self, Session.json("tutorial.json"))
 		add_child(tutorial)
@@ -280,6 +288,9 @@ func _on_click(at: Vector2) -> void:
 	if replay:
 		replay.clicked(map.cell_at(at))
 		return
+	if review:
+		review.clicked(map.cell_at(at))
+		return
 	if _busy or hud.card_open():
 		return
 	var c := map.cell_at(at)
@@ -308,7 +319,7 @@ func _on_click(at: Vector2) -> void:
 ## The right button (or Ctrl and the left one) gives the order: move, attack, place before the battle.
 ## The left button only chooses. A right click where nothing can be done lets go of the unit.
 func _on_order(at: Vector2) -> void:
-	if replay or _busy or hud.card_open():
+	if replay or review or _busy or hud.card_open():
 		return
 	var c := map.cell_at(at)
 	var sel := _selected()
@@ -529,6 +540,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			over.queue_redraw()
 	elif e is InputEventKey and e.pressed and not e.echo and replay:
 		replay.key(e)
+	elif e is InputEventKey and e.pressed and not e.echo and review:
+		review.key(e)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE:
@@ -589,6 +602,8 @@ func _on_button(what: String) -> void:
 			hud.toast("已恢复历史部署")
 		"start":
 			state.start()
+			chronicle = Chronicle.new()
+			chronicle.snap(state, 0)
 			_scout()
 			select(null)
 			_refresh()
@@ -602,6 +617,7 @@ func _on_button(what: String) -> void:
 		"undo":
 			var u := state.undo()
 			if u:
+				chronicle.forget_undone(state)
 				_marks = state.marks.duplicate()
 				_refresh()
 				select(u)
@@ -695,6 +711,7 @@ func _march() -> void:
 		var e := friend.march_one(true) if friend else (state as RetreatState).march_next()
 		if e.is_empty():
 			break
+		chronicle.note(state, e)
 		n += 1
 		units.refresh()
 		over.queue_redraw()
@@ -757,6 +774,8 @@ func _end_turn() -> void:
 				hud.update(null, false)
 	var before := state.marks.duplicate()
 	var come := state.finish_enemy()
+	if state.phase != BattleState.Phase.OVER:
+		chronicle.snap(state, state.turn - 1)
 	if show_.off():       # skipped, or animations switched off: a hurried second click must not end the next turn too
 		_calm = Time.get_ticks_msec() + (800 if show_.skip else 400)
 	show_.skip = false
@@ -868,6 +887,8 @@ func _show_result() -> void:
 	if camp:
 		camp.record(state, deeds)
 		camp.save()
+	chronicle.snap(state, state.turn, true)
+	_save_review()
 	if _result:
 		_result.queue_free()
 	_result = ResultPage.new(state, camp)
@@ -881,6 +902,8 @@ func _on_result(what: String) -> void:
 		"look":
 			_result.visible = false
 			hud.cover(false)
+		"review":
+			open_review()
 		"again":
 			Session.course = state.variant["id"]
 			Session.level = state.level
@@ -930,7 +953,37 @@ func _save(slot: String) -> bool:
 	if camp is Solo:
 		d["solo"] = (camp as Solo).key
 		d["when"] = "单支部队　" + d["when"].trim_prefix("会战　")
+	d["chronicle"] = chronicle.to_dict()
 	return SaveFile.write(Session.save_name(slot), d)
+
+
+## The finished battle is kept for its review, one file for each way of playing it (scripts/ui/review.gd).
+func _save_review() -> void:
+	var d := state.to_dict()
+	d["traces"] = traces.to_list()
+	d["chronicle"] = chronicle.to_dict()
+	d["when"] = state.date_text().replace("　", "")
+	if camp:
+		d["campaign"] = {"veterans": state.veterans, "deeds": deeds}
+		d["record"] = camp.done.get(state.battle, {})
+	if camp is Solo:
+		d["solo"] = (camp as Solo).key
+	SaveFile.write(Review.slot_for(state.battle, camp), d)
+
+
+## The review after the battle: the game turn by turn beside 1937. `from_file`: opened from the menu.
+func open_review(from_file := false) -> void:
+	if review:
+		return
+	if _result:
+		_result.visible = false
+	review = Review.new(self, from_file)
+	review.closed.connect(func() -> void:
+		review = null
+		if _result:
+			_result.visible = true
+			hud.cover(true))
+	add_child(review)
 
 
 func _autosave() -> void:
@@ -955,6 +1008,10 @@ func _load(slot: String, none: String) -> void:
 		over.vets = _vets()
 		over.massing = {}
 		traces.from_list(d.get("traces"))
+		if not chronicle.from_dict(d.get("chronicle"), state):     # saved before the record was kept: it starts here
+			chronicle = Chronicle.new()
+		if state.phase == BattleState.Phase.PLAY and not chronicle.frames.has(state.turn - 1):
+			chronicle.snap(state, state.turn - 1)
 		_told.clear()
 		_leavers()
 		_scout()
@@ -1164,6 +1221,7 @@ func _vet_lines() -> Array[String]:
 ## Keeps what the player's counters do, for the campaign's record of each division.
 func _tally(e: Dictionary) -> void:
 	traces.note(e)
+	chronicle.note(state, e)
 	if camp == null:
 		return
 	match e["k"]:
