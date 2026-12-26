@@ -308,7 +308,7 @@ func _pause() -> void:
 ## Where a unit may be sent in the first turn after the pause: to the camps or to the line behind the town.
 func regroup_cells(u: BattleUnit) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if phase != Phase.PLAY or regroup_left <= 0 or u.side != PLAYER or u.moved or u.acted or near_enemy(u.cell, PLAYER):
+	if phase != Phase.PLAY or regroup_left <= 0 or u.side != PLAYER or u.moved or u.acted or pinned(u) or near_enemy(u.cell, PLAYER):
 		return out
 	var ok := rear(PLAYER)
 	if not ok.has(u.cell):

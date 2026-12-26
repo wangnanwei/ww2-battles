@@ -10,6 +10,7 @@ extends RefCounted
 var s: RetreatState
 var style := ""
 var ai: RetreatAI
+var tactics := false          ## use the special actions (tests/tactic_bot.gd)
 const LINES := {"songjiang": [Vector2i(13, 25), Vector2i(13, 26), Vector2i(12, 24), Vector2i(15, 24), Vector2i(9, 25), Vector2i(10, 25), Vector2i(13, 24), Vector2i(14, 25), Vector2i(11, 25)],
 	"qingpu": [Vector2i(9, 20), Vector2i(11, 18), Vector2i(9, 16), Vector2i(10, 18), Vector2i(8, 18), Vector2i(16, 13), Vector2i(8, 16), Vector2i(12, 18), Vector2i(13, 14), Vector2i(14, 10)],
 	"baihe": [Vector2i(9, 9), Vector2i(8, 13), Vector2i(7, 10), Vector2i(10, 9), Vector2i(12, 7), Vector2i(9, 11), Vector2i(13, 6), Vector2i(9, 12), Vector2i(5, 9), Vector2i(12, 6)],
@@ -116,7 +117,11 @@ func _unit(u: BattleUnit, goal: Vector2i) -> void:
 		s.move(u, best)
 	if s.phase != BattleState.Phase.PLAY or not u.on_map():
 		return
-	if foe and foe.on_map() and s.can_attack(u) and foe in s.targets(u):
+	if tactics and TacticBot.act(s, u, foe if foe and foe.on_map() and foe in s.targets(u) else null):
+		pass
+	elif foe and foe.on_map() and s.can_attack(u) and foe in s.targets(u):
 		s.attack(u, foe)
+	elif tactics and TacticBot.dig(s, u):
+		pass
 	elif s.can_build(u) and ai._far(u.cell, goal) <= 3:
 		s.build(u)

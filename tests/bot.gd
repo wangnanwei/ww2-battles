@@ -14,6 +14,7 @@ var s: BattleState
 var style := "careful"
 var plan := "minor"
 var _resting: Dictionary[String, bool] = {}
+var tactics := false          ## use the special actions (tests/tactic_bot.gd)
 
 
 func _init(state: BattleState, p_style: String, p_plan := "minor") -> void:
@@ -190,7 +191,11 @@ func _unit(u: BattleUnit) -> void:
 	if best != here:
 		s.move(u, best)
 	if u.on_map() and s.phase == BattleState.Phase.PLAY and not rest:
-		if foe in s.targets(u):
+		if tactics and TacticBot.act(s, u, foe if foe in s.targets(u) else null):
+			pass
+		elif foe in s.targets(u):
 			s.attack(u, foe)
+		elif tactics and TacticBot.dig(s, u):
+			pass
 		elif careful and s.can_build(u) and s.near_enemy(u.cell, "CN"):
 			s.build(u)

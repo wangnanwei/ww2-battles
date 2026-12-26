@@ -210,7 +210,7 @@ func select(u: BattleUnit) -> void:
 			for o in state.targets(u):
 				over.marks[o.cell] = "hit"
 	over.ways = _ways()
-	hud.describe(_unit_text(u) + SoloPlay.unit_line(self, u) if u else _hint())
+	hud.describe(_unit_text(u) + SoloPlay.unit_line(self, u) + TacticsUI.unit_line(self, u) if u else _hint())
 	hud.update(_selected(), false)
 	over.queue_redraw()
 	stepped.emit("select")
@@ -355,6 +355,8 @@ func _special(u: BattleUnit, c: Vector2i) -> void:
 			_do((state as CreekState).blow(u, c), u)
 		"fall":
 			_do((state as RetreatState).fall_back(u, c), u)
+		"storm", "raid":
+			TacticsUI.target(self, u, c, _mode)
 
 
 func _move(u: BattleUnit, c: Vector2i) -> void:
@@ -472,6 +474,8 @@ func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 			t.append("那里已经有日军地雷，没有埋成" if e["met"] else "地雷埋好了，还剩 %d 处" % state.mines_left)
 		"sweep":
 			t.append("地雷已排除")
+	if e.has("tactic"):          # bundled grenades, a night raid, holding to the death: scripts/ui/tactics_ui.gd
+		t.append(TacticsUI.news(self, e))
 	if state.phase == BattleState.Phase.PLAY:
 		t.append_array(won)
 	if not t.is_empty():
@@ -586,6 +590,8 @@ func _on_button(what: String) -> void:
 				_choose(what, (state as RetreatState).fall_cells(u))
 		"march":
 			_march()
+		"storm", "raid", "stand":
+			TacticsUI.press(self, what)
 		"push":
 			if Time.get_ticks_msec() > _push_until:      # there is only one, so it takes two clicks
 				_push_until = Time.get_ticks_msec() + 5000
@@ -634,12 +640,12 @@ func _choose(mode: String, cells: Array[Vector2i]) -> void:
 	_reach = {}
 	_mode = mode
 	for c in cells:
-		over.marks[c] = "hit" if mode == "guns" else "work"
+		over.marks[c] = "hit" if mode in ["guns", "storm", "raid"] else "work"
 	hud.update(_selected(), mode == "guns")
 	stepped.emit("mode")
 	hud.describe({"fall": "[color=#b8aa84]点旁边的一个虚线格，边打边退过去。每个部队一天只能用一次。[/color]", "blow": "[color=#b8aa84]点旁边的一座桥%s，把它毁掉。上面不能有人。我军自己也过不去了。[/color]" % ("或渡口" if state is RetreatState else ""), "guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
 		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]",
-		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}[mode])
+		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}.get(mode, TacticsUI.hint(mode)))
 	over.queue_redraw()
 
 
@@ -1127,7 +1133,7 @@ func _tally(e: Dictionary) -> void:
 				if not n in d["took"]:
 					d["took"].append(n)
 				deeds[u.id] = d
-		"attack":
+		"attack", "storm":
 			var a := state.unit(e["id"])
 			var o := state.unit(e["target"])
 			for pair: Array in [[a, o, e["dead"]], [o, a, e.get("lost", false)]]:

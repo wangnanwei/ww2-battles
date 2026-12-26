@@ -173,7 +173,7 @@ func blow(u: BattleUnit, c: Vector2i) -> Dictionary:
 ## Cells to which a brigade in contact may fall back: one step, once a day.
 func fall_cells(u: BattleUnit) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if phase != Phase.PLAY or u.side != PLAYER or is_main(u) or not u.on_map() or u.acted or u.moved or not near_enemy(u.cell, PLAYER) or fell_on.get(u.id, 0) == date():
+	if phase != Phase.PLAY or u.side != PLAYER or is_main(u) or not u.on_map() or u.acted or u.moved or pinned(u) or not near_enemy(u.cell, PLAYER) or fell_on.get(u.id, 0) == date():
 		return out
 	for c in map.neighbors(u.cell):
 		if can_enter(c, u) and unit_at(c) == null:

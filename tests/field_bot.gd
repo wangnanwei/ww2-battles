@@ -17,6 +17,7 @@ const NORTH: Array[Vector2i] = [Vector2i(14, 16), Vector2i(13, 17), Vector2i(15,
 var _tired: Dictionary[String, bool] = {}
 var _slot: Dictionary[String, Vector2i] = {}
 var _town := Vector2i.ZERO
+var tactics := false          ## use the special actions (tests/tactic_bot.gd)
 
 
 func _init(state: FieldState, p_style: String) -> void:
@@ -172,7 +173,11 @@ func _unit(u: BattleUnit, prey: BattleUnit) -> void:
 		s.move(u, best)
 	if not u.on_map() or s.phase != BattleState.Phase.PLAY or rest:
 		return
-	if foe and foe in s.targets(u):
+	if tactics and TacticBot.act(s, u, foe if foe and foe in s.targets(u) else null):
+		pass
+	elif foe and foe in s.targets(u):
 		s.attack(u, foe)
+	elif tactics and TacticBot.dig(s, u):
+		pass
 	elif (smart or style == "line") and s.can_build(u) and _far(u.cell) <= 9 and not (night and prey):
 		s.build(u)

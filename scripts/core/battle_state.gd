@@ -83,6 +83,7 @@ static func load_battle(folder: String, p_seed := 0, course := "history") -> Bat
 	for u: Dictionary in d["units"]:
 		s.units.append(BattleUnit.from_data(u))
 	s._armies(folder.get_base_dir() + "/armies.json")
+	s._tactics_from(folder.get_base_dir() + "/skills.json")
 	return s if s.use_variant(course) else null
 
 
@@ -157,6 +158,7 @@ func use_variant(id: String) -> bool:
 	_first_day = int(variant["first_day"])
 	shift = int(variant["shift"])
 	mines_left = int(_rules["player_mines"])
+	_reset_tactics()
 	log.clear()
 	marks.clear()
 	held.clear()
@@ -541,6 +543,8 @@ func _force(base: float, strength: int, target: BattleUnit, cover_share := 1.0) 
 		x *= 0.5
 	if target.is_vehicle() and not infantry_beside(target.cell, target.side, target):
 		x *= 1.5
+	if standing.get(target.id, -9) == turn:
+		x *= float(tactics["stand"]["share"])
 	return x
 
 
@@ -578,7 +582,7 @@ func targets(u: BattleUnit) -> Array[BattleUnit]:
 ## What an attack would do: {hit = [least, most], back = [least, most], fort = [least, most] works lost}.
 func forecast(u: BattleUnit, o: BattleUnit) -> Dictionary:
 	var f := fort_for(o.cell, o.side)
-	return {"hit": _range(_attack_force(u, o), _most(o)), "back": _range(_answer_force(u, o), _most(u)),
+	return {"hit": _range(_attack_force(u, o) * _raid_share(u, "force"), _most(o)), "back": _range(_answer_force(u, o) * _raid_share(u, "back"), _most(u)),
 		"fort": _fort_range(o.cell, f, BattleUnit.KINDS[u.kind]["fort"] * u.strength / 10.0)}
 
 
@@ -586,8 +590,8 @@ func forecast(u: BattleUnit, o: BattleUnit) -> Dictionary:
 func attack(u: BattleUnit, o: BattleUnit) -> Dictionary:
 	if not o in targets(u):
 		return {}
-	var hit := mini(_most(o), _roll(_attack_force(u, o)))
-	var back := mini(_most(u), _roll(_answer_force(u, o)))
+	var hit := mini(_most(o), _roll(_attack_force(u, o) * _raid_share(u, "force")))
+	var back := mini(_most(u), _roll(_answer_force(u, o) * _raid_share(u, "back")))
 	var e := {"k": "attack", "id": u.id, "target": o.id, "from": u.cell, "at": o.cell, "hit": hit, "back": back}
 	e.merge(_hit_fort(o.cell, o.side, BattleUnit.KINDS[u.kind]["fort"] * u.strength / 10.0))
 	u.acted = true
@@ -804,6 +808,7 @@ func _refresh(side: String) -> void:
 			u.moved = false
 	if side == PLAYER:
 		guns_left = int(_rules["artillery"]["night" if is_night() else "day"]) if guns_ready() else 0
+		_tactics_turn()
 	else:
 		ships_left = ship_shots()
 
@@ -1034,7 +1039,8 @@ func to_dict() -> Dictionary:
 	for i in mini(2, marks.size()):
 		n[i + 1] = int(marks.values()[i])
 	return {"version": 2, "battle": battle, "marks": marks.duplicate(), "held": held.duplicate(), "variant": variant["id"], "log": log.duplicate(true), "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
-		"numbers": [mines_left, guns_left, ships_left] + n, "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state)}
+		"numbers": [mines_left, guns_left, ships_left] + n, "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state),
+		"tactics": {"left": tactic_left.duplicate(), "standing": standing.duplicate()}}
 
 
 ## Can this be a position of this battle? Files may be damaged or changed by hand, and a bad one must leave everything as it is.
@@ -1082,7 +1088,7 @@ func _fits(d: Dictionary) -> bool:
 		for r: Variant in d[k[0]]:
 			if not _row(r, k[1]) or not map.has_cell(_cell(r)):
 				return false
-	if not d.get("log", []) is Array:
+	if not d.get("log", []) is Array or d.has("tactics") and not _tactics_fit(d["tactics"]):
 		return false
 	for e: Variant in d.get("log", []):
 		if not e is Dictionary or not _row([e.get("turn"), e.get("k"), e.get("id"), e.get("side")], "nsss"):
@@ -1150,4 +1156,172 @@ func from_dict(d: Dictionary) -> bool:
 		i += 1
 	rng.seed = (d["seed"] as String).to_int()
 	rng.state = (d["rng"] as String).to_int()
+	_tactics_load(d)
 	return true
+
+
+# ---- the player's special actions: battles/skills.json
+# Bundled grenades against a tank, a night raid, holding to the death; each with few uses and a price. The computer
+# and the test bots use none of them unless asked, and while none is used every number comes out as before.
+
+var tactics: Dictionary = {}          ## kind -> this battle's numbers; a kind that is missing is not offered here
+var tactic_left: Dictionary = {}      ## kind -> uses left: in the battle, for "raid" in this night
+var standing: Dictionary = {}         ## unit id -> turn in which it was ordered to hold to the death
+var _raider: BattleUnit = null        ## the unit whose night raid is being reckoned
+
+
+func _tactics_from(path: String) -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	tactics = d["battles"].get(battle, {}) if d is Dictionary else {}
+	_reset_tactics()
+
+
+func _reset_tactics() -> void:
+	tactic_left.clear()
+	standing.clear()
+	for k: String in tactics:
+		tactic_left[k] = int(tactics[k].get("uses", 0))
+
+
+## At the start of each of the player's turns: the night's raids, and those who held last turn stay where they are.
+func _tactics_turn() -> void:
+	if tactics.has("raid"):
+		tactic_left["raid"] = int(tactics["raid"]["per_night"]) if is_night() else 0
+	for id: String in standing.keys():
+		if int(standing[id]) < turn - 1:
+			standing.erase(id)
+		elif unit(id) and unit(id).on_map():
+			unit(id).left = 0
+
+
+func _raid_share(u: BattleUnit, k: String) -> float:
+	return float(tactics["raid"][k]) if _raider == u and u != null else 1.0
+
+
+## Why the unit cannot do it now, as a key of "why_not" in the data; "" when it can.
+func tactic_why(u: BattleUnit, k: String) -> String:
+	if not tactics.has(k):
+		return "absent"
+	if phase != Phase.PLAY or u == null or u.side != PLAYER or not u.on_map():
+		return "not_now"
+	if u.kind != "infantry":
+		return "infantry_only"
+	if k == "raid" and not is_night():
+		return "night_only"
+	if int(tactic_left.get(k, 0)) <= 0:
+		return "night_used" if k == "raid" else "used_up"
+	if k == "stand" and standing.get(u.id, -9) == turn:
+		return "standing"
+	if u.acted:
+		return "acted"
+	if k == "stand":
+		return ""
+	if u.tired:
+		return "tired"
+	if not can_attack(u):
+		return "acted"
+	if k == "storm" and u.strength <= int(tactics["storm"]["cost"]) + 1:
+		return "weak"
+	if (storm_targets(u) if k == "storm" else targets(u)).is_empty():
+		return "no_vehicle" if k == "storm" else "no_enemy"
+	return ""
+
+
+## Enemy tanks and armoured cars beside the unit.
+func storm_targets(u: BattleUnit) -> Array[BattleUnit]:
+	return targets(u).filter(func(o: BattleUnit) -> bool: return o.is_vehicle())
+
+
+## Does not depend on the unit's strength: a few men with grenades, who get close, so the ground helps the vehicle only
+## half as much. Works and an escort of infantry still count.
+func _storm_force(o: BattleUnit) -> float:
+	return _force(float(tactics["storm"]["power"]), 10, o, 0.5)
+
+
+## {hit = [least, most] the vehicle loses, back = [cost, cost] the unit loses}
+func storm_forecast(u: BattleUnit, o: BattleUnit) -> Dictionary:
+	var cost := int(tactics["storm"]["cost"])
+	return {"hit": _range(_storm_force(o), _most(o)), "back": [cost, cost], "fort": [0, 0]}
+
+
+## Event: {k = "storm", tactic, id, target, from, at, hit, back, fort, broke, dead, lost}
+func storm(u: BattleUnit, o: BattleUnit) -> Dictionary:
+	if tactic_why(u, "storm") != "" or not o in storm_targets(u):
+		return {}
+	tactic_left["storm"] -= 1
+	var hit := mini(_most(o), _roll(_storm_force(o)))
+	var cost := int(tactics["storm"]["cost"])
+	var e := {"k": "storm", "tactic": "storm", "id": u.id, "target": o.id, "from": u.cell, "at": o.cell, "hit": hit, "back": cost, "fort": 0, "broke": false}
+	_worked(u)
+	_hurt(o, hit)
+	_hurt(u, cost)
+	e["dead"] = o.strength <= 0
+	e["lost"] = u.strength <= 0
+	_check_end()
+	return e
+
+
+func raid_forecast(u: BattleUnit, o: BattleUnit) -> Dictionary:
+	_raider = u
+	var f := forecast(u, o)
+	_raider = null
+	return f
+
+
+## An attack with more force and less return fire; the unit is worn out after it. Event: as attack, with tactic = "raid".
+func raid(u: BattleUnit, o: BattleUnit) -> Dictionary:
+	if tactic_why(u, "raid") != "" or not o in targets(u):
+		return {}
+	_raider = u
+	var e := attack(u, o)
+	_raider = null
+	if e.is_empty():
+		return e
+	tactic_left["raid"] -= 1
+	u.tired = true
+	e["tactic"] = "raid"
+	return e
+
+
+## Event: {k = "stand", tactic, id, at}
+func stand(u: BattleUnit) -> Dictionary:
+	if tactic_why(u, "stand") != "":
+		return {}
+	tactic_left["stand"] -= 1
+	standing[u.id] = turn
+	_worked(u)
+	return {"k": "stand", "tactic": "stand", "id": u.id, "at": u.cell}
+
+
+## Holding to the death now: until the end of the enemy's turn it takes less.
+func is_standing(u: BattleUnit) -> bool:
+	return standing.get(u.id, -9) == turn
+
+
+## Held to the death in the turn before: it may not move in this one.
+func pinned(u: BattleUnit) -> bool:
+	return standing.get(u.id, -9) == turn - 1
+
+
+func _tactics_fit(k: Variant) -> bool:
+	if not k is Dictionary or not k.get("left") is Dictionary or not k.get("standing") is Dictionary:
+		return false
+	for id: String in k["left"]:
+		if not tactics.has(id) or not _row([k["left"][id]], "n"):
+			return false
+	for id: String in k["standing"]:
+		if unit(id) == null or not _row([k["standing"][id]], "n"):
+			return false
+	return true
+
+
+## Games saved before there were special actions start with all of them.
+func _tactics_load(d: Dictionary) -> void:
+	_reset_tactics()
+	if tactics.has("raid"):
+		tactic_left["raid"] = int(tactics["raid"]["per_night"]) if is_night() and phase == Phase.PLAY else 0
+	var k: Dictionary = d.get("tactics", {})
+	for id: String in k.get("left", {}):
+		tactic_left[id] = int(k["left"][id])
+	for id: String in k.get("standing", {}):
+		standing[id] = int(k["standing"][id])

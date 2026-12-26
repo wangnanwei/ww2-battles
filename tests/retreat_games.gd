@@ -1,4 +1,5 @@
 extends SceneTree
+## SKILLS=1: the bots use the special actions (tests/tactic_bot.gd); TACTICS='{"stand": {...}}' tries other numbers.
 ## Computer against computer in the last battle: godot --headless -s tests/retreat_games.gd -- 50 [level] [style]
 ## COURSE=early plays the "what if" course; TRACE=1 prints every turn; TUNE='[["column","bridge",3]]' tries other numbers.
 const NAMES := {"decisive": "决定性", "campaign": "战役", "partial": "局部", "near": "接近历史", "defeat": "失败"}
@@ -26,8 +27,12 @@ func _series(n: int, lv: int, st: String) -> void:
 				for i in range(0, k.size() - 2):
 					at = at[k[i]]
 				at[k[-2]] = k[-1]
+		if OS.get_environment("TACTICS") != "":        # try other numbers for the special actions
+			s.tactics = JSON.parse_string(OS.get_environment("TACTICS"))
+			s._reset_tactics()
 		s.start()
 		var bot := RetreatBot.new(s, st)
+		bot.tactics = OS.get_environment("SKILLS") == "1"
 		var ai := BattleAI.for_battle(s)
 		var guard := 0
 		while s.phase != BattleState.Phase.OVER and guard < 40:
