@@ -1,0 +1,2051 @@
+{
+ "_说明": "淞沪会战里游戏部队的将领：每人在哪一场、管哪些部队、从哪天到哪天（MMDD）、职务、一句有来源的话。部队面板、地图上的小头像、“将领与英烈”、单支部队页都读这里。level：1团长 2旅长 3师长 4军长 5集团军；units 写 * 表示这一场所有中国部队。badge：地图上放小头像的部队。头像是本项目用代码画的示意像（tools/make_portraits.py），不是照片，也不是真实相貌，画面上都标着“示意像”。photo：维基共享资源上的照片页，2026-12-26 开发用的电脑打不开维基共享资源，授权没有亲眼核对（checked=false），用户按 docs/老照片下载.md 的“将领照片”一节核对后下载，放进 assets/photos/，文件名用 id 加 .jpg（或 file），游戏就改用照片。由 tools/portraits/data.py 生成，要改先改那里。",
+ "people": [
+  {
+   "id": "zhang_zhizhong",
+   "name": "张治中",
+   "life": "1890—1969",
+   "rank": "上将",
+   "line": "1937年8月任第9集团军总司令，指挥第87、88、36师等部围攻上海市区的日军；9月离开前线。",
+   "src": "generals.dk《二战将领传记》张治中条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Zhang_Zhizhong/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "*"
+     ],
+     "level": 5,
+     "post": "第9集团军总司令",
+     "from": 814,
+     "to": 822,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Zhang_Zhizhong.jpg",
+    "file": "Zhang_Zhizhong.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": ""
+   }
+  },
+  {
+   "id": "chen_cheng",
+   "name": "陈诚",
+   "life": "1897—1965",
+   "rank": "上将",
+   "line": "1937年7月至12月任第15集团军总司令、第三战区左翼军总司令，罗店一带的中国军队归他指挥。",
+   "src": "generals.dk《二战将领传记》陈诚条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Chen_Cheng/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "*"
+     ],
+     "level": 5,
+     "post": "第15集团军总司令、左翼军总司令",
+     "from": 823,
+     "to": 905,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Chen_Cheng_in_1940's.jpg",
+    "file": "Chen_Cheng_in_1940's.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这张是1940年代拍的，不是1937年。"
+   }
+  },
+  {
+   "id": "luo_zhuoying",
+   "name": "罗卓英",
+   "life": "1896—1961",
+   "rank": "中将",
+   "line": "1935年起任第18军军长。8月下旬第18军的第11、67、98师在罗店一带和日军第11师团反复争夺。",
+   "src": "generals.dk《二战将领传记》罗卓英条目；generals.dk《二战将领传记》夏楚中条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Luo_Zhuoying/_/China.html",
+    "https://generals.dk/general/Xia_Chuzhong/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c62",
+      "c66",
+      "c61",
+      "c65",
+      "c401",
+      "c402",
+      "c584",
+      "c587"
+     ],
+     "level": 4,
+     "post": "第18军军长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Luo_Zhuoying",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是分类页：挑一张1930、40年代的单人照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "huo_kuizhang",
+   "name": "霍揆彰",
+   "life": "1901—1953",
+   "rank": "中将",
+   "line": "1937年由第14师师长升任第54军军长，第14师8月底从常熟赶到罗店参加反攻。",
+   "src": "generals.dk《二战将领传记》霍揆彰条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Huo_Kuizhang/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c79",
+      "c83"
+     ],
+     "level": 4,
+     "post": "第54军军长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Huo_Kuizhang",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是分类页：挑一张单人照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "yu_jishi",
+   "name": "俞济时",
+   "life": "1904—1990",
+   "rank": "中将",
+   "line": "1935年起任第58师师长，1937年8月30日起兼第74军军长。第74军9月初在罗店西北参加合围。",
+   "src": "generals.dk《二战将领传记》俞济时条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Yu_Jishi/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c172",
+      "c174"
+     ],
+     "level": 3,
+     "post": "第58师师长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实",
+     "badge": "c172"
+    },
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c172",
+      "c174",
+      "c302",
+      "c306"
+     ],
+     "level": 4,
+     "post": "第74军军长",
+     "from": 830,
+     "to": 905,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c151",
+      "c153",
+      "c172",
+      "c174"
+     ],
+     "level": 4,
+     "post": "第74军军长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实"
+    }
+   ]
+  },
+  {
+   "id": "hu_zongnan",
+   "name": "胡宗南",
+   "life": "1896—1962",
+   "rank": "中将",
+   "line": "1936年4月起任第1军军长。第1军10月上旬在蕰藻浜南岸作战，打退日军进攻时已经伤亡八成。",
+   "src": "generals.dk《二战将领传记》胡宗南条目；英文维基百科《淞沪会战战斗序列》；机核网《生死地》（三）",
+   "pages": [
+    "https://generals.dk/general/Hu_Zhongnan/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c1",
+      "c78"
+     ],
+     "level": 4,
+     "post": "第1军军长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m1",
+      "m78"
+     ],
+     "level": 4,
+     "post": "第1军军长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Hu_Zongnan.jpg",
+    "file": "Hu_Zongnan.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": ""
+   }
+  },
+  {
+   "id": "yang_sen",
+   "name": "杨森",
+   "life": "1884—1977",
+   "rank": "上将",
+   "line": "川军第20军军长。第20军10月中旬接防顿悟寺、陈家行一带，打了约一个星期，伤亡七千到八千人。",
+   "src": "英文维基百科《淞沪会战战斗序列》；抗日战争纪念网《川军在淞沪》；澎湃《一寸山河一寸血》书摘",
+   "pages": [
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai",
+    "https://generals.dk/general/Yang_Sen/_/China.html"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c133",
+      "c134"
+     ],
+     "level": 4,
+     "post": "第20军军长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Yang_Sen",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是分类页：挑一张单人照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "xue_yue",
+   "name": "薛岳",
+   "life": "1896—1998",
+   "rank": "上将",
+   "line": "1937年任第19集团军总司令。10月第19集团军属左翼军，第66军、第20军、第69军等部归他指挥，在蕰藻浜、大场以北作战。",
+   "src": "generals.dk《二战将领传记》薛岳条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Xue_Yue/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c66",
+      "c133",
+      "c134",
+      "c57"
+     ],
+     "level": 5,
+     "post": "第19集团军总司令",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Xue_Yue.jpg",
+    "file": "Xue_Yue.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": ""
+   }
+  },
+  {
+   "id": "zhu_shaoliang",
+   "name": "朱绍良",
+   "life": "",
+   "rank": "上将",
+   "line": "9月起接替张治中，任中央作战军总司令兼第9集团军总司令，第88、87、36师和第8军（税警总团等）归他指挥。",
+   "src": "英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c88",
+      "c87",
+      "c36",
+      "ctax",
+      "c3",
+      "c18a",
+      "c18b"
+     ],
+     "level": 5,
+     "post": "中央作战军总司令兼第9集团军总司令",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m88",
+      "m87",
+      "m36",
+      "mtax",
+      "m61"
+     ],
+     "level": 5,
+     "post": "中央作战军总司令兼第9集团军总司令",
+     "from": 1105,
+     "to": 1112,
+     "tag": "推定"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Zhu_Shaoliang",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是分类页：挑一张单人照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "liao_lei",
+   "name": "廖磊",
+   "life": "1890—1939",
+   "rank": "上将",
+   "line": "广西部队的将领。9月13日起任第7军团军团长，10月18日起任第21集团军总司令，指挥10月21日夜的蕰藻浜总反攻。",
+   "src": "generals.dk《二战将领传记》廖磊条目；英文维基百科《淞沪会战战斗序列》；机核网《生死地》（四）",
+   "pages": [
+    "https://generals.dk/general/Liao_Lei/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c517",
+      "c519",
+      "c520",
+      "c522",
+      "c511",
+      "c176",
+      "c514"
+     ],
+     "level": 5,
+     "post": "第7军团军团长",
+     "from": 1014,
+     "to": 1017,
+     "tag": "史实"
+    },
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c517",
+      "c519",
+      "c520",
+      "c522",
+      "c511",
+      "c176",
+      "c514"
+     ],
+     "level": 5,
+     "post": "第21集团军总司令",
+     "from": 1018,
+     "to": 1026,
+     "tag": "史实"
+    }
+   ]
+  },
+  {
+   "id": "wei_yunsong",
+   "name": "韦云淞",
+   "life": "1891—1954",
+   "rank": "中将",
+   "line": "广西部队的将领。1937年9月29日起任第48军军长，第48军的第173、174、176师10月中旬赶到大场以北。",
+   "src": "generals.dk《二战将领传记》韦云淞条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Wei_Yunsong/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c517",
+      "c519",
+      "c520",
+      "c522",
+      "c176",
+      "c514"
+     ],
+     "level": 4,
+     "post": "第48军军长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    }
+   ]
+  },
+  {
+   "id": "guo_rudong",
+   "name": "郭汝栋",
+   "life": "1892—1952",
+   "rank": "中将",
+   "line": "川军第43军军长，主力是第26师。10月在大场以北守了七个昼夜；11月又奉命和第67军一起守松江。",
+   "src": "generals.dk《二战将领传记》郭汝栋条目；英文维基百科《淞沪会战战斗序列》；人民政协网《谷牧随军参加淞沪抗战》",
+   "pages": [
+    "https://generals.dk/general/Guo_Rudong/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c26"
+     ],
+     "level": 4,
+     "post": "第43军军长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c43"
+     ],
+     "level": 4,
+     "post": "第43军军长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "c43"
+    }
+   ]
+  },
+  {
+   "id": "ye_zhao",
+   "name": "叶肇",
+   "life": "1892—1953",
+   "rank": "中将",
+   "line": "粤军第66军军长（1937年起）。10月21日夜蕰藻浜总反攻时第66军编为第二路，从孟家宅、马家宅向东进攻；反攻失利后在南翔、嘉定一带守左翼。",
+   "src": "generals.dk《二战将领传记》叶肇条目；英文维基百科《淞沪会战战斗序列》；澎湃《一寸山河一寸血》书摘；知乎《淞沪会战逐日战事（三十三）》",
+   "pages": [
+    "https://generals.dk/general/Ye_Zhao/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c66"
+     ],
+     "level": 4,
+     "post": "第66军军长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c66"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m66"
+     ],
+     "level": 4,
+     "post": "第66军军长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m66"
+    }
+   ]
+  },
+  {
+   "id": "sun_yuanliang",
+   "name": "孙元良",
+   "life": "1904—2007",
+   "rank": "中将",
+   "line": "四川成都人，1933年起任第88师师长。8月13日开战时第88师就在闸北，此后守闸北两个多月，10月26日夜撤出时留第524团一个营守四行仓库；11月起兼第72军军长。",
+   "src": "generals.dk《二战将领传记》孙元良条目；英文维基百科《淞沪会战战斗序列》；机核网《生死地》（一）；澎湃《四行仓库守卫战》",
+   "pages": [
+    "https://generals.dk/general/Sun_Yuanliang/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c523",
+      "c524",
+      "c527",
+      "c528"
+     ],
+     "level": 3,
+     "post": "第88师师长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实",
+     "badge": "c523"
+    },
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c88"
+     ],
+     "level": 3,
+     "post": "第88师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c88"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m88"
+     ],
+     "level": 3,
+     "post": "第72军军长兼第88师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m88"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Sun_Yuanliang（孫元良）.jpg",
+    "file": "Sun_Yuanliang（孫元良）.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "文件名是英文维基百科孙元良条目的照片；没有亲眼看过文件页。"
+   }
+  },
+  {
+   "id": "wang_jingjiu",
+   "name": "王敬久",
+   "life": "1903—1964",
+   "rank": "中将",
+   "line": "1932年起任第87师师长，8月率第87师进攻杨树浦一带的日军；9月12日起任第71军军长，10月15日起不再兼师长。",
+   "src": "generals.dk《二战将领传记》王敬久条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Wang_Jingjiu/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c517",
+      "c518",
+      "c521",
+      "c522"
+     ],
+     "level": 3,
+     "post": "第87师师长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实",
+     "badge": "c518"
+    },
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c87"
+     ],
+     "level": 3,
+     "post": "第71军军长兼第87师师长",
+     "from": 1014,
+     "to": 1014,
+     "tag": "史实",
+     "badge": "c87"
+    },
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c87"
+     ],
+     "level": 4,
+     "post": "第71军军长",
+     "from": 1015,
+     "to": 1026,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m87"
+     ],
+     "level": 4,
+     "post": "第71军军长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实"
+    }
+   ]
+  },
+  {
+   "id": "shen_fazao",
+   "name": "沈发藻",
+   "life": "1904—1973",
+   "rank": "少将",
+   "line": "1934年起任第87师第259旅旅长，9月12日升副师长，10月15日接任第87师师长。",
+   "src": "generals.dk《二战将领传记》沈发藻条目",
+   "pages": [
+    "https://generals.dk/general/Shen_Fazao/_/China.html"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c517",
+      "c518"
+     ],
+     "level": 2,
+     "post": "第87师第259旅旅长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实"
+    },
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c87"
+     ],
+     "level": 3,
+     "post": "第87师师长",
+     "from": 1015,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c87"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m87"
+     ],
+     "level": 3,
+     "post": "第87师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m87"
+    }
+   ]
+  },
+  {
+   "id": "song_xilian",
+   "name": "宋希濂",
+   "life": "1907—1993",
+   "rank": "中将",
+   "line": "1933年起任第36师师长。8月中旬第36师赶到上海，20日夜起攻汇山码头；后来兼第78军军长。",
+   "src": "generals.dk《二战将领传记》宋希濂条目；英文维基百科《淞沪会战战斗序列》；三联生活周刊《汇山码头的“尸山血海”》",
+   "pages": [
+    "https://generals.dk/general/Song_Xilian/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c215",
+      "c216"
+     ],
+     "level": 3,
+     "post": "第36师师长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实",
+     "badge": "c215"
+    },
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c36"
+     ],
+     "level": 3,
+     "post": "第78军军长兼第36师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c36"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m36"
+     ],
+     "level": 3,
+     "post": "第78军军长兼第36师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m36"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Song_Xilian.jpg",
+    "file": "Song_Xilian.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": ""
+   }
+  },
+  {
+   "id": "xia_chuzhong",
+   "name": "夏楚中",
+   "life": "1904—1988",
+   "rank": "中将",
+   "line": "1933年起任第98师师长。第98师先在市区以北作战，后调到宝山、罗店方向，第583团第3营在营长姚子青率领下守宝山县城。",
+   "src": "generals.dk《二战将领传记》夏楚中条目；英文维基百科《淞沪会战战斗序列》；新华网《英勇悍将——姚子青》",
+   "pages": [
+    "https://generals.dk/general/Xia_Chuzhong/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c98"
+     ],
+     "level": 3,
+     "post": "第98师师长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实",
+     "badge": "c98"
+    },
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c584",
+      "c587"
+     ],
+     "level": 3,
+     "post": "第98师师长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实",
+     "badge": "c584"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m98"
+     ],
+     "level": 3,
+     "post": "第98师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m98"
+    }
+   ]
+  },
+  {
+   "id": "peng_shan",
+   "name": "彭善",
+   "life": "1903—2000",
+   "rank": "少将",
+   "line": "1936年底起任第18军第11师师长。8月23日第11师星夜赶到罗店，此后和日军第11师团反复争夺罗店。",
+   "src": "generals.dk《二战将领传记》彭善条目；英文维基百科《淞沪会战战斗序列》；上海淞沪抗战纪念馆（潘德龙），澎湃",
+   "pages": [
+    "https://generals.dk/general/Peng_Shan/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c62",
+      "c66",
+      "c61",
+      "c65"
+     ],
+     "level": 3,
+     "post": "第11师师长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实",
+     "badge": "c66"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m11"
+     ],
+     "level": 3,
+     "post": "第11师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m11"
+    }
+   ]
+  },
+  {
+   "id": "huang_wei",
+   "name": "黄维",
+   "life": "1904—1989",
+   "rank": "少将",
+   "line": "1937年任第18军第67师师长。第67师只有步枪、机枪和迫击炮，8月24日夜接守罗店，第201旅旅长蔡炳炎次日阵亡。",
+   "src": "generals.dk《二战将领传记》黄维条目；英文维基百科《淞沪会战战斗序列》；上海淞沪抗战纪念馆（潘德龙），澎湃",
+   "pages": [
+    "https://generals.dk/general/Huang_Wei/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c401",
+      "c402"
+     ],
+     "level": 3,
+     "post": "第67师师长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实",
+     "badge": "c401"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Huang_Wei",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是分类页：挑一张1930、40年代的单人军装照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "chen_lie",
+   "name": "陈烈",
+   "life": "1904—1940",
+   "rank": "少将",
+   "line": "1936年起任第54军第14师师长。8月28日第14师从常熟奉命赶往罗店，29日两个团投入反攻。",
+   "src": "generals.dk《二战将领传记》陈烈条目；英文维基百科《淞沪会战战斗序列》；《第十八军抗战风云》",
+   "pages": [
+    "https://generals.dk/general/Chen_Lie/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c79",
+      "c83"
+     ],
+     "level": 3,
+     "post": "第14师师长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实",
+     "badge": "c79"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m14"
+     ],
+     "level": 3,
+     "post": "第14师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m14"
+    }
+   ]
+  },
+  {
+   "id": "wang_yaowu",
+   "name": "王耀武",
+   "life": "1904—1968",
+   "rank": "少将",
+   "line": "1936年8月起任第74军第51师师长。8月底罗店再次失守后第51师调来增援，9月3日夜参加对罗店的合围。",
+   "src": "generals.dk《二战将领传记》王耀武条目；英文维基百科《淞沪会战战斗序列》；《陆军第74军抗战期间战史与沿革》，知乎",
+   "pages": [
+    "https://generals.dk/general/Wang_Yaowu/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c302",
+      "c306"
+     ],
+     "level": 3,
+     "post": "第51师师长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实",
+     "badge": "c302"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c151",
+      "c153"
+     ],
+     "level": 3,
+     "post": "第51师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "c151"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Wang_yaowu.jpg",
+    "file": "Wang_yaowu.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": ""
+   }
+  },
+  {
+   "id": "feng_shengfa",
+   "name": "冯圣法",
+   "life": "1903—1957",
+   "rank": "少将",
+   "line": "原是第88师副师长，1937年起代理第58师师长。11月第58师守白鹤港一带，掩护大部队过吴淞江。",
+   "src": "generals.dk《二战将领传记》冯圣法条目；generals.dk《二战将领传记》俞济时条目；人民政协网《吴继光》",
+   "pages": [
+    "https://generals.dk/general/Feng_Shengfa/_/China.html",
+    "https://generals.dk/general/Yu_Jishi/_/China.html"
+   ],
+   "tag": "推定",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c172",
+      "c174"
+     ],
+     "level": 3,
+     "post": "第58师代理师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "推定",
+     "badge": "c172"
+    }
+   ]
+  },
+  {
+   "id": "li_tiejun",
+   "name": "李铁军",
+   "life": "1903—2002",
+   "rank": "少将",
+   "line": "1937年4月起任第1军第1师师长。第1师10月在蕰藻浜南岸的西塘桥、赵家角一线作战。",
+   "src": "generals.dk《二战将领传记》李铁军条目；英文维基百科《淞沪会战战斗序列》；机核网《生死地》（三）",
+   "pages": [
+    "https://generals.dk/general/Li_Tiejun/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c1"
+     ],
+     "level": 3,
+     "post": "第1师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c1"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m1"
+     ],
+     "level": 3,
+     "post": "第1师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m1"
+    }
+   ]
+  },
+  {
+   "id": "li_wen",
+   "name": "李文",
+   "life": "1905—1977",
+   "rank": "少将",
+   "line": "1937年5月起任第1军第78师师长。第78师10月8日至19日在北桃园浜附近和日军第9师团的步兵第7联队激战。",
+   "src": "generals.dk《二战将领传记》李文条目；英文维基百科《淞沪会战战斗序列》；知乎《淞沪会战蕰藻浜反击战》",
+   "pages": [
+    "https://generals.dk/general/Li_Wen/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c78"
+     ],
+     "level": 3,
+     "post": "第78师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c78"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m78"
+     ],
+     "level": 3,
+     "post": "第78师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m78"
+    }
+   ]
+  },
+  {
+   "id": "li_jue",
+   "name": "李觉",
+   "life": "1900—1987",
+   "rank": "中将",
+   "line": "湖南部队第19师师长（1930年起），8月31日起兼第70军军长。10月12日第19师接替税警总团守葛家牌楼一带。",
+   "src": "generals.dk《二战将领传记》李觉条目；英文维基百科《淞沪会战战斗序列》；抗日战争纪念网《蕰藻浜战斗》",
+   "pages": [
+    "https://generals.dk/general/Li_Jue/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c55",
+      "c57b"
+     ],
+     "level": 3,
+     "post": "第70军军长兼第19师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c55"
+    }
+   ]
+  },
+  {
+   "id": "li_yutang",
+   "name": "李玉堂",
+   "life": "1899—1951",
+   "rank": "中将",
+   "line": "1931年起任第3师师长。10月上旬第3师接替伤亡很重的第61师，在蕰藻浜南岸作战。",
+   "src": "generals.dk《二战将领传记》李玉堂条目；英文维基百科《淞沪会战战斗序列》；知乎《淞沪会战》部队换防和撤退部分",
+   "pages": [
+    "https://generals.dk/general/Li_Yutang/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c3"
+     ],
+     "level": 3,
+     "post": "第3师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c3"
+    }
+   ]
+  },
+  {
+   "id": "ruan_zhaochang",
+   "name": "阮肇昌",
+   "life": "1890—1982",
+   "rank": "中将",
+   "line": "1934年起任第57师师长，1937年8月31日起兼第69军军长。",
+   "src": "generals.dk《二战将领传记》阮肇昌条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/Ruan_Zhaochang/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c57"
+     ],
+     "level": 3,
+     "post": "第69军军长兼第57师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c57"
+    }
+   ]
+  },
+  {
+   "id": "huang_jie",
+   "name": "黄杰",
+   "life": "1902—1995",
+   "rank": "中将",
+   "line": "1936年起任财政部税警总团总团长，1937年8月9日起任第8军军长，税警总团编在第8军里，9月底调到上海。",
+   "src": "generals.dk《二战将领传记》黄杰条目；英文维基百科《淞沪会战战斗序列》；澎湃，关于孙立人的文章",
+   "pages": [
+    "https://generals.dk/general/Huang_Jie/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "ctax"
+     ],
+     "level": 3,
+     "post": "第8军军长（税警总团）",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "ctax"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "mtax"
+     ],
+     "level": 3,
+     "post": "第8军军长（税警总团）",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "mtax"
+    }
+   ]
+  },
+  {
+   "id": "yang_hanyu",
+   "name": "杨汉域",
+   "life": "1905—1973",
+   "rank": "少将",
+   "line": "川军第20军第133师师长（1936年起）。10月中旬第133师到上海，在陈家行一带接防；顿悟寺、陈家行一线吃紧时奉命反击。",
+   "src": "generals.dk《二战将领传记》杨汉域条目；英文维基百科《淞沪会战战斗序列》；抗日战争纪念网《川军在淞沪》",
+   "pages": [
+    "https://generals.dk/general/Yang_Hanyu/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c133"
+     ],
+     "level": 3,
+     "post": "第133师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c133"
+    }
+   ]
+  },
+  {
+   "id": "liu_yuqing",
+   "name": "刘雨卿",
+   "life": "1892—1970",
+   "rank": "中将",
+   "line": "川军第43军第26师师长（1936年起）。第26师10月16日接防马桥宅，在大场以北守了七个昼夜，全师只剩六百多人。",
+   "src": "generals.dk《二战将领传记》刘雨卿条目；英文维基百科《淞沪会战战斗序列》；人民政协网《谷牧随军参加淞沪抗战》",
+   "pages": [
+    "https://generals.dk/general/Liu_Yuqing/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c26"
+     ],
+     "level": 3,
+     "post": "第26师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c26"
+    }
+   ]
+  },
+  {
+   "id": "he_weizhen",
+   "name": "贺维珍",
+   "life": "1888—1976",
+   "rank": "中将",
+   "line": "广西部队，1937年3月起任第48军第173师师长。第173师10月16日赶到陈家行、谈家头。",
+   "src": "generals.dk《二战将领传记》贺维珍条目；英文维基百科《淞沪会战战斗序列》",
+   "pages": [
+    "https://generals.dk/general/He_Weizhen/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c517",
+      "c519"
+     ],
+     "level": 3,
+     "post": "第173师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c517"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m173"
+     ],
+     "level": 3,
+     "post": "第173师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m173"
+    }
+   ]
+  },
+  {
+   "id": "wang_zanbin",
+   "name": "王赞斌",
+   "life": "1891—1976",
+   "rank": "中将",
+   "line": "广西部队，1937年3月起任第48军第174师师长。第174师10月17日赶到北侯宅、朱宅、新泾桥一带，接替伤亡很重的川军。",
+   "src": "generals.dk《二战将领传记》王赞斌条目；英文维基百科《淞沪会战战斗序列》；知乎《淞沪会战蕰藻浜反击战》",
+   "pages": [
+    "https://generals.dk/general/Wang_Zanbin/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c520",
+      "c522"
+     ],
+     "level": 3,
+     "post": "第174师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c520"
+    }
+   ]
+  },
+  {
+   "id": "yang_junchang",
+   "name": "杨俊昌",
+   "life": "1885—1952",
+   "rank": "中将",
+   "line": "广西部队，1937年3月起任第7军第171师师长。10月21日夜的总反攻中第171师打得非常勇猛，第511旅旅长秦霖阵亡。",
+   "src": "generals.dk《二战将领传记》杨俊昌条目；英文维基百科《淞沪会战战斗序列》；机核网《生死地》（四）",
+   "pages": [
+    "https://generals.dk/general/Yang_Junchang/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c511"
+     ],
+     "level": 3,
+     "post": "第171师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m171"
+     ],
+     "level": 3,
+     "post": "第171师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m171"
+    }
+   ]
+  },
+  {
+   "id": "ou_shounian",
+   "name": "区寿年",
+   "life": "1902—1957",
+   "rank": "中将",
+   "line": "原第19路军将领，1937年任第176师师长。10月21日夜总反攻开始时全师只有一个团赶到，一度攻进顿悟寺。",
+   "src": "generals.dk《二战将领传记》区寿年条目；英文维基百科《淞沪会战战斗序列》；澎湃《一寸山河一寸血》书摘",
+   "pages": [
+    "https://generals.dk/general/Ou_Shounian/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c176",
+      "c514"
+     ],
+     "level": 3,
+     "post": "第176师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c176"
+    }
+   ],
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Ou_Shounian",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是分类页：挑一张单人照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "zhong_song",
+   "name": "钟松",
+   "life": "1901—1995",
+   "rank": "少将",
+   "line": "1937年8月25日起任第61师师长。第61师10月上旬在蕰藻浜南岸伤亡极重，10月底又在苏州河南岸作战。",
+   "src": "generals.dk《二战将领传记》钟松条目；英文维基百科《淞沪会战战斗序列》；知乎《淞沪会战》部队换防和撤退部分",
+   "pages": [
+    "https://generals.dk/general/Zhong_Song/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "m61"
+     ],
+     "level": 3,
+     "post": "第61师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "m61"
+    }
+   ]
+  },
+  {
+   "id": "tao_liu",
+   "name": "陶柳",
+   "life": "1890—1949",
+   "rank": "中将",
+   "line": "湖南部队第28军第62师师长。10月下旬第62师被调去守浦东，金山卫海边只剩很少的守军；日军登陆后又调回来增援。",
+   "src": "generals.dk《二战将领传记》陶柳条目；英文维基百科《淞沪会战战斗序列》；爱思想，杨天石《蒋介石与1937年的淞沪、南京之战》",
+   "pages": [
+    "https://generals.dk/general/Tao_Liu/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c62a",
+      "c62"
+     ],
+     "level": 3,
+     "post": "第62师师长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "c62"
+    }
+   ]
+  },
+  {
+   "id": "zhang_luanji",
+   "name": "张銮基",
+   "life": "？—1942",
+   "rank": "少将",
+   "line": "1937年任独立第45旅旅长，守黄浦江和杭州湾之间。11月11日这个旅还在亭林、松隐一带和日军激战。",
+   "src": "generals.dk《二战将领传记》张銮基条目；英文维基百科《淞沪会战战斗序列》；知乎《淞沪会战逐日战事（三十三）》",
+   "pages": [
+    "https://generals.dk/general/Zhang_Luanji/_/China.html",
+    "https://en.wikipedia.org/wiki/Order_of_battle_of_the_Battle_of_Shanghai"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c45"
+     ],
+     "level": 2,
+     "post": "独立第45旅旅长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "c45"
+    }
+   ]
+  },
+  {
+   "id": "peng_gongying",
+   "name": "彭巩英",
+   "life": "1907—1952",
+   "rank": "少将",
+   "line": "1936年起任第88师第262旅旅长，开战时第262旅在闸北、八字桥方向进攻；11月升第88师副师长。",
+   "src": "generals.dk《二战将领传记》彭巩英条目",
+   "pages": [
+    "https://generals.dk/general/Peng_Gongying/_/China.html"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c523",
+      "c524"
+     ],
+     "level": 2,
+     "post": "第88师第262旅旅长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实"
+    }
+   ]
+  },
+  {
+   "id": "chen_yiding",
+   "name": "陈颐鼎",
+   "life": "1907—1995",
+   "rank": "上校",
+   "line": "1935年起任第87师第261旅第521团团长；10月升任第261旅旅长。",
+   "src": "generals.dk《二战将领传记》陈颐鼎条目",
+   "pages": [
+    "https://generals.dk/general/Chen_Yiding/_/China.html"
+   ],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c521"
+     ],
+     "level": 1,
+     "post": "第87师第521团团长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实"
+    }
+   ]
+  },
+  {
+   "id": "huang_meixing",
+   "name": "黄梅兴",
+   "life": "",
+   "rank": "少将",
+   "line": "黄梅兴是广东平远人，客家人，1937年任第88师第264旅旅长。（1937年8月14日，阵亡）",
+   "src": "梅州日报，关于持志大学与第264旅；民政部第一批著名抗日英烈名录，澎湃；机核网《生死地》（一）",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c527",
+      "c528"
+     ],
+     "level": 2,
+     "post": "第88师第264旅旅长",
+     "from": 814,
+     "to": 814,
+     "tag": "史实"
+    }
+   ],
+   "hero": "huang_meixing"
+  },
+  {
+   "id": "hu_jiaji",
+   "name": "胡家骥",
+   "life": "",
+   "rank": "上校",
+   "line": "胡家骥是第36师第216团团长。（1937年8月20日至21日，负伤）",
+   "src": "三联生活周刊《淞沪会战70周年：汇山码头的“尸山血海”》，凤凰网转载；机核网《生死地》（一）",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "shanghai_1937",
+     "units": [
+      "c216"
+     ],
+     "level": 1,
+     "post": "第36师第216团团长",
+     "from": 814,
+     "to": 822,
+     "tag": "史实"
+    }
+   ],
+   "hero": "hu_jiaji"
+  },
+  {
+   "id": "han_yingbin",
+   "name": "韩应斌",
+   "life": "",
+   "rank": "上校",
+   "line": "第11师星夜赶来，傍晚第62团团长韩应斌率部反击，趁日军立足未稳夺回阵地，又追击退走的日军。（1937年8月23日，阵亡）",
+   "src": "潘德龙（上海淞沪抗战纪念馆），《陈诚指挥罗店战役的手令》，澎湃；上海宝山（宝山区融媒体中心）《罗店“血肉磨坊”》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c62"
+     ],
+     "level": 1,
+     "post": "第11师第62团团长",
+     "from": 823,
+     "to": 823,
+     "tag": "史实"
+    }
+   ],
+   "hero": "han_yingbin"
+  },
+  {
+   "id": "cai_bingyan",
+   "name": "蔡炳炎",
+   "life": "",
+   "rank": "少将",
+   "line": "蔡炳炎是安徽人，1937年任第67师第201旅旅长，率五千多人赶到罗店。（1937年8月25日，阵亡）",
+   "src": "潘德龙（上海淞沪抗战纪念馆），澎湃；新华网《蔡炳炎：尺素寄家国 淞沪浩气存》，2025年；《环球人物》《蔡炳炎，血洒淞沪战场》，人民网；民政部第一批著名抗日英烈名录",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c401",
+      "c402"
+     ],
+     "level": 2,
+     "post": "第67师第201旅旅长",
+     "from": 823,
+     "to": 825,
+     "tag": "史实"
+    }
+   ],
+   "hero": "cai_bingyan"
+  },
+  {
+   "id": "li_weifan",
+   "name": "李维藩",
+   "life": "",
+   "rank": "上校",
+   "line": "李维藩是第67师第402团团长，兼任第201旅副旅长。（1937年8月25日，阵亡）",
+   "src": "上海淞沪抗战纪念馆（潘德龙），澎湃；《环球人物》《蔡炳炎，血洒淞沪战场》，人民网；《第十八军抗战风云》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c402"
+     ],
+     "level": 1,
+     "post": "第201旅第402团团长兼副旅长",
+     "from": 823,
+     "to": 825,
+     "tag": "史实"
+    }
+   ],
+   "hero": "li_weifan"
+  },
+  {
+   "id": "yao_ziqing",
+   "name": "姚子青",
+   "life": "",
+   "rank": "中校",
+   "line": "姚子青是第98师第583团第3营营长。（1937年9月7日，殉国）",
+   "src": "人民政协网《姚子青率部坚守宝山城》，2024年；新华网《英勇悍将——姚子青》，2018年；民政部第一批著名抗日英烈名录",
+   "pages": [],
+   "tag": "史实",
+   "posts": [],
+   "hero": "yao_ziqing"
+  },
+  {
+   "id": "lu_jingrong",
+   "name": "路景荣",
+   "life": "",
+   "rank": "少将",
+   "line": "路景荣原来是第98师第583团团长，后来升任第98师参谋长，是少将。（1937年9月10日，阵亡）",
+   "src": "新京报《两位抗日名将后人定娃娃亲 70多年后再见面》，凤凰网转载，2015年；generals.dk 路景荣条目",
+   "pages": [],
+   "tag": "史实",
+   "posts": [],
+   "hero": "lu_jingrong"
+  },
+  {
+   "id": "xie_jinyuan",
+   "name": "谢晋元",
+   "life": "",
+   "rank": "中校",
+   "line": "谢晋元是广东蕉岭人，黄埔军校第四期毕业。（1937年10月27日至30日，1941年遇刺殉国）",
+   "src": "《环球人物》《父亲和“八百壮士”的最终结局》，人民网；澎湃《“八百壮士”悲壮背后》；新华网《孤军浴血守四行 “八百壮士”远名扬》，2025年；澎湃《四行仓库守卫战》；民政部第一批著名抗日英烈和英雄群体名录",
+   "pages": [],
+   "tag": "史实",
+   "posts": [],
+   "hero": "xie_jinyuan",
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/Category:Battle_of_Sihang_Warehouse",
+    "file": "",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "这是四行仓库战斗的分类页：只用谢晋元本人的单人照，授权写公有领域的。"
+   }
+  },
+  {
+   "id": "lin_xianghou",
+   "name": "林相侯",
+   "life": "",
+   "rank": "上校",
+   "line": "林相侯是杨森第20军第134师第802团团长。（1937年10月中旬，阵亡）",
+   "src": "澎湃《一寸山河一寸血》书摘；抗日战争纪念网《川军在淞沪》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c134"
+     ],
+     "level": 1,
+     "post": "第134师第802团团长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实"
+    }
+   ],
+   "hero": "lin_xianghou"
+  },
+  {
+   "id": "yang_hanzhong",
+   "name": "杨汉忠",
+   "life": "",
+   "rank": "少将",
+   "line": "杨汉忠是第20军第134师师长。（1937年10月中旬，负伤）",
+   "src": "抗日战争纪念网《川军在淞沪》；澎湃《一寸山河一寸血》书摘",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c134"
+     ],
+     "level": 3,
+     "post": "第134师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c134"
+    }
+   ],
+   "hero": "yang_hanzhong"
+  },
+  {
+   "id": "pang_hanzhen",
+   "name": "庞汉祯",
+   "life": "",
+   "rank": "少将",
+   "line": "庞汉祯是广西部队的旅长，随第21集团军10月中旬赶到陈家行一带。（1937年10月22日，阵亡）",
+   "src": "民政部第一批著名抗日英烈名录，凤凰网；澎湃《一寸山河一寸血》书摘；机核网《生死地》（四）；generals.dk 庞汉桢条目",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c519"
+     ],
+     "level": 2,
+     "post": "第173师第519旅旅长",
+     "from": 1014,
+     "to": 1022,
+     "tag": "史实"
+    }
+   ],
+   "hero": "pang_hanzhen"
+  },
+  {
+   "id": "qin_lin",
+   "name": "秦霖",
+   "life": "",
+   "rank": "少将",
+   "line": "秦霖是广西部队第171师第511旅旅长，师长杨俊昌。（1937年10月22日，阵亡）",
+   "src": "民政部第一批著名抗日英烈名录，凤凰网；澎湃《民政部抗日英烈名单或存在32处错误》；机核网《生死地》（四）；今日中国《淞沪会战大事记》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c511"
+     ],
+     "level": 2,
+     "post": "第171师第511旅旅长",
+     "from": 1014,
+     "to": 1022,
+     "tag": "史实",
+     "badge": "c511"
+    }
+   ],
+   "hero": "qin_lin"
+  },
+  {
+   "id": "xie_dingxin",
+   "name": "谢鼎新",
+   "life": "",
+   "rank": "上校",
+   "line": "谢鼎新是第21集团军的一名团长，在10月下旬的蕰藻浜反攻中阵亡。（1937年10月下旬，阵亡）",
+   "src": "机核网《生死地》（四）；澎湃《一寸山河一寸血》书摘；今日中国《淞沪会战大事记》",
+   "pages": [],
+   "tag": "推定",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c176"
+     ],
+     "level": 1,
+     "post": "第176师的团长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "推定"
+    }
+   ],
+   "hero": "xie_dingxin"
+  },
+  {
+   "id": "liao_xiong",
+   "name": "廖雄",
+   "life": "",
+   "rank": "上校",
+   "line": "廖雄是第21集团军的一名团长。（1937年10月下旬，阵亡）",
+   "src": "机核网《生死地》（四）；今日中国《淞沪会战大事记》",
+   "pages": [],
+   "tag": "待核实",
+   "posts": [],
+   "hero": "liao_xiong"
+  },
+  {
+   "id": "chu_zhaotong",
+   "name": "褚兆同",
+   "life": "",
+   "rank": "上校",
+   "line": "褚兆同是第21集团军的一名团长。（1937年10月下旬，阵亡）",
+   "src": "机核网《生死地》（四）；今日中国《淞沪会战大事记》",
+   "pages": [],
+   "tag": "待核实",
+   "posts": [],
+   "hero": "chu_zhaotong"
+  },
+  {
+   "id": "zhu_yaohua",
+   "name": "朱耀华",
+   "life": "1891—1951",
+   "rank": "中将",
+   "line": "朱耀华是湖南部队第18师师长。（1937年10月26日，自戕，结局说法不一）",
+   "src": "凤凰网《朱耀华》；抗日战争纪念网《蕰藻浜战斗》；知乎《淞沪会战》部队换防和撤退部分；generals.dk 朱耀华条目",
+   "pages": [],
+   "tag": "待核实",
+   "posts": [
+    {
+     "battle": "dachang_1937",
+     "units": [
+      "c18a",
+      "c18b"
+     ],
+     "level": 3,
+     "post": "第18师师长",
+     "from": 1014,
+     "to": 1026,
+     "tag": "史实",
+     "badge": "c18a"
+    }
+   ],
+   "hero": "zhu_yaohua"
+  },
+  {
+   "id": "sun_liren",
+   "name": "孙立人",
+   "life": "",
+   "rank": "少将",
+   "line": "孙立人在财政部的税警总团带兵，9月底随税警总团调到上海，先后守蕰藻浜、大场和苏州河南岸，大场战斗以后升任第二支队司令，指挥第四、五、六团。（1937年11月3日，重伤）",
+   "src": "澎湃，关于孙立人的文章（newsDetail_forward_1403174）",
+   "pages": [],
+   "tag": "史实",
+   "posts": [],
+   "hero": "sun_liren",
+   "photo": {
+    "page": "https://commons.wikimedia.org/wiki/File:Sun_Li-jen.jpg",
+    "file": "Sun_Li-jen.jpg",
+    "licence": "公有领域。民国时期在中国拍摄、发表的照片，按中国著作权法，摄影作品的保护期到首次发表后第50年年底，1940年代以前发表的早已过期；1996年美国恢复外国作品版权时它在中国已是公有领域，在美国也是。文件页上通常标“PD-China”或“PD-ROC-Photo”，常加“PD-1996”。",
+    "checked": false,
+    "note": "孙立人的这张多半是后来的照片。"
+   }
+  },
+  {
+   "id": "li_bojiao",
+   "name": "李伯蛟",
+   "life": "",
+   "rank": "少将",
+   "line": "李伯蛟是湖南部队第63师第187旅旅长，原来守乍浦、澉浦一带。（1937年11月，殉国）",
+   "src": "民政部第一批著名抗日英烈名录，凤凰网；generals.dk 李伯蛟条目；澎湃《金山卫登陆战》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c187"
+     ],
+     "level": 2,
+     "post": "第63师第187旅旅长",
+     "from": 1105,
+     "to": 1112,
+     "tag": "史实",
+     "badge": "c187"
+    }
+   ],
+   "hero": "li_bojiao"
+  },
+  {
+   "id": "zhu_zhirong",
+   "name": "朱之荣",
+   "life": "",
+   "rank": "少将",
+   "line": "朱之荣是东北军第67军第107师第321旅旅长。（1937年11月7日，阵亡）",
+   "src": "人民政协网《谷牧随军参加淞沪抗战》；杨天石《蒋介石与1937年的淞沪、南京之战》，爱思想",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c321"
+     ],
+     "level": 2,
+     "post": "第107师第321旅旅长",
+     "from": 1105,
+     "to": 1107,
+     "tag": "史实",
+     "badge": "c321"
+    }
+   ],
+   "hero": "zhu_zhirong"
+  },
+  {
+   "id": "wu_qian",
+   "name": "吴骞",
+   "life": "",
+   "rank": "少将",
+   "line": "吴骞是东北军第107师第319旅旅长。（1937年11月7日，重伤）",
+   "src": "人民政协网《谷牧随军参加淞沪抗战》；网易《松江三日》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c319"
+     ],
+     "level": 2,
+     "post": "第107师第319旅旅长",
+     "from": 1105,
+     "to": 1107,
+     "tag": "史实"
+    }
+   ],
+   "hero": "wu_qian"
+  },
+  {
+   "id": "liu_qiwen",
+   "name": "刘启文",
+   "life": "",
+   "rank": "少将",
+   "line": "刘启文是东北军第67军第108师第322旅旅长。（1937年11月8日，阵亡）",
+   "src": "人民政协网《谷牧随军参加淞沪抗战》",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c322"
+     ],
+     "level": 2,
+     "post": "第108师第322旅旅长",
+     "from": 1105,
+     "to": 1108,
+     "tag": "史实"
+    }
+   ],
+   "hero": "liu_qiwen"
+  },
+  {
+   "id": "wu_keren",
+   "name": "吴克仁",
+   "life": "1894—1937",
+   "rank": "中将",
+   "line": "吴克仁是吉林宁安人，满族，保定军校炮科出身，东北军第67军军长。（1937年11月9日，殉国）",
+   "src": "中青在线《抗日英烈吴克仁：亮剑赴国难 身死垂千秋》，凤凰网转载，2025年；人民政协网《谷牧随军参加淞沪抗战》；民政部第一批著名抗日英烈名录",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c321",
+      "c319",
+      "c322",
+      "c324"
+     ],
+     "level": 4,
+     "post": "第67军军长",
+     "from": 1105,
+     "to": 1109,
+     "tag": "史实",
+     "badge": "c319"
+    }
+   ],
+   "hero": "wu_keren"
+  },
+  {
+   "id": "wu_jiguang",
+   "name": "吴继光",
+   "life": "",
+   "rank": "少将",
+   "line": "吴继光是第58师第174旅旅长。（1937年11月11日，阵亡）",
+   "src": "人民政协网《吴继光》，2025年；机核网《生死地》（四）；民政部第一批著名抗日英烈名录",
+   "pages": [],
+   "tag": "史实",
+   "posts": [
+    {
+     "battle": "luodian_1937",
+     "units": [
+      "c174"
+     ],
+     "level": 2,
+     "post": "第58师第174旅旅长",
+     "from": 823,
+     "to": 905,
+     "tag": "史实"
+    },
+    {
+     "battle": "hangzhouwan_1937",
+     "units": [
+      "c174"
+     ],
+     "level": 2,
+     "post": "第58师第174旅旅长",
+     "from": 1105,
+     "to": 1111,
+     "tag": "史实"
+    }
+   ],
+   "hero": "wu_jiguang"
+  }
+ ]
+}

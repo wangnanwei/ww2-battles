@@ -21,6 +21,8 @@
 | `assets/units/faces_cn.png`、`faces_gx.png`、`faces_sc.png`、`faces_jp.png`（各军的兵喊、受伤包扎、疲惫三种脸，叠在兵的画上）和 `men.json` 里的 `face`；所有兵的画重画了脸（紧绷） | 本项目自己画，由 `tools/make_units.py faces` 生成 | 本项目自制 |
 | `assets/pictures/`（关键日子的剪影插图） | 本项目自己画，由 `tools/make_pictures.py` 生成 | 本项目自制 |
 | `assets/photos/`（1937年的老照片，**仓库里没有**，由用户按 `docs/老照片下载.md` 自己下载） | 维基共享资源上的十张淞沪会战照片，每张的文件页、原始文件地址、存成的文件名写在 `battles/photos.json` 和 `docs/老照片下载.md`。作者多为不详 | 预期为公有领域：1937年在中国发表的照片，中国的摄影作品保护期是发表后50年，1987年底已过期；1937年在日本发表的照片，按日本旧著作权法，1957年以前发表的照片已过保护期；两者在1996年美国恢复外国作品版权时已是当地的公有领域，所以在美国也是公有领域。**2026-12-26 开发用的电脑打不开维基共享资源，没能亲自核对文件页上的授权标记**（`photos.json` 里 `checked: false`）；下载前要在文件页的 Licensing 一栏看到 public domain。哪张照片要放进仓库，先核对，再在这里逐张写明作者、日期、来源网址、授权和理由 |
+| `assets/portraits/`、`assets/portraits/badge/`（将领的头像和地图上的小圆头像，画面上标“示意像”） | 本项目用代码画，由 `tools/make_portraits.py` 生成（cairosvg、numpy、OpenCV、Pillow），每人的五官按名字换着画，不照任何照片，不是本人相貌；“示意像”三个字用的是上面的思源宋体 | 本项目自制 |
+| 将领照片（`assets/photos/<将领id>.jpg`，**仓库里没有**，由用户按 `docs/老照片下载.md` 的“将领照片”一节自己核对、下载） | 维基共享资源上的文件页或分类页，写在 `battles/portraits.json` 的 `photo` | 预期为公有领域（民国时期在中国拍摄、发表的照片，保护期是发表后50年）；开发用的电脑打不开维基共享资源，**没有亲自核对**（`checked: false`）；下载前要在文件页上看到 public domain。哪张要放进仓库，先在这里逐张写明作者、日期、来源网址、授权和理由 |
 | `assets/memorial/`（将领与英烈纪念画面的剪影：钢盔步枪和菊花、残旗和沙袋，没有人像） | 本项目自己画，由 `tools/make_memorial.py` 生成 | 本项目自制 |
 | `assets/ambience/`（风、虫鸣、水声、远处炮声） | 本项目用代码合成，由 `tools/make_ambience.py` 生成 | 本项目自制 |
 | `assets/music/*_drums.ogg`（激战时的鼓点） | 本项目用代码合成，由 `tools/make_drums.py` 生成 | 本项目自制 |

@@ -1,7 +1,8 @@
 class_name Memorial
 extends CanvasLayer
 ## A quiet page in memory of the commanders and soldiers of a unit: a silhouette at dusk (no people, no faces),
-## who they were, what they did and their words, with the source. Used in a game when such a unit is destroyed,
+## who they were, what they did and their words, with the source; beside each person his head from scripts/ui/portraits.gd
+## (a drawing labelled 示意像, or the player's photo with its source). Used in a game when such a unit is destroyed,
 ## in the history film, and in the gallery of the main menu.
 ## Closed by 继续, a click, Enter, Space or Esc. `beside`: the width of the side panel on the right that it leaves free;
 ## `pass_side`: clicks on that panel still reach it (the film's buttons), otherwise they only close the page.
@@ -10,6 +11,7 @@ signal closed
 
 const TEXT_W := 760.0
 const PICTURE := Vector2(280, 360)
+const HEAD := Vector2(132, 165)          ## the person's head beside the text: scripts/ui/portraits.gd
 const GUARD_MS := 350           ## a click this soon after it opened belongs to what opened it
 
 var people: Array
@@ -98,7 +100,31 @@ func _right() -> Control:
 		r.add_theme_constant_override("line_separation", 6)
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
 		r.text = Heroes.bbcode(people[i])
-		_list.add_child(r)
+		var who := Portraits.of_hero(people[i]["id"])
+		var head := Portraits.texture(who["id"]) if not who.is_empty() else null
+		if head == null:
+			_list.add_child(r)
+			continue
+		var row := HBoxContainer.new()            # his head beside his story: a drawing (示意像) or the player's photo
+		row.add_theme_constant_override("separation", 20)
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		var side := VBoxContainer.new()
+		var pic := TextureRect.new()
+		pic.texture = head
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = HEAD
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		pic.name = "Head"
+		side.add_child(pic)
+		var cap := Look.text(Label.new(), Portraits.caption(who["id"]), 12, Look.FAINT)
+		cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cap.custom_minimum_size.x = HEAD.x
+		side.add_child(cap)
+		row.add_child(side)
+		r.custom_minimum_size.x = TEXT_W - HEAD.x - 20
+		row.add_child(r)
+		_list.add_child(row)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)
 	v.add_child(foot)

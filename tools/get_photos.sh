@@ -18,3 +18,13 @@ get "cn_trench.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Shangha
 get "zhabei_fire.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Shanghai1937city_zhabei_fire.jpg"
 get "sihang_fire.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Sihang_warehouse_under_fire.jpg"
 get "hangzhou_landing.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Shanghai1937IJA_hangzhou_bay.jpg"
+
+# 将领照片（docs/老照片下载.md 的“将领照片”一节）：只下载给了文件页的，分类页要自己挑
+get "zhang_zhizhong.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Zhang_Zhizhong.jpg"
+get "chen_cheng.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Chen_Cheng_in_1940%27s.jpg"
+get "hu_zongnan.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Hu_Zongnan.jpg"
+get "xue_yue.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Xue_Yue.jpg"
+get "sun_yuanliang.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Sun_Yuanliang%EF%BC%88%E5%AD%AB%E5%85%83%E8%89%AF%EF%BC%89.jpg"
+get "song_xilian.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Song_Xilian.jpg"
+get "wang_yaowu.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Wang_yaowu.jpg"
+get "sun_liren.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/Sun_Li-jen.jpg"
