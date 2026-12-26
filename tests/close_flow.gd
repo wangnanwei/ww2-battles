@@ -144,8 +144,9 @@ func _run() -> void:
 	# every picture a man can wear has its faces
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/men.json"))
 	var missing := []
-	for kit: String in ["cn", "gx", "sc", "jp"]:
-		for pose: String in ["rifle", "kneel", "ready", "crouch", "prone", "mg", "advance", "advance2", "officer", "throw", "walk1", "walk2", "walk3"]:
+	for kit: String in ["de", "cn", "cnc", "db", "xiang", "yue", "gx", "sc", "scd", "bao", "jp", "jpn"]:
+		for pose: String in ["rifle", "kneel", "ready", "crouch", "prone", "mg", "hmg", "advance", "advance2", "officer", "throw", "walk1", "walk2", "walk3"] \
+				+ (["mortar"] if kit in ["jp", "jpn"] else ["march"]):
 			var d: Dictionary = (info.get("%s_%s" % [kit, pose], {}) as Dictionary).get("face", {})
 			if not (d.has("shout") and d.has("hurt") and d.has("tired")) or d.values().any(func(q: Array) -> bool: return q.size() != 6):
 				missing.append("%s_%s" % [kit, pose])

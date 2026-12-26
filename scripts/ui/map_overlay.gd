@@ -607,6 +607,26 @@ func _units(xf: Transform2D, view: Rect2, z: float, used: Array[Rect2]) -> void:
 				used.append(Rect2(xf * (at + Vector2(-260, -120)), Vector2(520, 140) * z))
 
 
+## The army of a counter in two characters, on a strip of its uniform's colour under the label (docs/改动记录.md,
+## "一眼认出各军"). The colours are those of tools/make_units.py.
+const BADGES := {"german": ["德械", "7e8279"], "tax": ["税警", "7e8279"], "central": ["中央", "88854f"],
+		"northeast": ["东北", "6b6641"], "hunan": ["湘", "6c7482"], "guangdong": ["粤", "958f62"], "guangxi": ["桂", "9a8449"],
+		"sichuan": ["川", "55607a"], "local": ["保安", "3f4552"], "japan_army": ["陆军", "8b7f55"], "japan_navy": ["海军", "5d6a49"]}
+
+
+func _badge(u: BattleUnit, at: Vector2, fs: int) -> Rect2:
+	var a: String = layer.army(u) if layer else u.army
+	if not BADGES.has(a) or u.kind in ["tank", "car"]:
+		return Rect2()
+	var b: Array = BADGES[a]
+	var w := font.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + fs * 0.7
+	var r := Rect2(at, Vector2(w, fs + 4.0))
+	draw_rect(r, Color(b[1]).darkened(0.15))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Color(b[1]).lightened(0.3))
+	draw_string(font, r.position + Vector2(0, r.size.y * 0.5 + fs * 0.36), b[0], HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color("f1ebdc"))
+	return r
+
+
 ## Flag, name and strength under a counter, as in the sample.
 func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) -> void:
 	var fs := 15 if z < 0.5 else 18
@@ -642,6 +662,7 @@ func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) 
 		draw_string(font, o + Vector2(fw + 10, -3), "刚上岸", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("9cc4e4"))
 	elif u.tired:
 		draw_string(font, o + Vector2(fw + 10 + tw - fs, -3), "疲", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("d9a441"))
+	var badge := _badge(u, o + Vector2(fw * 0.3, h), maxi(13, int(fs * 0.8)))
 	var on := u.id == selected
 	draw_rect(box, Color("f0d890") if on else side.lightened(0.12), false, 3.0 if on else 2.0)
 	if vets.has(u.id):
@@ -649,6 +670,8 @@ func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) 
 	if own.has(u.id):
 		_own_mark(Vector2(box.get_center().x, box.position.y - 4), h * 0.62)
 	used.append(box)
+	if badge.has_area():
+		used.append(badge)
 
 
 ## Marks of a division that comes from an earlier battle: one chevron, two when it comes stronger, a dull one when weaker.
@@ -699,6 +722,13 @@ func _mass_tag(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
 	draw_rect(r, col.darkened(0.35) if idle else col)
 	draw_string(font, r.position + Vector2(0, r.size.y * 0.5 + w * 0.2), str(held.get(u.id, u.strength)), HORIZONTAL_ALIGNMENT_CENTER, w, int(w * 0.56), Color("f1ebdc"))
 	draw_rect(r, col.lightened(0.45), false, 1.5)
+	if BADGES.has(layer.army(u) if layer else u.army):          # far away: only the first character of the army
+		var a: String = layer.army(u) if layer else u.army
+		var t: String = (BADGES[a][0] as String).substr(0, 1)
+		var fs := int(w * 0.42)
+		var q := Rect2(r.position + Vector2(r.size.x * 0.5 - fs * 0.6, r.size.y), Vector2(fs * 1.2, fs + 3.0))
+		draw_rect(q, Color(BADGES[a][1]).darkened(0.15))
+		draw_string(font, q.position + Vector2(0, q.size.y * 0.5 + fs * 0.36), t, HORIZONTAL_ALIGNMENT_CENTER, q.size.x, fs, Color("f1ebdc"))
 	var works := _works(u)
 	if works > 0:
 		var q := _works_box(r)

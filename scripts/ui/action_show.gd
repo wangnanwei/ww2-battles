@@ -429,10 +429,9 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0, attack := false) -
 	if men.is_empty():
 		return
 	fx.sound("volley", -4 - (1.0 - share) * 6.0, fx.rng.randf_range(0.94, 1.04))
-	var gun := men.size() >= 9         # a light machine gun with the company
-	if gun:
-		var g := layer.gunner(u.id)
-		_burst(g if g else men[men.size() / 2], marks, armor, 0.12 + fx.rng.randf_range(0.0, 0.15))
+	var guns := layer.gunners(u.id)       # every machine gun the company shows fires: the better armed, the more bursts
+	for k in guns.size():
+		_burst(guns[k], marks, armor, 0.12 + k * 0.22 + fx.rng.randf_range(0.0, 0.15))
 	var shots := clampi(int(men.size() * share * 0.8), 3, 16)
 	for i in shots:
 		var s: Sprite2D = men[(i * 7 + 3) % men.size()]       # along the line, not one man after his neighbour

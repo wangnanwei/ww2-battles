@@ -131,7 +131,7 @@ func _run() -> void:
 	var night := day
 	while not st.is_night(night):
 		night += 1
-	var kits := {"cn": cn, "gx": st.unit("c517"), "sc": st.unit("c133")}
+	var kits := {"cn": st.unit("c1"), "gx": st.unit("c517"), "sc": st.unit("c133")}
 	for k: String in kits:
 		var u: BattleUnit = kits[k]
 		st.turn = day

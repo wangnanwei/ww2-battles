@@ -44,10 +44,12 @@ func _run() -> void:
 	var st: BattleState = s.state
 	_expect(s.units._look(st.unit("c517")) == "south", "桂军第173师是南方部队")
 	_expect(s.units._look(st.unit("c133")) == "sichuan", "川军是川军")
-	_expect(s.units._look(st.unit("c55")) == "", "其他部队是中央军的样子")
+	_expect(s.units._look(st.unit("c1")) == "", "其他部队是中央军的样子")
 	_expect(s.units._kit(st.unit("c517")) == "gx", "桂军用桂军的画")
 	_expect("sc_" in _art("c133") and not "cn_" in _art("c133"), "川军用川军的画")
-	_expect("cn_" in _art("c55") and not "gx_" in _art("c55"), "中央军不变")
+	_expect("cn_" in _art("c1") and not "gx_" in _art("c1"), "中央军用中央军的画")
+	_expect("xiang_" in _art("c55") and not "cn_" in _art("c55"), "湘军（第19师）用湘军的画")
+	_expect("de_" in _art("c87") and not "cn_" in _art("c87"), "德械师（第87师）用德械师的画")
 	var ids := {}
 	for u in st.side_units("CN"):
 		var k: String = s.units._look(u)
@@ -65,7 +67,7 @@ func _run() -> void:
 	u55.strength = 3
 	s.units.refresh()
 	await _wait(0.1)
-	_expect(men.call("c55") == 9, "打残了，人就少：兵力3只剩9个人")
+	_expect(men.call("c55") == UnitLayer.near_men(3), "打残了，人就少：兵力3只剩%d个人" % UnitLayer.near_men(3))
 	u55.strength = 9
 	s.units.refresh()
 	await _center(st.unit("c133").cell, 0.6)

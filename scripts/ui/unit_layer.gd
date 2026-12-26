@@ -20,7 +20,7 @@ var state: BattleState
 var font: Font
 var _pieces: Dictionary[String, Piece] = {}
 var _ships: Array[Piece] = []
-var _looks: Dictionary = {}
+var army_of: Dictionary = {}         ## unit id -> army, where it is not the unit's own (tests lend units to other armies)
 var _walls: Dictionary[Vector2i, Node2D] = {}
 var _view := Rect2()
 var models_on := true               ## close up: the models; far away: the crowds (and small signs for vehicles)
@@ -59,8 +59,6 @@ func _make(u: BattleUnit) -> Piece:
 	p.set_meta("font", font)
 	p.set_meta("no_tag", true)
 	p.scale = Vector2.ONE * SCALE
-	var s := "cn" if cn else "jp"
-	var look := _look(u)
 	match u.kind:
 		"infantry":
 			p.show_plate = false          # no base: the men stand on the ground itself
@@ -68,9 +66,13 @@ func _make(u: BattleUnit) -> Piece:
 			p.flag_at = Vector2(0, -42 / SCALE)         # in the middle of the cell, among the groups
 			p.pole = 100
 		"column":          # a division on the march: a file of men, rifles on the shoulder
-			var k := "gx" if look == "south" else "cn"
+			var r := RandomNumberGenerator.new()
+			r.seed = hash(u.id) + 3
 			for i in [3, 2, 1, 0]:        # the last man first, so that the leading ones stand in front
-				p.add_art("units/%s_march" % k, 104, 66 - i * 40, -12 + (i % 2) * 14).set_meta("rest", "march")
+				var k := _variant(_kit(u), r)
+				var m := p.add_art("units/%s_march" % k, 104, 66 - i * 40, -12 + (i % 2) * 14)
+				m.set_meta("rest", "march")
+				m.set_meta("kit", k)
 		"tank":
 			p.add_gun("units/cn_tank_gun", 3, 0.63, Vector2(6, 8), Vector2(28, -65), 0.0)
 			p.add_art("units/cn_tank", 100, 0, 10)
@@ -94,10 +96,84 @@ func _night() -> bool:
 	return state.phase != BattleState.Phase.DEPLOY and state.is_night()
 
 
+# ---- each army its own look (docs/改动记录.md, "一眼认出各军") ----
+
+## army (battles/armies.json) -> the set of pictures its men wear (tools/make_units.py)
+const KITS := {"german": "de", "tax": "de", "central": "cn", "northeast": "db", "hunan": "xiang", "guangdong": "yue",
+		"guangxi": "gx", "sichuan": "sc", "local": "bao", "japan_army": "jp", "japan_navy": "jpn"}
+## kit -> a second set worn by some of its men, and how many of them: the Central Army's men in cloth caps (the German
+## helmet was not issued to all of them), the Sichuan men with a broadsword on the back (【推定】 for the 20th Army)
+const VARIANTS := {"cn": ["cnc", 0.4], "sc": ["scd", 0.35]}
+static var _ratings: Dictionary = {}       ## army -> its numbers in battles/armies.json
+
+
+## The army a unit belongs to: "german", "central", ... or "" when armies.json does not say.
+func army(u: BattleUnit) -> String:
+	return army_of.get(u.id, u.army)
+
+
 func _kit(u: BattleUnit) -> String:
+	return KITS.get(army(u), "cn" if u.side == "CN" else "jp")
+
+
+## The kit one man wears: his army's, or its second set (VARIANTS). `r` gives each unit its own start; the men after
+## that are spread evenly, so that the share of the second set is the same in every unit.
+static func _variant(kit: String, r: RandomNumberGenerator) -> String:
+	var v: Array = VARIANTS.get(kit, [kit, 0.0])
+	if not r.has_meta("at"):
+		r.set_meta("at", r.randf())
+	var x: float = fposmod(float(r.get_meta("at")) + 0.6180339887, 1.0)
+	r.set_meta("at", x)
+	return v[0] if x < v[1] else kit
+
+
+## The kit a man was drawn with.
+static func _kit_of(s: Sprite2D, kit: String) -> String:
+	return s.get_meta("kit", kit)
+
+
+## Firepower of a unit's army, 1 to 3, as battles/armies.json rates it (the Japanese 3, as the file rates them).
+func fire_of(u: BattleUnit) -> int:
+	if _ratings.is_empty():
+		_ratings = (JSON.parse_string(FileAccess.get_file_as_string("res://battles/armies.json")) as Dictionary)["armies"]
+	var a := army(u)
+	if _ratings.has(a):
+		return int(_ratings[a]["fire"])
+	return 2 if u.side == "CN" else 3
+
+
+## The weapon teams a company of `men` shows in front, by its army's firepower: light machine guns (with a loader),
+## heavy machine guns (with a loader) and, for the Japanese, grenade dischargers in pairs. Sources: docs/改动记录.md.
+func teams(u: BattleUnit, men: int) -> Array[String]:
+	var out: Array[String] = []
+	if men < 12:
+		return out
 	if u.side != "CN":
-		return "jp"
-	return {"south": "gx", "sichuan": "sc"}.get(_look(u), "cn")
+		out.append("mg")
+		if men >= 10:
+			out.append("mortar")
+		if men >= 20:
+			out.append("hmg")
+		if men >= 24:
+			out.append("mg")
+		if men >= 36:
+			out.append("mortar")
+		return out
+	match fire_of(u):
+		3:
+			out.append("mg")
+			if men >= 20:
+				out.append("hmg")
+			for i in mini(2, (men - 12) / 12):
+				out.append("mg")
+		2:
+			out.append("mg")
+			if men >= 45:
+				out.append("hmg")
+		_:
+			if men >= 30:
+				out.append("mg")
+	return out
 
 
 ## How the men of a company stand, by day in the open, at night, and behind cover (weights of the poses).
@@ -107,9 +183,9 @@ const STANCES := {
 	"cover": {"rifle": 0.06, "ready": 0.04, "kneel": 0.36, "crouch": 0.16, "prone": 0.38},
 	"cover_night": {"kneel": 0.3, "crouch": 0.2, "prone": 0.5},
 }
-const WIDE := {"prone": 480.0, "mg": 480.0, "advance": 400.0, "advance2": 400.0}       ## pictures wider than 360 (of 322 high)
+const WIDE := {"prone": 480.0, "mg": 480.0, "hmg": 480.0, "advance": 400.0, "advance2": 400.0}       ## pictures wider than 360 (of 322 high)
 const AIM := {"ready": "rifle", "crouch": "kneel"}       ## a man at rest raises his rifle to fire
-const LOW := ["prone", "mg", "kneel", "crouch"]          ## the poses that keep low behind sandbags
+const LOW := ["prone", "mg", "hmg", "mortar", "kneel", "crouch"]          ## the poses that keep low behind sandbags
 
 
 func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
@@ -166,20 +242,30 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 	var luck := RandomNumberGenerator.new()          # apart from `r`, so that the men stand where they always stood
 	luck.seed = hash(u.id) + 13
 	var put: Array[Dictionary] = []          # what to draw: picture, foot, height; sorted by depth at the end
-	var gun := men >= 12
 	var officer := men >= 6
-	var front := 0               # the team furthest forward gets the machine gun
+	var arms := teams(u, men)
+	var order: Array[int] = []             # the groups furthest forward and nearest the eye get the weapon teams, alone
 	for i in spots.size():
-		if spots[i].x > spots[front].x:
-			front = i
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool: return spots[a].x + spots[a].y * 0.8 > spots[b].x + spots[b].y * 0.8)
+	var team := {}
+	for t in mini(arms.size(), order.size()):
+		team[order[t]] = arms[t]
+	var dress := RandomNumberGenerator.new()          # who wears the army's second set (VARIANTS)
+	dress.seed = hash(u.id) + 29
 	var left := men
 	if officer:
 		left -= 1
 		put.append({"pose": "officer", "at": o + Vector2(-R * r.randf_range(0.1, 0.16), R * r.randf_range(0.03, 0.07))})
+	left -= 2 * team.size()
+	var others := spots.size() - team.size()
 	for i in spots.size():
 		var q := spots[i]
-		var k := ceili(left / float(spots.size() - i))
-		left -= k
+		var k := 2
+		if not team.has(i):
+			k = ceili(left / float(others))
+			others -= 1
+			left -= k
 		put.append({"ground": q + Vector2(R * 0.02, R * 0.04), "size": Vector2(R * 0.38, R * (0.1 + 0.035 * k))})
 		var step := R * r.randf_range(0.06, 0.08)          # between neighbours in the line, in depth
 		var lean := r.randf_range(-0.35, 0.35)             # the line is not straight across the view
@@ -187,14 +273,15 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 			var d := (j - (k - 1) * 0.5)
 			var at := q + Vector2(d * step * lean * 2.2 + r.randf_range(-1, 1) * R * 0.07, d * step + r.randf_range(-1, 1) * R * 0.018)
 			var pose := _pick(r, stance)
-			if gun and i == front and j < 2:
-				pose = "mg" if j == 0 else "prone"
+			if team.has(i) and j < 2:
+				var w: String = team[i]
+				pose = w if j == 0 or w == "mortar" else "prone"
 				at = q + Vector2(R * (0.08 if j == 0 else -0.06), d * step * 0.8)
 			var half: float = R * 0.68 * WIDE.get(pose, 360.0) / 322.0 * 0.43        # half the length of the man, rifle and all
-			at.x = clampf(at.x + (R * 0.05 if pose in ["prone", "mg"] else 0.0), -R * 0.8 + half, R * 0.8 - half)       # all inside the cell
+			at.x = clampf(at.x + (R * 0.05 if pose in ["prone", "mg", "hmg"] else 0.0), -R * 0.8 + half, R * 0.8 - half)       # all inside the cell
 			put.append({"pose": pose, "at": at})
 			if cover and pose in LOW:
-				var low := pose == "prone" or pose == "mg"
+				var low := pose in ["prone", "mg", "hmg"]
 				put.append({"bags": at + Vector2(R * (0.34 if low else 0.17), R * 0.012), "h": R * (0.1 if low else 0.17)})
 	put.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return _depth(a) < _depth(b))
@@ -207,8 +294,10 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 		else:
 			var at: Vector2 = d["at"]
 			var h := R * 0.68 * (1.0 + (at.y - o.y) / R * 0.1) * r.randf_range(0.97, 1.03)       # nearer, a little larger
-			var s := p.add_art("units/%s_%s" % [kit, d["pose"]], h, at.x, at.y)
+			var k := _variant(kit, dress)
+			var s := p.add_art("units/%s_%s" % [k, d["pose"]], h, at.x, at.y)
 			s.set_meta("rest", d["pose"])
+			s.set_meta("kit", k)
 			s.set_meta("luck", luck.randf())          # who among them is wounded or worn out first (_moods)
 	_moods(p, u)
 
@@ -238,20 +327,22 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 	pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	var kit := _kit(u)
 	var column := u.kind == "column"
-	if column:
-		kit = "gx" if kit == "gx" else "cn"
+	var dress := RandomNumberGenerator.new()
+	dress.seed = hash(u.id) + 31
 	var mix: Dictionary = {"march": 0.5, "walk1": 0.17, "walk2": 0.16, "walk3": 0.17} if column else \
 			{"rifle": 0.28, "kneel": 0.18, "ready": 0.14, "walk1": 0.1, "walk3": 0.1, "advance": 0.1, "advance2": 0.1}
 	var flip := _faces(u)
 	for q in pts:
 		var pose := _pick(r, mix)
-		var t := _tex(kit, pose)
+		var dk := _variant(kit, dress)
+		var t := _tex(dk, pose)
 		var sp := Sprite2D.new()
 		sp.texture = t
 		var k := R * 1.1 / t.get_height() * (1.0 + (q.y - o.y) / R * 0.08)
 		sp.scale = Vector2(k * flip, k)
 		sp.position = q - Vector2(0, R * 0.55)
 		sp.set_meta("rest", pose)
+		sp.set_meta("kit", dk)
 		c.add_child(sp)
 	var flag := Node2D.new()             # a large flag in the middle: what the eye finds first from far away
 	var tex: Texture2D = FLAGS[u.side]
@@ -302,15 +393,9 @@ func _ground(at: Vector2, size: Vector2, side: String) -> Node2D:
 	return n
 
 
-## Which army a Chinese counter comes from, as battles/looks.json says: "south", "sichuan" or "" (the Central Army).
+## The old grouping of looks (before every army had its own): "south" (桂军, 粤军), "sichuan" or "".
 func _look(u: BattleUnit) -> String:
-	if _looks.is_empty():
-		_looks = JSON.parse_string(FileAccess.get_file_as_string("res://battles/looks.json"))
-	var b: Dictionary = _looks.get(state.battle, {})
-	for k: String in b:
-		if u.id in b[k]:
-			return k
-	return ""
+	return {"guangxi": "south", "guangdong": "south", "sichuan": "sichuan"}.get(army(u), "")
 
 
 func _ship(d: Dictionary) -> Piece:
@@ -458,8 +543,6 @@ const FRAME := 0.12                                       ## seconds a step pict
 func _step(id: String, gait: String, time: float) -> void:
 	var u := state.unit(id)
 	var kit := _kit(u)
-	if u.kind == "column":
-		kit = "gx" if kit == "gx" else "cn"
 	var close := models_on or not _crowds.has(id)
 	var from: Node = _pieces[id].art if close else _crowds[id]
 	var i := 0
@@ -469,7 +552,7 @@ func _step(id: String, gait: String, time: float) -> void:
 		i += 1
 		var f := int(time / FRAME + (i * 7) % 5 * 0.45)
 		var pose: String = ("advance" if f % 2 == 0 else "advance2") if gait == "advance" else WALK[f % 4]
-		_dress(s, _tex(kit, pose))
+		_dress(s, _tex(_kit_of(s, kit), pose))
 
 
 ## Back to how the men stood before they moved or fired.
@@ -478,12 +561,10 @@ func settle(id: String) -> void:
 	var p := _pieces[id]
 	p.remove_meta("busy")
 	var kit := _kit(u)
-	if u.kind == "column":
-		kit = "gx" if kit == "gx" else "cn"
 	for from: Node in ([p.art, _crowds[id]] if _crowds.has(id) else [p.art]):
 		for s in from.get_children():
 			if s is Sprite2D and s.has_meta("rest") and not s.has_meta("down"):
-				_dress(s, _tex(kit, s.get_meta("rest")))
+				_dress(s, _tex(_kit_of(s, kit), s.get_meta("rest")))
 	_act(id, "")
 
 
@@ -594,7 +675,7 @@ func _fall(s: Sprite2D, r: RandomNumberGenerator, delay: float) -> void:
 	s.position.y += h * 0.5 * s.scale.y
 	var way := (-1.0 if r.randf() < 0.7 else 1.0)
 	var over := r.randf_range(1.25, 1.52)
-	if pose_of(s) in ["prone", "mg"]:          # a man already lying only slumps, his head going down
+	if pose_of(s) in ["prone", "mg", "hmg"]:          # a man already lying only slumps, his head going down
 		way = 1.0
 		over = r.randf_range(0.08, 0.13)
 	var t := s.create_tween()
@@ -619,15 +700,13 @@ func scatter(id: String, away: Vector2) -> float:
 	var crowd := not models_on and _crowds.has(id)
 	var local := Vector2(away.x * (1.0 if crowd else p.art.scale.x), away.y)
 	var kit := _kit(state.unit(id))
-	if state.unit(id).kind == "column":
-		kit = "gx" if kit == "gx" else "cn"
 	for s in men(id):
 		if r.randf() < 0.35:
 			_fall(s, r, r.randf_range(0.0, 0.35))
 			continue
 		s.set_meta("down", true)
 		if s.has_meta("rest"):
-			_dress(s, _tex(kit, "advance" if r.randf() < 0.5 else "advance2"))
+			_dress(s, _tex(_kit_of(s, kit), "advance" if r.randf() < 0.5 else "advance2"))
 		s.scale.x = absf(s.scale.x) * (signf(local.x) if absf(local.x) > 0.2 else signf(s.scale.x))
 		var to := s.position + local * R * r.randf_range(0.7, 1.4) + Vector2(0, r.randf_range(-0.25, 0.25) * R)
 		var t := s.create_tween()
@@ -699,31 +778,47 @@ func aim(id: String, shout := false) -> void:
 			continue
 		var rest: String = s.get_meta("rest")
 		if AIM.has(rest):
-			_dress(s, _tex(kit, AIM[rest]))
+			_dress(s, _tex(_kit_of(s, kit), AIM[rest]))
 		elif rest.begins_with("walk") or rest.begins_with("advance") or rest == "ready":
-			_dress(s, _tex(kit, "rifle"))          # the crowd far away
+			_dress(s, _tex(_kit_of(s, kit), "rifle"))          # the crowd far away
 		if pose_of(s) == "rifle":
 			standing.append(s)
-	if models_on and standing.size() > 0 and men(id).size() >= 6 and r.randf() < 0.6:
-		var s := standing[r.randi() % standing.size()]
-		_dress(s, _tex(kit, "throw"))
-		_look_of(s, "shout")
-		var t := s.create_tween()
-		t.tween_interval(r.randf_range(0.5, 0.8))
-		t.tween_callback(func() -> void:
-			if not s.has_meta("down") and p.has_meta("busy"):
-				_dress(s, _tex(kit, "rifle")))
+	# grenades: more throwers where the army had more of them (fire 3: two, 2: one, 1: one now and then)
+	var fire := fire_of(u)
+	var throwers := 2 if fire >= 3 else 1
+	if models_on and standing.size() > 0 and men(id).size() >= 6 and r.randf() < [0.0, 0.35, 0.6, 0.85][fire]:
+		for n in mini(throwers, standing.size()):
+			var k := r.randi() % standing.size()
+			var s := standing[k]
+			standing.remove_at(k)
+			_dress(s, _tex(_kit_of(s, kit), "throw"))
+			_look_of(s, "shout")
+			var t := s.create_tween()
+			t.tween_interval(r.randf_range(0.5, 0.8) + n * 0.25)
+			t.tween_callback(func() -> void:
+				if not s.has_meta("down") and p.has_meta("busy"):
+					_dress(s, _tex(_kit_of(s, kit), "rifle")))
 
 
 ## The men who can fire: not the one throwing, nor an officer who has only a sword.
 func shooters(id: String) -> Array[Sprite2D]:
 	var out: Array[Sprite2D] = []
-	var jp := _kit(state.unit(id)) == "jp"
+	var jp := state.unit(id).side != "CN"
 	for s in men(id):
 		var pose := pose_of(s)
 		if pose != "throw" and not (pose == "officer" and jp) and not pose.begins_with("walk"):
 			out.append(s)
 	return out if not out.is_empty() else men(id)
+
+
+## The machine gunners (light and heavy) of a unit in view, the light ones first.
+func gunners(id: String) -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = []
+	for w: String in ["mg", "hmg"]:
+		for s in men(id):
+			if pose_of(s) == w:
+				out.append(s)
+	return out
 
 
 ## The machine gunner of a unit, if it has one in view.
@@ -777,13 +872,13 @@ func _idle() -> void:
 		var rest: String = s.get_meta("rest", "")
 		var kit := _kit(state.unit(id))
 		if AIM.has(rest) and _idle_rng.randf() < 0.45:          # raises his rifle, watches, lowers it
-			_dress(s, _tex(kit, AIM[rest]))
+			_dress(s, _tex(_kit_of(s, kit), AIM[rest]))
 			var t := s.create_tween()
 			t.tween_interval(_idle_rng.randf_range(1.2, 3.0))
 			t.tween_callback(func() -> void:
 				if not s.has_meta("down") and not _pieces[id].has_meta("busy"):
-					_dress(s, _tex(kit, rest)))
-		elif rest != "" and rest != "mg":          # shifts a little on his feet, or edges along the ground
+					_dress(s, _tex(_kit_of(s, kit), rest)))
+		elif rest != "" and not rest in ["mg", "hmg"]:          # shifts a little on his feet, or edges along the ground
 			var w := s.texture.get_width() * _idle_rng.randf_range(0.012, 0.03) * (1.0 if _idle_rng.randf() < 0.5 else -1.0)
 			var t := s.create_tween()
 			t.tween_property(s, "offset:x", w, _idle_rng.randf_range(0.35, 0.6)).set_trans(Tween.TRANS_SINE)
