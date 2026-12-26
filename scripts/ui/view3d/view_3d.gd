@@ -1,0 +1,571 @@
+class_name View3D
+extends Node3D
+## The 3D sample of the Luodian battle (docs/改动记录.md, "罗店3D样板"): the same game, seen as a sandbox model under a
+## tilted camera that turns and zooms. It sits inside the battle screen (BattleScreen) and only changes how the battle
+## is shown: the rules, the panel, the cards, the saves and the computer player are the 2D game's own, so the player can
+## switch between 2D and 3D at any moment without losing anything. The 2D map stays the default; 3D is shown only when
+## the player asks for it (the button on the battle screen, or "3D样板" on the Luodian page of the menu).
+## Uses only what Godot's Compatibility renderer can draw (the project's renderer): sun and shadows, fog, sky.
+
+const BATTLE := "luodian_1937"       ## the only battle with a 3D sample for now
+const K := 520.0                     ## camera distance = K / zoom of the 2D map, to keep the two views at the same place
+const NEAR := 140.0
+const FAR := 8800.0
+const PITCH := 52.0
+const FOV := 38.0
+
+static var wanted := false           ## open the next battle screen in 3D (the menu's button); the menu clears it
+
+var screen: BattleScreen
+var on := false
+var built := false
+var ground: Ground3D
+var props: Props3D
+var troops: Troops3D
+var marks: Marks3D
+var fx: Fx3D
+var cam := Camera3D.new()
+var sun := DirectionalLight3D.new()
+var env := WorldEnvironment.new()
+var focus := Vector2.ZERO            ## the point of the map the camera looks at
+var yaw := 0.0                       ## radians; 0 looks north, as the 2D map
+var pitch := PITCH                   ## degrees above the ground
+var dist := 1600.0
+var _ui := CanvasLayer.new()
+var _toggle: Button
+var _reset: Button
+var _help: Label
+var _drag := -1                      ## the mouse button held, -1 none
+var _rotating := false
+var _moved := 0.0
+var _last_mouse := Vector2.ZERO
+var _pushed := Vector3(-1, -1, -1)   ## the 2D view as this view last set it: x, y, zoom
+var _push_due := 0                   ## when to tell the 2D map where this view is (ms), 0 never
+var _pushing := false
+var _look_key := []                  ## the light: turn, phase, rain
+var _shake := 0.0
+var _env := Environment.new()
+var _sky := ProceduralSkyMaterial.new()
+var frame_ms := 0.0                  ## the last frame, for the tests
+var _fires: Array[OmniLight3D] = []  ## the glow of the nearest fires at night
+var _burn_t := 0.0
+
+
+## Called by the battle screen when it opens. Only the Luodian battle has a 3D sample; the replay keeps to 2D.
+static func attach(s: BattleScreen) -> View3D:
+	if s.state.battle != BATTLE or s.replay != null:
+		return null
+	var v := View3D.new()
+	v.screen = s
+	s.add_child(v)
+	if wanted:
+		v.turn.call_deferred(true)
+	return v
+
+
+func _ready() -> void:
+	visible = false
+	add_child(cam)          # in the tree from the start, so that they are freed with the screen even if 3D is never shown
+	add_child(sun)
+	add_child(env)
+	_ui.layer = 3
+	add_child(_ui)
+	var box := VBoxContainer.new()
+	box.position = Vector2(18, 16)
+	box.add_theme_constant_override("separation", 8)
+	_ui.add_child(box)
+	_toggle = Look.button("立体沙盘（3D样板）", 44, 19)
+	_toggle.custom_minimum_size.x = 250
+	_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_toggle.tooltip_text = "同一局游戏换成立体的沙盘看，随时可以切回来"
+	_toggle.pressed.connect(func() -> void: turn(not on))
+	box.add_child(_toggle)
+	_reset = Look.button("视角复原", 38, 17)
+	_reset.custom_minimum_size.x = 250
+	_reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_reset.visible = false
+	_reset.pressed.connect(reset_view)
+	box.add_child(_reset)
+	_help = Look.text(Label.new(), "左键拖动：平移　右键拖动或Q/E：旋转　R/F：俯仰\n滚轮或双指捏合：远近　Shift加双指滑动：旋转", 15, Look.DIM)
+	_help.visible = false
+	var hb := Look.box(Color(Look.INK, 0.78), Color("5d5238"))
+	hb.content_margin_left = 10
+	hb.content_margin_right = 10
+	hb.content_margin_top = 4
+	hb.content_margin_bottom = 5
+	_help.add_theme_stylebox_override("normal", hb)
+	box.add_child(_help)
+	tree_exiting.connect(func() -> void:
+		wanted = on          # "again" opens the battle in the view it had
+		Meshes3D.forget())
+
+
+func _build() -> void:
+	var t0 := Time.get_ticks_msec()
+	var st := screen.state
+	ground = Ground3D.new()
+	add_child(ground)
+	ground.setup(Session.folder(), st.map.size)
+	props = Props3D.new()
+	add_child(props)
+	props.art = screen.ground.art
+	props.setup(ground, Session.folder())
+	fx = Fx3D.new()
+	fx.cam = cam
+	add_child(fx)
+	fx.shake.connect(func(a: float) -> void:
+		if screen.settings.shake:
+			_shake = maxf(_shake, a))
+	troops = Troops3D.new()
+	add_child(troops)
+	troops.waiting = func() -> bool: return screen._busy
+	troops.setup(st, screen.units, screen.over, ground, fx, screen.font)
+	marks = Marks3D.new()
+	add_child(marks)
+	marks.troops = troops
+	marks.font = screen.font
+	marks.setup(st.map, screen.over, ground)
+	cam.fov = FOV
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_blur = 1.4
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.light_angular_distance = 0.5
+	sun.rotation = Vector3(deg_to_rad(-44.0), deg_to_rad(-40.0), 0)       # from the south-west, the shadows fall north-east
+	_sky.sun_angle_max = 20.0
+	_env.background_mode = Environment.BG_SKY
+	_env.sky = Sky.new()
+	_env.sky.sky_material = _sky
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR       # the painted map keeps its own colours
+	_env.tonemap_exposure = 1.0
+	_env.fog_enabled = true
+	_env.fog_sky_affect = 0.35
+	env.environment = null
+	screen.show_.started.connect(_on_event)
+	screen.stepped.connect(func(_what: String) -> void:
+		if on:
+			props.refresh())         # houses burnt or wrecked by what just happened
+	screen.cam.view_changed.connect(_from_2d)
+	built = true
+	print("3D沙盘搭建用了 %d 毫秒：房子%d，树和竹%d，桑树%d，桥%d" % [Time.get_ticks_msec() - t0, props.house_count,
+			props.count("tree") + props.count("willow") + props.count("bamboo") + props.count("cypress"), props.count("mulberry"), props.count("bridge")])
+
+
+## Switches the battle screen between the 2D map and the 3D sample. The game itself is not touched.
+func turn(to_3d: bool, refresh := true) -> void:
+	if to_3d == on:
+		return
+	if to_3d and not built:
+		screen.hud.toast("正在搭建立体沙盘……", 3.0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_build()
+	on = to_3d
+	visible = on
+	cam.current = on
+	env.environment = _env if on else null
+	screen._world.visible = not on
+	screen.over.get_parent().visible = not on         # the 2D marks, names and portrait badges
+	screen.show_.visible = not on
+	screen.cam.set_process(not on)
+	screen.cam.set_process_unhandled_input(not on)
+	_toggle.text = "回到2D地图" if on else "立体沙盘（3D样板）"
+	_reset.visible = on
+	_help.visible = on
+	if on:
+		_from_2d(true)
+		troops.sync(true)
+		props.refresh()
+		_look_key = []
+		_light()
+		screen.hud.toast("3D样板：同一局游戏，换成立体沙盘看。规则不变，随时可以切回2D。", 3.5)
+	else:
+		_to_2d()
+		screen._on_view()
+		if refresh:
+			screen._refresh()
+
+
+func reset_view() -> void:
+	yaw = 0.0
+	pitch = PITCH
+	var t := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var d0 := dist
+	t.tween_method(func(k: float) -> void:
+		dist = lerpf(d0, 1600.0, k)
+		_place(), 0.0, 1.0, 0.5)
+
+
+# ---- keeping the 2D map and this view at the same place
+
+## The 2D camera moved (the panel's list of places, the enemy's turn, a close-up): look at the same place.
+func _from_2d(force := false) -> void:
+	if not built or (not on and not force) or _pushing:
+		return
+	var c2 := screen.cam
+	var z := c2.zoom.x
+	var c := c2.position - Vector2(Hud.WIDTH * 0.5 / z, 0)
+	if not force and Vector3(c.x, c.y, z).is_equal_approx(_pushed):
+		return
+	focus = c
+	dist = FAR if z <= c2.limits().x + 0.001 else clampf(K / z, NEAR, FAR)
+	_place()
+
+
+## Tells the 2D map where this view is, so that it opens at the same place and the enemy's turn knows what is in view.
+func _to_2d() -> void:
+	var c2 := screen.cam
+	var lim := c2.limits()
+	var z := clampf(K / dist, lim.x, lim.y)
+	_pushing = true
+	c2.set_view(focus + Vector2(Hud.WIDTH * 0.5 / z, 0), z)
+	_pushing = false
+	var c := c2.position - Vector2(Hud.WIDTH * 0.5 / c2.zoom.x, 0)
+	_pushed = Vector3(c.x, c.y, c2.zoom.x)
+	_push_due = 0
+
+
+# ---- the camera
+
+func _place() -> void:
+	if not built:
+		return
+	var size := screen.map.size
+	focus = focus.clamp(Vector2.ZERO, size)
+	dist = clampf(dist, NEAR, FAR)
+	pitch = clampf(pitch, 28.0, 82.0)
+	var p := deg_to_rad(pitch)
+	var dir := Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p))
+	var f3 := ground.point(focus)
+	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * dist * 0.002
+	cam.look_at_from_position(f3 + dir * dist + jolt, f3 + jolt)
+	cam.near = clampf(dist * 0.02, 2.0, 60.0)
+	cam.far = dist * 3.0 + 14000.0
+	# the panel covers the right of the screen: the point looked at sits in the middle of what is left
+	var v := get_viewport().get_visible_rect().size
+	var share := Hud.WIDTH / maxf(1.0, v.x)
+	cam.h_offset = share * dist * tan(deg_to_rad(FOV) * 0.5) * (v.x / maxf(1.0, v.y))
+	sun.directional_shadow_max_distance = clampf(dist * 2.2, 900.0, 6000.0)
+	sun.shadow_enabled = dist < 4800.0          # from high above the shadows are too small to see: not worth drawing
+	sun.directional_shadow_split_1 = 0.25
+	ground.show_near(focus, dist)
+	troops.set_far(clampf(dist / 1000.0, 1.0, 6.0))
+	_env.fog_density = _fog() * clampf(2600.0 / dist, 0.35, 1.0)
+	_push_due = Time.get_ticks_msec() + 350
+
+
+## The point of the map under a point of the screen (the ground is followed, not a flat plane); INF if none.
+func pick(at: Vector2) -> Vector2:
+	var o := cam.project_ray_origin(at)
+	var d := cam.project_ray_normal(at)
+	if d.y > -0.01:
+		return Vector2.INF
+	var t := (0.0 - o.y) / d.y
+	for i in 5:
+		var p := o + d * t
+		t = (ground.height_at(Vector2(p.x, p.z)) - o.y) / d.y
+	var hit := o + d * t
+	return Vector2(hit.x, hit.z)
+
+
+func screen_of(at: Vector2, lift := 0.0) -> Vector2:
+	return cam.unproject_position(ground.point(at, lift))
+
+
+func _zoom(at: Vector2, factor: float) -> void:
+	var before := pick(at)
+	dist = clampf(dist / factor, NEAR, FAR)
+	_place()
+	var after := pick(at)
+	if before != Vector2.INF and after != Vector2.INF:
+		focus += before - after
+		_place()
+
+
+func _pan(from: Vector2, to: Vector2) -> void:
+	var a := pick(from)
+	var b := pick(to)
+	if a == Vector2.INF or b == Vector2.INF:
+		var r := Vector2(to - from).rotated(-yaw) * dist * 0.0012
+		focus -= r
+	else:
+		focus += a - b
+	_place()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not on:
+		return
+	if screen.replay or screen.review:
+		return
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			_zoom(e.position, 1.0 + 0.14 * (e.factor if e.factor > 0 else 1.0))
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			_zoom(e.position, 1.0 / (1.0 + 0.14 * (e.factor if e.factor > 0 else 1.0)))
+		elif e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if e.pressed:
+				_drag = e.button_index
+				_moved = 0.0
+				_last_mouse = e.position
+				_rotating = e.button_index != MOUSE_BUTTON_LEFT or e.alt_pressed
+			else:
+				if _drag == e.button_index and _moved < 6.0:
+					var at := pick(e.position)
+					if at != Vector2.INF:
+						if e.button_index == MOUSE_BUTTON_RIGHT or (e.button_index == MOUSE_BUTTON_LEFT and e.ctrl_pressed):
+							screen._on_order(at)
+						elif e.button_index == MOUSE_BUTTON_LEFT:
+							screen._on_click(at)
+				_drag = -1
+		get_viewport().set_input_as_handled()
+	elif e is InputEventMouseMotion:
+		if _drag >= 0:
+			_moved += e.relative.length()
+			if _moved >= 6.0:
+				if _rotating:
+					yaw -= e.relative.x * 0.006
+					pitch += e.relative.y * 0.18
+					_place()
+				else:
+					_pan(_last_mouse, e.position)
+		_last_mouse = e.position
+		_hover(e.position)
+		get_viewport().set_input_as_handled()
+	elif e is InputEventPanGesture:
+		if e.shift_pressed:
+			yaw -= e.delta.x * 0.04
+			pitch += e.delta.y * 0.6
+			_place()
+		else:
+			_pan(e.position, e.position - e.delta * 14.0)
+		get_viewport().set_input_as_handled()
+	elif e is InputEventMagnifyGesture:
+		_zoom(e.position, e.factor)
+		get_viewport().set_input_as_handled()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_HOME:
+		reset_view()
+		get_viewport().set_input_as_handled()
+
+
+## The cell under the pointer and, for the chosen unit, the route to it: as the 2D map does it.
+func _hover(at: Vector2) -> void:
+	var p := pick(at)
+	var over := screen.over
+	var c := screen.map.cell_at(p) if p != Vector2.INF else HexMap.NONE
+	if c != over.hover:
+		over.hover = c
+		over.route.clear()
+		if not screen._busy and not screen._reach.is_empty() and over.selected != "" and screen.state.can_stop(screen._reach, c):
+			over.route = screen.state.path(screen._selected(), screen._reach, c)
+
+
+func _process(dt: float) -> void:
+	_toggle.disabled = screen.review != null      # the review after the battle is drawn on the 2D map
+	if not on:
+		return
+	if screen.review:
+		turn(false, false)
+		return
+	var t0 := Time.get_ticks_usec()
+	if screen.cam.is_processing() or screen.cam.is_processing_unhandled_input():      # a page that closed switched it on again
+		screen.cam.set_process(false)
+		screen.cam.set_process_unhandled_input(false)
+	var spin := 0.0
+	var tilt := 0.0
+	if not screen.hud.card_open():
+		spin = float(Input.is_key_pressed(KEY_E)) - float(Input.is_key_pressed(KEY_Q))
+		tilt = float(Input.is_key_pressed(KEY_R)) - float(Input.is_key_pressed(KEY_F))
+	var d := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if spin != 0.0 or tilt != 0.0 or d != Vector2.ZERO or _shake > 0.0:
+		yaw += spin * dt * 1.6
+		pitch += tilt * dt * 40.0
+		focus += d.rotated(-yaw) * dt * dist * 0.9
+		_shake = maxf(0.0, _shake - dt * maxf(6.0, _shake * 4.0))
+		_place()
+	if _push_due > 0 and Time.get_ticks_msec() > _push_due and _drag < 0:
+		_to_2d()
+	troops.sync()
+	troops.declutter(cam, screen.over.selected)
+	_burn(dt)
+	_light()
+	if screen._asked_cell != HexMap.NONE:       # the forecast stays beside its target
+		var c := screen._asked_cell
+		var mid := screen_of(screen.map.center(c), 10.0)
+		var r := 150.0 * clampf(1600.0 / dist, 0.3, 2.0)
+		screen.hud.place_ask(Rect2(mid - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)))
+	frame_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+
+## Places shelled again and again keep smoking, as on the 2D map (Traces): a leaning column of smoke, and at night the
+## fire under it glows and lights the houses round it.
+func _burn(dt: float) -> void:
+	var st := screen.state
+	if _fires.is_empty():
+		for i in 6:
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.55, 0.22)
+			l.omni_range = 340.0
+			l.omni_attenuation = 1.4
+			l.visible = false
+			add_child(l)
+			_fires.append(l)
+	_burn_t += dt
+	var night := _night()
+	var burning: Array = []
+	for c: Vector2i in st.shelled:
+		var n: int = st.shelled[c]
+		if n >= Traces.SMOKE_FROM:
+			var mid := st.map.center(c) + Vector2(fmod(c.x * 37.0, 60.0) - 30.0, fmod(c.y * 53.0, 50.0) - 25.0)
+			if mid.distance_to(focus) < dist * 2.5 + 1500.0:
+				burning.append([mid, clampf((n - 1) / 4.0, 0.25, 1.0) if not st.is_ruin(c) else 1.0])
+	burning.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as Vector2).distance_squared_to(focus) < (b[0] as Vector2).distance_squared_to(focus))
+	if _burn_t >= 0.12:
+		_burn_t = 0.0
+		for b: Array in burning:
+			var k: float = b[1]
+			var at := ground.point(b[0], 6.0)
+			fx.puff(at, Vector3(18, 26 + 18 * k, -30) * (0.7 + 0.5 * fx.rng.randf()), 22.0 * (0.6 + 0.4 * k), 90.0 * k, 5.0,
+					Color(0.2, 0.19, 0.17, 0.5 * k) if not night else Color(0.32, 0.17, 0.09, 0.5 * k), 0.08)
+			if night:
+				fx.flash(at + Vector3(fx.rng.randf_range(-12, 12), 4, fx.rng.randf_range(-12, 12)), 80.0 * k, 0.32, Color(1.0, 0.5, 0.18, 0.9))
+				fx.flash(at + Vector3(fx.rng.randf_range(-8, 8), 10, fx.rng.randf_range(-8, 8)), 34.0 * k, 0.2, Color(1.0, 0.8, 0.4, 1.0))
+	for i in _fires.size():
+		var l := _fires[i]
+		l.visible = night and i < burning.size()
+		if l.visible:
+			var k: float = burning[i][1]
+			l.position = ground.point(burning[i][0], 30.0)
+			l.light_energy = (3.0 + 0.9 * sin(Time.get_ticks_msec() * 0.011 + i) * sin(Time.get_ticks_msec() * 0.007 + i * 2.0)) * k
+
+
+# ---- light, sky, day and night
+
+func _fog() -> float:
+	var rain := screen.rain_now()
+	return 0.000035 * (1.0 + rain * 2.5) * (1.5 if _night() else 1.0)
+
+
+func _night() -> bool:
+	return screen.state.phase != BattleState.Phase.DEPLOY and screen.state.is_night()
+
+
+## Sun by day, moonlight by night, a grey sky in the rain: as the 2D map tints its turns.
+func _light() -> void:
+	var st := screen.state
+	var rain := screen.rain_now()
+	var key := [st.turn, st.phase, rain, screen.settings.motion]
+	if key == _look_key:
+		return
+	_look_key = key
+	var night := _night()
+	fx.night = night
+	ground.set_weather(rain, screen.settings.motion)
+	props.refresh()
+	var top := Color(0.36, 0.52, 0.72)
+	var horizon := Color(0.76, 0.78, 0.74)
+	var light := Color(1.0, 0.95, 0.86)
+	var energy := 0.78
+	var ambient := Color(0.62, 0.66, 0.7)
+	if night:
+		top = Color(0.02, 0.035, 0.08)
+		horizon = Color(0.1, 0.13, 0.2)
+		light = Color(0.6, 0.7, 1.0)
+		energy = 0.38
+		ambient = Color(0.2, 0.25, 0.4)
+	elif rain > 0.0:
+		top = top.lerp(Color(0.42, 0.45, 0.48), rain)
+		horizon = horizon.lerp(Color(0.6, 0.62, 0.62), rain)
+		energy = lerpf(energy, 0.42, rain)
+		ambient = ambient.lerp(Color(0.6, 0.62, 0.64), rain)
+	_sky.sky_top_color = top
+	_sky.sky_horizon_color = horizon
+	_sky.ground_horizon_color = horizon
+	_sky.ground_bottom_color = horizon.darkened(0.5)
+	_sky.sun_curve = 0.1
+	_env.ambient_light_color = ambient
+	_env.ambient_light_energy = 1.0
+	_env.fog_light_color = horizon
+	_env.fog_density = _fog()
+	var t := create_tween().set_parallel()
+	t.tween_property(sun, "light_color", light, 0.5)
+	t.tween_property(sun, "light_energy", energy, 0.5)
+	sun.rotation = Vector3(deg_to_rad(-30.0 if night else -44.0), deg_to_rad(40.0 if night else -40.0), 0)      # the moon from the south-east
+
+
+# ---- what the battle does: the same events the 2D map plays (ActionShow), shown in 3D at the same time
+
+func _on_event(e: Dictionary, _follow: bool) -> void:
+	if not on or not built:
+		return
+	if screen.show_.off():
+		troops.sync(true)
+		return
+	var st := screen.state
+	match e["k"]:
+		"move":
+			troops.walk(e["id"], e["path"])
+		"attack", "storm":
+			_fight(e)
+		"guns", "ships", "battery", "air":
+			_shells(e)
+		"build", "lay", "sweep", "repair", "blow":
+			fx.dust(ground.point(st.map.center(e["at"])))
+		"regroup":
+			troops.sync(true)
+
+
+func _fight(e: Dictionary) -> void:
+	var a: String = e["id"]
+	var b: String = e["target"]
+	troops.face(a, troops.middle(b))
+	troops.face(b, troops.middle(a))
+	_volley(a, b, 1.0, 0.0)
+	_volley(b, a, 0.7, 0.35)
+	var st := screen.state
+	var ua := st.unit(a)
+	var ub := st.unit(b)
+	get_tree().create_timer(0.95).timeout.connect(func() -> void:
+		if not on:
+			return
+		fx.loss(troops.middle(b) + Vector3(0, 90 * troops.far, 0), int(e["hit"]), ub.side, screen.font, "被消灭" if e.get("dead", false) else "")
+		fx.loss(troops.middle(a) + Vector3(0, 90 * troops.far, 0), int(e["back"]), ua.side, screen.font, "被消灭" if e.get("lost", false) else "")
+		if e.get("fort", 0) > 0:
+			fx.blast(troops.middle(b) + Vector3(0, 4, 0), 22.0))
+
+
+## A unit fires at another for about a second: rifles, machine-gun bursts, grenade dischargers lobbing.
+func _volley(from: String, at: String, share: float, delay: float) -> void:
+	var guns := troops.shooters(from)
+	var aims := troops.marks(at)
+	if guns.is_empty() or aims.is_empty():
+		return
+	var r := fx.rng
+	for g: Dictionary in guns:
+		if r.randf() > 0.75 * share and not g["burst"]:
+			continue
+		if g["lob"]:
+			fx.blast(aims[r.randi() % aims.size()] + Vector3(r.randf_range(-20, 20), -4, r.randf_range(-20, 20)), 12.0, delay + r.randf_range(0.3, 0.8))
+			continue
+		var shots := 5 if g["burst"] else r.randi_range(1, 2)
+		var start := delay + r.randf_range(0.0, 0.5)
+		for k in shots:
+			var to: Vector3 = aims[r.randi() % aims.size()] + Vector3(r.randf_range(-5, 5), r.randf_range(-3, 3), r.randf_range(-5, 5))
+			fx.shot(g["muzzle"], to, g["burst"], start + k * (0.07 if g["burst"] else 0.3))
+
+
+func _shells(e: Dictionary) -> void:
+	var st := screen.state
+	var c: Vector2i = e["at"]
+	var mid := st.map.center(c)
+	var n := 6 if e["k"] == "air" else 5
+	for i in n:
+		var p := mid + Vector2(fx.rng.randf_range(-110, 110), fx.rng.randf_range(-90, 90))
+		fx.blast(ground.point(p), 30.0 if e["k"] != "air" else 38.0, 0.25 + i * 0.22)
+	if e.get("target", "") != "":
+		var u := st.unit(e["target"])
+		get_tree().create_timer(1.4).timeout.connect(func() -> void:
+			if on and u:
+				fx.loss(ground.point(mid, 90.0 * troops.far), int(e["hit"]), u.side, screen.font, "被消灭" if e.get("dead", false) else ""))

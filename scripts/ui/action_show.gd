@@ -9,6 +9,8 @@ const ROOM := {"small": 10, "engine": 1, "heavy": 6, "far": 2}        ## sounds 
 const BACK_SLOW := 1.5         ## a unit falling back goes slower than one marching
 const MORE_SOUNDS := ["volley", "mg_burst", "crump", "rumble", "debris"]     ## made by tools/make_feel_audio.py
 
+signal started(e: Dictionary, follow: bool)      ## an event begins to be shown: the 3D sample shows it too (scripts/ui/view3d/view_3d.gd)
+
 var state: BattleState
 var layer: UnitLayer
 var cam: MapCamera
@@ -150,6 +152,7 @@ func play(e: Dictionary, follow := false) -> void:
 	if e.is_empty():
 		return
 	if off():
+		started.emit(e, follow)
 		layer.refresh()
 		redraw.call()
 		return
@@ -160,6 +163,7 @@ func play(e: Dictionary, follow := false) -> void:
 	Engine.time_scale = 2.5 if settings.speed == 1 else 1.0
 	if follow:
 		await _look((e["path"] as Array)[-1] if e["k"] == "move" else e["at"])
+	started.emit(e, follow)
 	var close := wants_close(e, follow)
 	if close:
 		await _close_in(e)

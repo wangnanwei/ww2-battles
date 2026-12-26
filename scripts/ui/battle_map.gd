@@ -175,6 +175,7 @@ func _ready() -> void:
 		add_child(tutorial)
 	Session.teach = false
 	_leavers()
+	View3D.attach(self)          # the 3D sample of the Luodian battle, a button away: scripts/ui/view3d/view_3d.gd
 
 
 ## The same film grading that the approved sample uses.
