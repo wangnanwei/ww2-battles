@@ -23,6 +23,7 @@ var _playing := false
 var _burnt := Node2D.new()     ## scorch marks of earlier actions
 var _waves := BlastLayer.new() ## the dust ring of a heavy burst, under the smoke
 var _hit_from: Dictionary[String, Vector2] = {}    ## unit id -> where the blow that last cost it men came from
+var voices: BattleVoices       ## the men's shouts, the bugles, the din of a retreat (battle_voices.gd)
 
 # Close-ups (docs/改动记录.md, "近景特写"): when shots are exchanged the view pushes in on the fight, time slows for a
 # moment while the men fall, and the view goes back to where the player had it. For the player's own attacks and
@@ -47,6 +48,8 @@ func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_setting
 	cam = p_cam
 	settings = p_settings
 	fx.set_meta("font", font)
+	voices = BattleVoices.new(settings)
+	add_child(voices)
 	fx.child_entered_tree.connect(func(n: Node) -> void:
 		if n is AudioStreamPlayer:
 			n.bus = "Fx"
@@ -167,6 +170,8 @@ func play(e: Dictionary, follow := false) -> void:
 			await _walk(e)
 		"attack":
 			SoundDesk.of(get_tree()).hush()
+			var ua := state.unit(e["id"])
+			voices.fight(ua.side, state.unit(e["target"]).side, ua.is_vehicle(), _night(), e.has("tactic"))
 			await _fight(e)
 		"guns", "ships", "battery":
 			SoundDesk.of(get_tree()).hush()
@@ -191,6 +196,7 @@ func play(e: Dictionary, follow := false) -> void:
 			await _wait(0.35)
 		"fall":
 			SoundDesk.of(get_tree()).hush()
+			voices.din(state.unit(e["id"]).side)
 			await _fall_back(e)
 		"regroup":
 			layer.refresh()
@@ -275,6 +281,7 @@ func _rout(id: String, from: Vector2) -> void:
 		await _wait(0.4)
 	else:
 		fx.sound("rifle%d" % (1 + fx.rng.randi() % 2), -14)
+		voices.din(state.unit(id).side)
 		await _wait(layer.scatter(id, p.position - from) - 0.3)
 	var t := create_tween()
 	t.tween_property(p, "modulate:a", 0.0, 0.3)
@@ -295,6 +302,7 @@ func _walk(e: Dictionary) -> void:
 		if foe != null and (foe as Vector2).distance_to(layer.spot(path[-1])) > (foe as Vector2).distance_to(layer.spot(path[0])) + 1.0 \
 				and not u.is_vehicle():
 			var secs := (path.size() - 1) * UnitLayer.STEP_TIME * BACK_SLOW       # hit, and now moving away: falling back
+			voices.din(u.side)
 			_dust_trail(p, secs)
 			layer.hurry(u.id, secs)
 			var w := layer.walk(u.id, path, redraw)
@@ -629,6 +637,8 @@ func _shells(e: Dictionary) -> void:
 func _tactic(e: Dictionary) -> void:
 	SoundDesk.of(get_tree()).hush()
 	var p := layer.piece(e["id"])
+	if e["tactic"] in ["raid", "storm"]:
+		voices.charge(state.unit(e["id"]).side)
 	match e["tactic"]:
 		"raid":
 			var b := layer.piece(e["target"])

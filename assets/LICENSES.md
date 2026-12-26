@@ -26,4 +26,6 @@
 | `assets/music/*_drums.ogg`（激战时的鼓点） | 本项目用代码合成，由 `tools/make_drums.py` 生成 | 本项目自制 |
 | `assets/audio/volley.wav`、`mg_burst.wav`、`crump.wav`、`rumble.wav`、`debris.wav`（齐射、机枪连发、近处重爆、远处回声、落土落石） | 本项目用代码合成，由 `tools/make_feel_audio.py` 生成（只用 numpy） | 本项目自制 |
 | `battles/*/map/` 四场战场画面的江南水乡样子（河岸、芦苇、柳树、水的深浅，白墙黑瓦的房子），`map/water.png`（水面位置）、`map/houses.json`（每座房子的位置） | 在上面各场已画好的画面上加画，由 `tools/map_land/land.py` 生成；废墟、水面波光、雨在游戏里用代码画（`scripts/ui/ruins.gd`、`scripts/water.gdshader`、`scripts/rain.gdshader`） | 本项目自制 |
+| `assets/voices/`（士兵的喊声：冲啊、杀、顶住、打，突撃、進め、万歳、撃て；冲锋号；后撤时的混乱声） | 喊声、脚步、枪声都用代码合成（共振峰合成，只用 numpy），没有录音、没有用别人的声音；军号是本项目自己写的号谱（不是历史上两军真实的号谱），用 FluidR3 GM 的小号音色（Frank Wen）演奏。都由 `tools/make_voices.py` 生成 | 本项目自制；音色库为 MIT 授权，可以商用 |
+| 历史解说的朗读声音 | 不在仓库里：游戏运行时调用玩家电脑自带的朗读功能（Mac 的“朗读内容”），声音属于电脑系统，游戏不保存、不分发 | 不涉及分发 |
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |

@@ -14,6 +14,11 @@ config/name="淞沪会战"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[audio]
+
+general/text_to_speech=true
+general/text_to_speech.linuxbsd=false
+
 [display]
 
 window/size/viewport_width=1920

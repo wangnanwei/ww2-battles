@@ -5,6 +5,7 @@ extends Node
 const FADE := 2.5
 const LEVELS := [-80.0, -13.0, -4.0]       ## off, soft, normal
 const FX_LEVEL := -8.0          ## the samples are nearly at full scale, several at once would clip
+const VOICE_LEVEL := -8.0       ## the soldiers' shouts and the bugles (tools/make_voices.py), a little under the gunfire
 const CEILING := -2.0           ## of the limiter on Master, a safety net that normally has nothing to do
 const HUSH := -4.0              ## how far the music steps back while there is fighting
 const HUSH_TIME := 3.0          ## seconds from the start of a fight; longer than the way to the next one
@@ -17,6 +18,8 @@ const SILENCE := 9.0            ## seconds without music after a key place is lo
 static var _desk: SoundDesk
 static var _level := 0.0
 static var _hush := 0.0
+static var _duck := 0.0         ## dB the sounds of the game step back while the narrator speaks (narrator.gd)
+var _duck_goal := 0.0
 var _now := ""
 var _player: AudioStreamPlayer
 var _parts: Dictionary[AudioStreamPlayer, float] = {}      ## how far each piece is faded in, 0 to 1
@@ -40,7 +43,7 @@ static func of(tree: SceneTree) -> SoundDesk:
 
 
 static func apply(s: GameSettings) -> void:
-	for b in ["Fx", "Music", "Ambient"]:
+	for b in ["Fx", "Music", "Ambient", "Voices"]:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
@@ -50,12 +53,28 @@ static func apply(s: GameSettings) -> void:
 		AudioServer.add_bus_effect(0, l)
 	var f := AudioServer.get_bus_index("Fx")
 	AudioServer.set_bus_mute(f, not s.sound)
-	AudioServer.set_bus_volume_db(f, FX_LEVEL)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambient"), not s.sound)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Voices"), not (s.sound and s.shouts))
+	_set_duck()
 	var m := AudioServer.get_bus_index("Music")
 	AudioServer.set_bus_mute(m, s.music == 0)
 	_level = LEVELS[s.music]
-	AudioServer.set_bus_volume_db(m, _level + _hush)
+	AudioServer.set_bus_volume_db(m, _level + _hush + _duck * 0.7)
+
+
+static func _set_duck() -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Fx"), FX_LEVEL + _duck)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Voices"), VOICE_LEVEL + _duck)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambient"), _duck)
+
+
+## While the narrator speaks, everything else steps back by `db` (0: comes back). Slowly, so it is not heard as a jump.
+func duck(db: float) -> void:
+	_duck_goal = db
+
+
+func duck_level() -> float:
+	return _duck
 
 
 ## The music steps back a little; every fight calls this again, so it does not swing up and down between them.
@@ -165,10 +184,15 @@ func _process(dt: float) -> void:
 			p.queue_free()
 	_fighting = maxf(0.0, _fighting - dt)
 	var h := move_toward(_hush, HUSH if _fighting > 0.0 else 0.0, dt * (8.0 if _fighting > 0.0 else 2.0))
-	if h != _hush or q != _quiet:
+	var d := move_toward(_duck, _duck_goal, dt * 12.0)
+	var ducking := d != _duck
+	if ducking:
+		_duck = d
+		_set_duck()
+	if h != _hush or q != _quiet or ducking:
 		_hush = h
 		_quiet = q
-		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), _level + _hush + linear_to_db(maxf(_quiet, 0.0001)))
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), _level + _hush + _duck * 0.7 + linear_to_db(maxf(_quiet, 0.0001)))
 
 
 func _ready() -> void:

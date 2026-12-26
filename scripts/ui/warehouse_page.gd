@@ -23,6 +23,7 @@ var picked := ""
 var busy := false
 var settings := GameSettings.new()
 var fx := Fx.new()
+var voices: BattleVoices        ## the attackers' cries and the defenders' shouts
 var _world := Node2D.new()
 var _men := Node2D.new()
 var _pieces: Dictionary[String, Piece] = {}
@@ -110,6 +111,8 @@ func _ready() -> void:
 		if n is AudioStreamPlayer:
 			n.bus = "Fx")
 	SoundDesk.apply(settings)
+	voices = BattleVoices.new(settings)
+	add_child(voices)
 	_world.add_child(fx)
 	under.add_child(fx.ground)
 	fx._layers[2].modulate.a = 1.0 if settings.flashes else 0.3
@@ -517,6 +520,7 @@ func _number(at: Vector2, e: Dictionary) -> void:
 
 func _fight(e: Dictionary, armor: bool) -> void:
 	var side: String = e["side"]
+	voices.fight(BattleState.ENEMY, BattleState.PLAYER)
 	var foes: Array[Piece] = []
 	var many: int = 1 if e["size"] < 8 else 2 if e["size"] < 13 else 3
 	for i in many:
