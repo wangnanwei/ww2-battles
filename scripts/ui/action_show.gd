@@ -130,6 +130,8 @@ func play(e: Dictionary, follow := false) -> void:
 	Engine.time_scale = 2.5 if settings.speed == 1 else 1.0
 	if follow:
 		await _look((e["path"] as Array)[-1] if e["k"] == "move" else e["at"])
+	if e.has("tactic"):
+		await _tactic(e)
 	match e["k"]:
 		"move":
 			await _walk(e)
@@ -366,3 +368,52 @@ func _shells(e: Dictionary) -> void:
 	await _wait(0.6)
 	if e["dead"]:
 		await _gone(layer.piece(e["target"]))
+
+
+## The player's special actions (battles/skills.json). A night raid gets a flare and a rush first and then goes on as
+## an ordinary fight; bundled grenades against a tank and holding to the death are shown here whole.
+func _tactic(e: Dictionary) -> void:
+	SoundDesk.of(get_tree()).hush()
+	var p := layer.piece(e["id"])
+	match e["tactic"]:
+		"raid":
+			var b := layer.piece(e["target"])
+			var sky := (p.position + b.position) / (2.0 * S) + Vector2(0, -260)
+			fx.sound("ping", -10, 0.6)
+			fx.flash(sky, 220, 1.6, Color(1.0, 0.93, 0.75))
+			fx.puff(sky, Vector2(0, 14), 6, 30, 1.6, Color(0.9, 0.86, 0.7, 0.35))
+			await _wait(0.45)
+			_face(p, b.position)
+			var home := p.position
+			var rush := create_tween()
+			rush.tween_property(p, "position", home.lerp(b.position, 0.3), 0.35).set_trans(Tween.TRANS_SINE)
+			rush.tween_property(p, "position", home, 0.35).set_delay(0.5)
+			await _wait(0.4)
+		"storm":
+			var b := layer.piece(e["target"])
+			_face(p, b.position)
+			for i in 4:
+				fx.sound("rifle%d" % (1 + i % 2), -9)
+				await _wait(0.09)
+			await _wait(0.25)
+			var at := b.position / S
+			for i in 3:
+				fx.explosion(at + Vector2(i * 34 - 34, -20 - i * 8), 80 + i * 10, Color(0.36, 0.33, 0.26), i == 0)
+				fx.sound("explosion", -3 - i, 1.1 - i * 0.08)
+				fx.shake.emit(4.0)
+				b.kick(-1, 0, -8)
+				await _wait(0.17)
+			fx.burn(at + Vector2(0, -56), 1.8)
+			_let_go()
+			_number(b.position, e["hit"])
+			_number(p.position, e["back"])
+			await _wait(0.9)
+			if e["dead"]:
+				await _gone(b)
+		"stand":
+			var at := p.position / S
+			for i in 5:
+				fx.puff(at + Vector2(i * 22 - 44, 10), Vector2(0, -16), 8, 34, 0.9, Color(0.5, 0.45, 0.36, 0.6), i * 0.08)
+			fx.sound("ping", -12, 0.8)
+			losses.show_at(p.position, "死守")
+			await _wait(0.8)

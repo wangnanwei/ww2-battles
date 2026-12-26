@@ -17,6 +17,7 @@ var worn := 5                   ## up to this strength a unit counts as worn out
 var ai: CreekAI
 var _tired: Dictionary[String, bool] = {}
 var _post: Dictionary[String, Vector2i] = {}
+var tactics := false          ## use the special actions (tests/tactic_bot.gd)
 ## The line in front of Dachang, and the line along the Zouma Creek behind it.
 const FRONT: Array[Vector2i] = [Vector2i(8, 6), Vector2i(6, 7), Vector2i(10, 8), Vector2i(15, 10), Vector2i(13, 10), Vector2i(17, 8), Vector2i(12, 10), Vector2i(9, 9), Vector2i(16, 9), Vector2i(19, 7), Vector2i(22, 5), Vector2i(6, 4), Vector2i(17, 10), Vector2i(8, 9)]
 const BACK: Array[Vector2i] = [Vector2i(18, 13), Vector2i(17, 12), Vector2i(16, 12), Vector2i(19, 12), Vector2i(15, 12), Vector2i(14, 12), Vector2i(20, 11), Vector2i(12, 12), Vector2i(10, 12), Vector2i(17, 14)]
@@ -204,7 +205,11 @@ func _unit(u: BattleUnit, prey: BattleUnit) -> void:
 		s.move(u, best)
 	if s.phase != BattleState.Phase.PLAY or not u.on_map():
 		return
-	if foe and foe.on_map() and s.can_attack(u) and foe in s.targets(u):
+	if tactics and not leaving and TacticBot.act(s, u, foe if foe and foe.on_map() and foe in s.targets(u) else null):
+		pass
+	elif foe and foe.on_map() and s.can_attack(u) and foe in s.targets(u):
 		s.attack(u, foe)
+	elif tactics and not leaving and not rest and TacticBot.dig(s, u):
+		pass
 	elif s.can_build(u) and not rest and not leaving and ai._far(u.cell, goal) <= 4:
 		s.build(u)

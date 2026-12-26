@@ -43,6 +43,8 @@ var _level_note := Label.new()
 var _settings: GameSettings
 var _card_row := HBoxContainer.new()
 var _guns := true              ## does the player have heavy guns in this battle
+var _tactics := VBoxContainer.new()      ## the special actions of the chosen unit: scripts/ui/tactics_ui.gd
+var _tactics_text := RichTextLabel.new()
 
 
 func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void:
@@ -162,6 +164,7 @@ func _side_panel() -> void:
 	_button(r0, "lay", "埋地雷", 34)
 	_button(r0, "sweep", "排雷", 34)
 	_button(_play, "guns", "重炮", 34).toggle_mode = true
+	_tactics_bar()
 	if state is CreekState:
 		_button(_play, "blow", "炸桥", 34)
 		_button(_play, "push", "下令总反攻", 40)
@@ -435,6 +438,7 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		_buttons["guns"].visible = false
 	_buttons["guns"].disabled = state.gun_targets().is_empty()
 	_buttons["guns"].button_pressed = aiming
+	_tactics_update(sel)
 	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() and k == null else "重炮（还能打 %d 次）" % state.guns_left
 	for i: String in ["save", "load", "load_auto", "menu"]:
 		_buttons[i].disabled = foe
@@ -445,3 +449,32 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		_deploy.visible = false
 		for i: String in ["save", "load", "load_auto"]:
 			_buttons[i].disabled = true
+
+
+# ---- special actions: bundled grenades, a night raid, holding to the death
+
+func _tactics_bar() -> void:
+	_tactics.add_theme_constant_override("separation", 3)
+	_tactics.visible = false
+	_play.add_child(_tactics)
+	var row := HBoxContainer.new()
+	_tactics.add_child(row)
+	for k: String in TacticsUI.offered(state):
+		_button(row, k, TacticsUI.title(k), 34)
+	Look.rich(_tactics_text, 15)
+	_tactics_text.custom_minimum_size.x = WIDTH - 40
+	_tactics.add_child(_tactics_text)
+
+
+## Shown only while one of the player's units is chosen in the player's turn and the battle offers any.
+func _tactics_update(sel: BattleUnit) -> void:
+	var ks: Array = TacticsUI.offered(state)
+	_tactics.visible = not ks.is_empty() and sel != null and sel.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY
+	if not _tactics.visible:
+		return
+	for k: String in ks:
+		_buttons[k].text = TacticsUI.button_text(state, k)
+		_buttons[k].disabled = TacticsUI.why_not(state, sel, k) != ""
+		_buttons[k].tooltip_text = TacticsUI.tooltip(state, sel, k)
+	_tactics_text.text = TacticsUI.status(state, sel)
+	_tactics_text.visible = _tactics_text.text != ""

@@ -1,4 +1,5 @@
 extends SceneTree
+## SKILLS=1: the bots use the special actions (tests/tactic_bot.gd); TACTICS='{"stand": {...}}' tries other numbers.
 ## Computer against computer between the two creeks: godot --headless -s tests/creek_games.gd -- 50 [level] [style]
 ## COURSE=gather plays the "what if" course; TRACE=1 prints every turn; TUNE tries other numbers.
 const NAMES := {"decisive": "决定性", "campaign": "战役", "partial": "局部", "near": "接近历史", "defeat": "失败"}
@@ -30,8 +31,12 @@ func _series(n: int, lv: int, st: String) -> void:
 				for i in range(0, k.size() - 2):
 					at = at[k[i]]
 				at[k[-2]] = k[-1]
+		if OS.get_environment("TACTICS") != "":        # try other numbers for the special actions
+			s.tactics = JSON.parse_string(OS.get_environment("TACTICS"))
+			s._reset_tactics()
 		s.start()
 		var bot := CreekBot.new(s, st)
+		bot.tactics = OS.get_environment("SKILLS") == "1"
 		if OS.get_environment("WORN") != "":
 			bot.worn = int(OS.get_environment("WORN"))
 		if OS.get_environment("STAY") != "":
