@@ -7,6 +7,7 @@ extends CanvasLayer
 const READ := 0.12          ## seconds to read one character of the narration
 const LEAST := 4.5          ## no step is shorter than this, whatever its text
 const SPEEDS := [1.0, 2.0]  ## normal and fast
+const BREATH := 0.9         ## seconds between the end of a line read aloud and the next step
 
 var bm: BattleScreen
 var state: BattleState
@@ -35,6 +36,9 @@ var _end := false
 var memorial: Memorial      ## the page in memory of the fallen, while the film waits for it
 var photo := PhotoInset.new()   ## a photograph of 1937 over the map at the steps that name one ("photo")
 var buttons: Dictionary[String, Button] = {}    ## for tests
+var narr: Narrator          ## the woman's voice reading the narration (narrator.gd); without a voice the film is only read
+var _voice_note := Label.new()
+var _voiced := false        ## the line of this step is read aloud
 
 
 static func exists(folder: String) -> bool:
@@ -64,6 +68,9 @@ func _ready() -> void:
 	_subtitle()
 	add_child(photo)
 	bm.settings.speed = 0
+	narr = Narrator.new(bm.settings.narration)
+	add_child(narr)
+	_voice_note.text = narr.note
 	_run()
 
 
@@ -143,15 +150,33 @@ func _panel() -> void:
 	var out := Look.button("回主菜单", 40, 17)
 	out.pressed.connect(func() -> void: bm.get_tree().change_scene_to_file(Session.MENU))
 	row2.add_child(out)
-	if bm.camp is Solo:
+	var voice := Look.button(_voice_label(), 40, 17)
+	voice.pressed.connect(func() -> void:
+		bm.settings.narration = (bm.settings.narration + 2) % 3        # normal -> soft -> off -> normal
+		bm.settings.save()
+		narr.level = bm.settings.narration
+		if not narr.can_speak():
+			narr.stop()
+		voice.text = _voice_label())
+	row2.add_child(voice)
+	buttons["voice"] = voice
+	if bm.camp is Solo:          # a row of its own: with the narration button, four would not fit in one
 		var on := Look.main(Look.button("接着往下", 40, 17))
 		on.pressed.connect(func() -> void: SoloPage.passed(bm.camp as Solo, state.battle, bm.get_tree()))
-		row2.add_child(on)
+		box.add_child(on)
 		buttons["solo_next"] = on
 	var hint := Look.text(Label.new(), "空格暂停，→ 下一段，← 上一段。点地图上的部队，看它1937年的经历。", 14, Look.FAINT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = Hud.WIDTH - 40
 	box.add_child(hint)
+	Look.text(_voice_note, "", 13, Look.FAINT)
+	_voice_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_voice_note.custom_minimum_size.x = Hud.WIDTH - 40
+	box.add_child(_voice_note)
+
+
+func _voice_label() -> String:
+	return "解说：" + GameSettings.NARRATION[bm.settings.narration]
 
 
 ## The narration as a subtitle at the foot of the map, as in a documentary.
@@ -190,6 +215,8 @@ func _show(s: Dictionary) -> void:
 	_src.text = "[color=#8f866f]来源：%s[/color]" % s["src"] if s.get("src", "") != "" else ""
 	_where.text = "第%d段，共%d段" % [at + 1, steps.size()]
 	photo.show_photo(s.get("photo", ""))
+	narr.fast = fast
+	_voiced = narr.say(s["say"])
 
 
 ## What the unit was and what became of it in 1937, for the film and for the game.
@@ -220,6 +247,7 @@ func key(e: InputEventKey) -> void:
 func toggle_pause() -> void:
 	paused = not paused
 	_pause.text = "继续" if paused else "暂停"
+	narr.set_paused(paused)
 
 
 func skip() -> void:
@@ -230,6 +258,7 @@ func skip() -> void:
 func go_to(i: int) -> void:
 	i = clampi(i, 0, steps.size() - 1)
 	_jump = i
+	narr.stop()
 	bm.show_.skip = true        # the animation being shown hurries to its end
 
 
@@ -267,11 +296,20 @@ func _finished() -> void:
 	_src.text = ""
 	_where.text = "放完了"
 	photo.hide_now()
+	narr.say(_sub_text.text)
 
 
 func _read(s: Dictionary) -> void:
 	var left := maxf(LEAST, String(s["say"]).length() * READ) / (SPEEDS[1] if fast else SPEEDS[0])
 	_skip = false
+	if _voiced:          # the line is read aloud: wait for its end (it may be over already), then a breath
+		var most := 8.0 + String(s["say"]).length() * 0.6        # in case the computer never says the line is over
+		while narr.busy() and narr.reading() < most:
+			if _jump >= 0 or not is_inside_tree():
+				return
+			await get_tree().create_timer(0.1).timeout
+		narr.stop()
+		left = BREATH / (SPEEDS[1] if fast else SPEEDS[0])
 	while left > 0.0 or paused:
 		if _jump >= 0 or not is_inside_tree():
 			return
@@ -308,6 +346,8 @@ func _go(i: int) -> void:
 	bm.show_.skip = false
 	paused = false
 	_pause.text = "暂停"
+	narr.stop()
+	narr.set_paused(false)
 	if i < _snaps.size():
 		_restore(_snaps[i])
 	else:            # forwards past what has been seen: the steps in between happen at once
@@ -453,11 +493,14 @@ func _memorial(who: Variant) -> void:
 	var m := Memorial.new(people, Hud.WIDTH, true)
 	memorial = m
 	add_child(m)
+	narr.set_held(true)           # the narrator waits while the names are read on the screen
 	while m.open and _jump < 0 and is_inside_tree():
 		await get_tree().create_timer(0.1).timeout
 	if is_instance_valid(m) and m.open:
 		m.close()
 	memorial = null
+	if is_inside_tree():
+		narr.set_held(false)
 
 
 func _hurt(u: BattleUnit, n: int) -> void:

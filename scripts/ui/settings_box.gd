@@ -18,7 +18,8 @@ func _init(s: GameSettings) -> void:
 	v.add_child(Look.text(Label.new(), "设置", 26))
 	_choice(v, "战斗动画", GameSettings.SPEEDS, s, "speed")
 	_choice(v, "背景音乐", GameSettings.MUSIC, s, "music")
-	for k: Array in [["sound", "枪炮声"], ["shake", "镜头震动"], ["flashes", "强闪光"], ["motion", "水面波光、雨的动画"]]:
+	_choice(v, "历史解说", GameSettings.NARRATION, s, "narration")
+	for k: Array in [["sound", "枪炮声"], ["shouts", "士兵喊声、军号"], ["shake", "镜头震动"], ["flashes", "强闪光"], ["motion", "水面波光、雨的动画"]]:
 		var c := CheckButton.new()
 		c.text = k[1]
 		c.focus_mode = Control.FOCUS_NONE
