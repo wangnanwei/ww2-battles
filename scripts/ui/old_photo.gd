@@ -9,7 +9,7 @@ const FRAME := Color(0.74, 0.70, 0.60)     ## the thin light frame
 const GAP := Color(0.06, 0.055, 0.05)      ## the dark mat between frame and picture
 
 ## Where to look for the files, in order. Tests put a folder of their own in front.
-static var folders: PackedStringArray = ["res://assets/photos/"]
+static var folders: PackedStringArray = ["res://assets/photos/", "user://photos/"]      # the second for the Mac app, whose own files are sealed
 static var _all: Dictionary = {}
 static var _tex: Dictionary = {}           ## id -> ImageTexture, or null when the file is missing or unreadable
 
