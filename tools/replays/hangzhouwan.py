@@ -17,7 +17,7 @@ STEPS = [
     {"turn": 1, "look": "jinshanwei", "zoom": 0.28,
      "say": "10月下旬起，第62师的主力被调往浦东，金山卫一带的海边只剩几百名守军。",
      "src": S_DS + "；" + S_YTS, "tag": "史实"},
-    {"turn": 1, "look": "jinshanwei", "zoom": 0.4,
+    {"photo": "hangzhou_landing", "turn": 1, "look": "jinshanwei", "zoom": 0.4,
      "say": "1937年11月5日拂晓，日军第10军在金山卫、全公亭、漕泾一带海边登陆。海边的守军抵抗，几乎全部牺牲。",
      "more": "登陆的是第6、第18师团和国崎支队。这是淞沪会战的转折：日军从上海守军的背后上了岸。",
      "src": S_PP + "；" + S_DS, "tag": "史实",

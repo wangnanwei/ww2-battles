@@ -8,7 +8,7 @@ S_18 = "《第十八军抗战风云》"
 S_EHIME = "日本《爱媛县史》"
 
 STEPS = [
-    {"turn": 1, "look": "chuanshakou", "zoom": 0.3,
+    {"photo": "luodian_landing", "turn": 1, "look": "chuanshakou", "zoom": 0.3,
      "say": "1937年8月23日凌晨，日军第11师团在长江边的川沙口一带上岸，第3师团在吴淞一带登陆。第11师团直扑罗店。",
      "more": "日军主力到了，战场从上海市区转到宝山、罗店。罗店镇四面有路，通浏河、嘉定、宝山和刘家行。",
      "src": S_PAN + "；" + S_WH, "tag": "史实",
@@ -30,7 +30,7 @@ STEPS = [
             {"k": "hit", "id": "c62", "target": "j432", "hit": 3, "back": 3},
             {"k": "hit", "id": "c66", "target": "j432", "hit": 2, "back": 2},
             {"k": "remember", "hero": "han_yingbin"}]},
-    {"turn": 3, "look": "luodian", "zoom": 0.4,
+    {"photo": "luodian_cn", "turn": 3, "look": "luodian", "zoom": 0.4,
      "say": "8月24日，第11师夺回罗店，双方开始拉锯。日军第22联队从这一天起在川沙镇一带上岸。",
      "src": S_PAN + "；" + S_EHIME, "tag": "史实",
      "do": [{"k": "enter", "id": "c65"}, {"k": "enter", "id": "j433"}, {"k": "enter", "id": "j442"},
@@ -109,7 +109,7 @@ STEPS = [
      "do": [{"k": "go", "id": "c172", "to": [11, 15]},
             {"k": "go", "id": "c79", "to": [15, 18]},
             {"k": "hit", "id": "c172", "target": "j432", "hit": 1, "back": 2}]},
-    {"turn": 22, "look": "luodian", "zoom": 0.22,
+    {"photo": "baoshan", "turn": 22, "look": "luodian", "zoom": 0.22,
      "say": "9月上旬，宝山县城失守，营长姚子青和全营官兵几乎全部殉国。12日，中国军队转入罗店以南、以西约两公里的新防线。",
      "more": "宝山失守的日子，有的资料写9月6日，有的写7日。罗店外围的战斗打到9月下旬。镇里的房屋几乎全部毁于战火。在日军登陆的罗泾一带，据后来的报道，不到一百天里有2244名平民遇害，一万多间房屋被烧。",
      "src": S_JIANG + "；" + S_WH + "；" + S_TENG, "tag": "史实",

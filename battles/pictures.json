@@ -1,22 +1,28 @@
 {
- "_说明": "关键日子的剪影插图，显示在当天（或当夜）的日期卡片最上面。图由 tools/make_pictures.py 画，都是示意，不是照片，没有真人的脸。",
+ "_说明": "关键日子的剪影插图，显示在当天（或当夜）的日期卡片最上面。图由 tools/make_pictures.py 画，都是示意，不是照片，没有真人的脸。photo：这一天配的1937年老照片（battles/photos.json 的 id），照片文件下载了就显示照片，没有下载就显示这张剪影。",
  "shanghai_1937": [
-  {"date": 814, "night": false, "image": "shanghai_0814", "caption": "示意图：8月14日下午，第87、88师在闸北街头发起总攻"},
+  {"date": 814, "night": false, "image": "shanghai_0814", "photo": "shanghai_mg_nest", "caption": "示意图：8月14日，闸北一间民房的窗口，沙袋后面架着机枪，窗外的街在燃烧"},
+  {"date": 815, "night": false, "image": "shanghai_0815", "caption": "示意图：台风过境，攻势暂停，士兵在弄堂的屋檐下避雨"},
   {"date": 821, "night": false, "image": "shanghai_0821", "caption": "示意图：战车和步兵冲向汇山码头，江上的日舰开炮"}
  ],
  "luodian_1937": [
-  {"date": 823, "night": false, "image": "luodian_0823", "caption": "示意图：拂晓，日军在川沙一带江边登陆"},
-  {"date": 903, "night": true, "image": "luodian_0903", "caption": "示意图：9月3日夜，各师从西面、南面围攻罗店，照明弹照亮稻田"}
+  {"date": 823, "night": false, "image": "luodian_0823", "photo": "luodian_landing", "caption": "示意图：拂晓，长江口挤满了日舰，岸边炮火连连；近处是一座碉堡"},
+  {"date": 825, "night": false, "image": "luodian_0825", "photo": "luodian_cn", "caption": "示意图：打成废墟的罗店街道，一名士兵守在门边【推定】"},
+  {"date": 827, "night": false, "image": "luodian_0827", "caption": "示意图：日军飞机轰炸罗店，镇外战壕里的士兵伏在胸墙后面"},
+  {"date": 903, "night": true, "image": "luodian_0903", "caption": "示意图：9月3日夜，合围之前，一双手把子弹压进枪膛，照明弹照亮夜空"}
  ],
  "dachang_1937": [
-  {"date": 1021, "night": true, "image": "dachang_1021", "caption": "示意图：晚上8时，广西部队出击反攻，斗笠背在身后"},
-  {"date": 1026, "night": true, "image": "dachang_1026", "caption": "示意图：深夜，部队撤过苏州河，身后在燃烧"}
+  {"date": 1015, "night": true, "image": "dachang_1015", "caption": "示意图：10月15日夜，顿悟寺失守，烧起来的寺院【推定】，部队当夜反击"},
+  {"date": 1021, "night": true, "image": "dachang_1021", "caption": "示意图：晚上8时，广西部队出击反攻，斗笠背在身后；近处一名士兵在胸墙上看着"},
+  {"date": 1026, "night": true, "image": "dachang_1026", "photo": "zhabei_fire", "caption": "示意图：深夜，苏州河对岸一片火光，部队从桥上撤过河"}
  ],
  "sihang": [
-  {"image": "sihang_1029", "caption": "示意图：10月29日清晨，国旗在四行仓库楼顶升起，从苏州河对岸看过去"}
+  {"image": "sihang_1029", "photo": "sihang_fire", "caption": "示意图：10月29日清晨，苏州河南岸挤满了看的人，对岸四行仓库楼顶升起了国旗"}
  ],
  "hangzhouwan_1937": [
-  {"date": 1105, "night": false, "image": "hangzhouwan_1105", "caption": "示意图：清晨，日军在金山卫一带海边登陆（雾是示意）"},
+  {"date": 1105, "night": false, "image": "hangzhouwan_1105", "photo": "hangzhou_landing", "caption": "示意图：清晨，日军在金山卫一带海边登陆（雾是示意）"},
+  {"date": 1106, "night": true, "image": "hangzhouwan_1106", "caption": "示意图：11月6日夜，第67军冒雨急行军赶往松江"},
+  {"date": 1109, "night": false, "image": "hangzhouwan_1109", "caption": "示意图：撤退的路上挤满了逃难的百姓和部队，头上有飞机【推定】"},
   {"date": 1110, "night": true, "image": "hangzhouwan_1110", "caption": "示意图：夜里，后卫部队在白鹤港一带涉水过河【推定】"},
   {"date": 1112, "night": false, "image": "hangzhouwan_1112", "caption": "示意图：撤退的长队往昆山方向走"}
  ]
