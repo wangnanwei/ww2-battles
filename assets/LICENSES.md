@@ -20,4 +20,5 @@
 | `assets/memorial/`（将领与英烈纪念画面的剪影：钢盔步枪和菊花、残旗和沙袋，没有人像） | 本项目自己画，由 `tools/make_memorial.py` 生成 | 本项目自制 |
 | `assets/ambience/`（风、虫鸣、水声、远处炮声） | 本项目用代码合成，由 `tools/make_ambience.py` 生成 | 本项目自制 |
 | `assets/music/*_drums.ogg`（激战时的鼓点） | 本项目用代码合成，由 `tools/make_drums.py` 生成 | 本项目自制 |
+| `assets/audio/volley.wav`、`mg_burst.wav`、`crump.wav`、`rumble.wav`、`debris.wav`（齐射、机枪连发、近处重爆、远处回声、落土落石） | 本项目用代码合成，由 `tools/make_feel_audio.py` 生成（只用 numpy） | 本项目自制 |
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |

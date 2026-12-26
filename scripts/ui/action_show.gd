@@ -5,7 +5,9 @@ extends Node2D
 
 const MARKS := 120             ## scorch marks kept on the map
 const S := UnitLayer.SCALE     ## effects are drawn at the size they have in the sample
-const ROOM := {"small": 8, "engine": 1, "heavy": 4}        ## sounds of each kind that are heard at the same time
+const ROOM := {"small": 10, "engine": 1, "heavy": 6, "far": 2}        ## sounds of each kind that are heard at the same time
+const BACK_SLOW := 1.5         ## a unit falling back goes slower than one marching
+const MORE_SOUNDS := ["volley", "mg_burst", "crump", "rumble", "debris"]     ## made by tools/make_feel_audio.py
 
 var state: BattleState
 var layer: UnitLayer
@@ -19,6 +21,8 @@ var skip := false              ## leave out the rest of the enemy's turn
 var _shake := 0.0
 var _playing := false
 var _burnt := Node2D.new()     ## scorch marks of earlier actions
+var _waves := BlastLayer.new() ## the dust ring of a heavy burst, under the smoke
+var _hit_from: Dictionary[String, Vector2] = {}    ## unit id -> where the blow that last cost it men came from
 
 
 func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_settings: GameSettings, font: Font, under: Node2D) -> void:
@@ -32,8 +36,12 @@ func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_setting
 			n.bus = "Fx"
 			_make_room(n))
 	losses = LossText.new(over)
+	_waves.scale = Vector2(S, S)
+	add_child(_waves)
 	fx.scale = Vector2(S, S)
 	add_child(fx)
+	for k: String in MORE_SOUNDS:
+		fx._sounds[k] = load("res://assets/audio/%s.wav" % k)
 	_burnt.scale = Vector2(S, S)
 	under.add_child(_burnt)
 	fx.ground.scale = Vector2(S, S)
@@ -104,7 +112,9 @@ func _make_room(p: AudioStreamPlayer) -> void:
 
 func _kind(p: AudioStreamPlayer) -> String:
 	var s := p.stream.resource_path.get_file().get_basename()
-	return "small" if s in ["rifle1", "rifle2", "mg", "ping"] else "engine" if s == "engine" else "heavy"
+	if s in ["rifle1", "rifle2", "mg", "ping", "volley", "mg_burst", "debris"]:
+		return "small"
+	return "engine" if s == "engine" else "far" if s == "rumble" else "heavy"
 
 
 ## Brings the place into view during the enemy's turn.
@@ -126,6 +136,7 @@ func play(e: Dictionary, follow := false) -> void:
 		return
 	_playing = true
 	fx.set_process(true)
+	_waves.modulate = BattleScreen.NIGHT if _night() else Color.WHITE
 	_hold(e)
 	Engine.time_scale = 2.5 if settings.speed == 1 else 1.0
 	if follow:
@@ -151,8 +162,7 @@ func play(e: Dictionary, follow := false) -> void:
 		"blow":
 			SoundDesk.of(get_tree()).hush()
 			for i in 3:
-				fx.explosion(layer.spot(e["at"]) / S + Vector2(i * 46 - 46, -14), 84)
-				fx.sound("explosion", -2, 0.85)
+				_blast(layer.spot(e["at"]) / S + Vector2(i * 46 - 46, -14), 84, 2.0, i == 0)
 				await _wait(0.16)
 			await _wait(0.6)
 		"repair":
@@ -160,11 +170,7 @@ func play(e: Dictionary, follow := false) -> void:
 			await _wait(0.35)
 		"fall":
 			SoundDesk.of(get_tree()).hush()
-			for i in 6:
-				fx.sound("rifle%d" % (1 + i % 2), -6)
-				await _wait(0.07)
-			var way: Array[Vector2i] = [e["from"], e["at"]]
-			await layer.walk(e["id"], way, redraw).finished
+			await _fall_back(e)
 		"regroup":
 			layer.refresh()
 			await _look(e["at"])
@@ -201,9 +207,32 @@ func _face(p: Piece, to: Vector2) -> void:
 		p.art.scale.x = p.facing
 
 
-func _number(at: Vector2, hit: int, fort := 0) -> void:
-	var t := "-%d" % hit if hit > 0 else ("" if fort > 0 else "无损失")
-	losses.show_at(at, t + ("  工事 -%d" % fort if fort > 0 else ""))
+func _night() -> bool:
+	return state.phase != BattleState.Phase.DEPLOY and state.is_night()
+
+
+## A loss over a unit: in its side's colour, with a word when it is heavy. `before` is its strength before the blow.
+func _number(at: Vector2, hit: int, fort := 0, side := "", before := 0, dead := false) -> void:
+	var word := ""
+	if dead and hit > 0:
+		word = "全部牺牲" if side == "CN" else "被消灭"
+	elif hit >= 4 or (hit >= 3 and hit * 2 >= before):
+		word = "重创"
+	if side == "":
+		var t := "-%d" % hit if hit > 0 else ("" if fort > 0 else "无损失")
+		losses.show_at(at, t + ("  工事 -%d" % fort if fort > 0 else ""))
+	else:
+		losses.show_loss(at, hit, side, word, "  工事 -%d" % fort if fort > 0 else "")
+
+
+## The loss of the unit hit by event `e` (shells, bombs, a fight's target), with its side and strength.
+func _target_number(e: Dictionary, at: Vector2) -> void:
+	var id: String = e.get("target", "")
+	if id == "":
+		_number(at, e["hit"], e["fort"])
+		return
+	var u := state.unit(id)
+	_number(at, e["hit"], e["fort"], u.side, u.strength + e["hit"], e["dead"])
 
 
 func _gone(p: Piece) -> void:
@@ -214,6 +243,22 @@ func _gone(p: Piece) -> void:
 	p.modulate.a = 1.0
 
 
+## A unit is destroyed: its men fall or scatter away from `from`, its flag goes down, then it is gone.
+func _rout(id: String, from: Vector2) -> void:
+	var p := layer.piece(id)
+	if layer.is_vehicle(p):
+		fx.burn(p.position / S + Vector2(0, -50), 1.0)
+		await _wait(0.4)
+	else:
+		fx.sound("rifle%d" % (1 + fx.rng.randi() % 2), -14)
+		await _wait(layer.scatter(id, p.position - from) - 0.3)
+	var t := create_tween()
+	t.tween_property(p, "modulate:a", 0.0, 0.3)
+	await t.finished
+	p.visible = false
+	layer.stand_up(id)
+
+
 func _walk(e: Dictionary) -> void:
 	var u := state.unit(e["id"])
 	var p := layer.piece(u.id)
@@ -222,45 +267,102 @@ func _walk(e: Dictionary) -> void:
 		_face(p, layer.spot(path[-1]))
 		if u.is_vehicle():
 			fx.sound("engine", 1)
-		await layer.walk(u.id, path, redraw).finished
+		var foe: Variant = _hit_from.get(u.id)
+		if foe != null and (foe as Vector2).distance_to(layer.spot(path[-1])) > (foe as Vector2).distance_to(layer.spot(path[0])) + 1.0 \
+				and not u.is_vehicle():
+			var secs := (path.size() - 1) * UnitLayer.STEP_TIME * BACK_SLOW       # hit, and now moving away: falling back
+			_dust_trail(p, secs)
+			layer.hurry(u.id, secs)
+			var w := layer.walk(u.id, path, redraw)
+			w.set_speed_scale(1.0 / BACK_SLOW)
+			await w.finished
+		else:
+			await layer.walk(u.id, path, redraw).finished
+	_hit_from.erase(u.id)
 	if e["mine"]:
 		SoundDesk.of(get_tree()).hush()
 		var at := p.position / S
-		fx.explosion(at + Vector2(0, -6), 78)
-		fx.sound("explosion", 0)
+		_blast(at + Vector2(0, -6), 78, e["hit"])
 		p.kick(-1, 0, -14)
 		_let_go()
-		losses.show_at(p.position, "地雷  -%d" % e["hit"])
+		losses.show_loss(p.position, e["hit"], u.side, "地雷" if not e["dead"] else ("全部牺牲" if u.side == "CN" else "被消灭"))
+		if not e["dead"]:
+			layer.thin(u.id)
 		if u.is_vehicle():
 			fx.burn(at + Vector2(0, -56), 1.6)
 		await _wait(1.0)
 		if e["dead"]:
-			await _gone(p)
+			await _rout(u.id, p.position + Vector2(0, -60))
 
 
+## Dust kicked up by men hurrying away.
+func _dust_trail(p: Piece, secs: float) -> void:
+	var t := 0.0
+	while t < secs and is_inside_tree():
+		fx.puff(p.position / S + Vector2(fx.rng.randf_range(-50, 50), fx.rng.randf_range(-30, 10)), Vector2(fx.rng.randf_range(-20, 20), -12),
+				10, 36, 0.9, Color(0.5, 0.44, 0.35, 0.5))
+		await _wait(0.09)
+		t += 0.09
+
+
+## A fight: the attackers open fire, the defenders answer, the shots land among the men; some fall, and the numbers rise.
 func _fight(e: Dictionary) -> void:
 	var a := layer.piece(e["id"])
 	var b := layer.piece(e["target"])
+	var ua := state.unit(e["id"])
+	var ub := state.unit(e["target"])
 	_face(a, b.position)
 	_face(b, a.position)
-	_fire(state.unit(e["id"]), a, b)
+	_fire(ua, a, b, 1.0)
 	await _wait(0.35)
-	_fire(state.unit(e["target"]), b, a)
-	await _wait(1.15)
+	_fire(ub, b, a, 0.7)
+	await _wait(0.55)
+	_strike(b, e["hit"], ub.strength + e["hit"])
+	_strike(a, e["back"], ua.strength + e["back"])
+	await _wait(0.3)
 	_let_go()
 	b.kick(-1, 0, -5)
-	_number(b.position, e["hit"], e["fort"])
-	_number(a.position, e["back"])
+	_number(b.position, e["hit"], e["fort"], ub.side, ub.strength + e["hit"], e["dead"])
+	_number(a.position, e["back"], 0, ua.side, ua.strength + e["back"], e["lost"])
+	for x: Array in [[ub, e["hit"], a], [ua, e["back"], b]]:
+		var u: BattleUnit = x[0]
+		if x[1] > 0:
+			_hit_from[u.id] = (x[2] as Piece).position
+			layer.thin(u.id)
 	if e["fort"] > 0:
 		fx.explosion(b.position / S + Vector2(-20, -60), 34, Color(0.36, 0.33, 0.28), false)
-	await _wait(0.6)
+	await _wait(0.45)
 	if e["dead"]:
-		await _gone(b)
+		await _rout(ub.id, a.position)
 	if e["lost"]:
-		await _gone(a)
+		await _rout(ua.id, b.position)
 
 
-func _fire(u: BattleUnit, p: Piece, foe: Piece) -> void:
+## Where the shots of `p` go: the chests of the other side's men, or the vehicle itself.
+func _marks(foe: Piece) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if layer.is_vehicle(foe):
+		var c := foe.position / S + Vector2(-20 * foe.facing, -48)
+		for i in 6:
+			out.append(c + Vector2(fx.rng.randf_range(-30, 30), fx.rng.randf_range(-26, 30)))
+		return out
+	for m in layer.men(_id(foe)):
+		out.append(layer.chest(m) / S)
+	if out.is_empty():
+		out.append(foe.position / S + Vector2(0, -50))
+	return out
+
+
+func _id(p: Piece) -> String:
+	for u in state.units:
+		if layer.piece(u.id) == p:
+			return u.id
+	return ""
+
+
+## A unit opens fire. Infantry: the men themselves fire, one after another along the line, each with his flash, his smoke
+## and the kick of the rifle; a machine gun in the bigger companies fires its bursts. `share`: how much of the unit fires.
+func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0) -> void:
 	var to := foe.position / S
 	if u.is_vehicle():
 		var m := p.muzzle() / S
@@ -274,25 +376,134 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece) -> void:
 				fx.explosion(hit, 52, Color(0.36, 0.33, 0.26), false)
 				fx.sound("explosion", -7, 1.3))
 		else:
+			fx.sound("mg_burst", -7)
 			for i in 11:
 				m = p.muzzle() / S
 				var b := hit + Vector2(fx.rng.randf_range(-30, 30), fx.rng.randf_range(-26, 30))
 				fx.muzzle(m, (b - m).normalized(), 24, 1)
 				fx.tracer(m, b)
-				fx.sound("mg", -8)
 				p.kick(0, 4, 1)
 				await _wait(0.085)
 		return
-	var from := [Vector2(14, -88), Vector2(92, -98), Vector2(58, -62)]
+	var men := layer.men(u.id)
+	var marks := _marks(foe)
 	var armor := layer.is_vehicle(foe)
-	for i in 9:
-		var s: Vector2 = p.position / S + from[i % 3] * Vector2(p.facing, 1)
-		var b := to + Vector2(fx.rng.randf_range(-60, 60), fx.rng.randf_range(-70, 12))
-		fx.muzzle(s, (b - s).normalized(), 24, 2)
-		fx.tracer(s, b, 1.0, armor)
-		fx.sound("rifle1" if i % 2 == 0 else "rifle2", -7)
-		p.kick(-1, 0, 2.5)
-		await _wait(0.12 * fx.rng.randf_range(0.7, 1.3))
+	if men.is_empty():
+		return
+	fx.sound("volley", -4 - (1.0 - share) * 6.0, fx.rng.randf_range(0.94, 1.04))
+	var gun := men.size() >= 9         # a light machine gun with the company
+	if gun:
+		_burst(men[men.size() / 2], marks, armor, 0.12 + fx.rng.randf_range(0.0, 0.15))
+	var shots := clampi(int(men.size() * share * 0.8), 3, 16)
+	for i in shots:
+		var s: Sprite2D = men[(i * 7 + 3) % men.size()]       # along the line, not one man after his neighbour
+		if not is_instance_valid(s) or s.has_meta("down"):
+			continue
+		var m := layer.tip(s) / S
+		var b: Vector2 = marks[fx.rng.randi() % marks.size()] + Vector2(fx.rng.randf_range(-14, 14), fx.rng.randf_range(-10, 18))
+		fx.muzzle(m, (b - m).normalized(), fx.rng.randf_range(24, 30), 1)
+		fx.tracer(m, b, 1.0 if i % 2 == 0 else 0.6, armor)
+		layer.recoil(s)
+		if i % 4 == 1:          # the powder smoke hangs over the line
+			fx.puff(m + Vector2(0, 6), Vector2(fx.rng.randf_range(-8, 8), -10), 14, fx.rng.randf_range(44, 64), fx.rng.randf_range(1.8, 2.6),
+					Color(0.72, 0.71, 0.67, 0.42))
+		if i % 3 == 0:
+			fx.sound("rifle1" if i % 2 == 0 else "rifle2", -11)
+		await _wait(fx.rng.randf_range(0.04, 0.1) / maxf(share, 0.5))
+
+
+## A machine gun's burst from one man's place: tracers walking over the other side.
+func _burst(s: Sprite2D, marks: Array[Vector2], armor: bool, delay: float) -> void:
+	await _wait(delay)
+	fx.sound("mg_burst", -6)
+	var aim: Vector2 = marks[fx.rng.randi() % marks.size()]
+	for i in 8:
+		if not is_instance_valid(s) or not is_inside_tree():
+			return
+		var m := layer.tip(s) / S
+		var b := aim + Vector2((i - 4) * 9.0, fx.rng.randf_range(-12, 16))
+		fx.muzzle(m, (b - m).normalized(), 30, 2)
+		fx.tracer(m, b, 1.0, armor)
+		layer.recoil(s)
+		await _wait(0.118)
+
+
+## The shots land among the men of `p`: dust everywhere, and when men are lost, small bursts (grenades, mortar rounds);
+## heavy losses shake the view.
+func _strike(p: Piece, hit: int, before: int) -> void:
+	var marks := _marks(p)
+	for i in 5 + hit * 2:
+		var c: Vector2 = marks[fx.rng.randi() % marks.size()] + Vector2(fx.rng.randf_range(-24, 24), fx.rng.randf_range(10, 34))
+		fx.puff(c, Vector2(fx.rng.randf_range(-20, 20), fx.rng.randf_range(-70, -30)), 5, fx.rng.randf_range(20, 34), 0.9,
+				Color(0.5, 0.44, 0.34, 0.8), i * 0.03)
+	if hit <= 0 or layer.is_vehicle(p):
+		return
+	for i in clampi(hit, 1, 3):          # one burst in full, the others lighter: a fight must not cost more than a salvo
+		var c: Vector2 = marks[fx.rng.randi() % marks.size()] + Vector2(fx.rng.randf_range(-30, 30), fx.rng.randf_range(18, 36))
+		if i == 0:
+			fx.explosion(c, fx.rng.randf_range(24, 30) + hit * 2.5, Color(0.42, 0.35, 0.25), false)
+			fx.sound("explosion", -12, 1.25)
+		else:
+			fx.flash(c, 46, 0.1, Color(1.0, 0.7, 0.35) * 0.8)
+			fx.debris(c, 6, 260, Color(0.32, 0.27, 0.2), 2.6)
+			for k in 3:
+				fx.puff(c, Vector2(fx.rng.randf_range(-30, 30), fx.rng.randf_range(-90, -40)), 6, fx.rng.randf_range(26, 38), 1.1,
+						Color(0.2, 0.18, 0.16, 0.75), k * 0.03)
+		await _wait(0.09)
+	if hit >= 3 or hit * 2 >= before:
+		fx.shake.emit(5.0 + hit * 2.0)
+
+
+## A heavy burst on the ground: the explosion of the sample, with a flash lighting the ground round it (more at night),
+## the dust ring of the shock, more earth thrown up, and a layered sound: the burst, a deep blow, earth falling back,
+## and the echo rolling back from far away. `power`: how many men it cost, for the shaking of the view.
+func _blast(at: Vector2, size: float, power := 0.0, loud := true) -> void:
+	fx.explosion(at, size)
+	var night := _night()
+	fx.flash(at + Vector2(0, size * 0.15), size * (5.4 if night else 3.6), 0.34 if night else 0.24,
+			Color(1.0, 0.6, 0.3) * (0.7 if night else 0.45))
+	_waves.ring(at + Vector2(0, size * 0.12), size * 2.6, 0.5 + power * 0.12)
+	fx.debris(at, int(size * 0.12), size * 3.2, Color(0.3, 0.26, 0.2), 3.0 + size * 0.03)
+	for i in 3:          # a column of dark smoke that stays over the place a little longer
+		fx.puff(at + Vector2(fx.rng.randf_range(-0.2, 0.2) * size, -size * 0.2 * i), Vector2(fx.rng.randf_range(-10, 10), -size * fx.rng.randf_range(0.5, 0.9)),
+				size * 0.3, size * fx.rng.randf_range(0.9, 1.3), fx.rng.randf_range(2.6, 3.6), Color(0.13, 0.12, 0.11, 0.7), 0.05 + i * 0.06)
+	fx.sound("explosion", -3, 0.95)
+	if loud:
+		fx.sound("crump", -5 + minf(power, 4.0), fx.rng.randf_range(0.9, 1.05))
+		_later("debris", 0.45, -9)
+		_later("rumble", 0.35, -11)
+	fx.shake.emit(6.0 + minf(power, 6.0) * 2.6)
+
+
+func _later(sound_name: String, sec: float, db: float) -> void:
+	await _wait(sec)
+	if is_inside_tree():
+		fx.sound(sound_name, db)
+
+
+## In the retreat: the rear guard fires a last few shots, then the unit turns its back and falls back, hurrying and straggling.
+func _fall_back(e: Dictionary) -> void:
+	var p := layer.piece(e["id"])
+	var men := layer.men(e["id"])
+	var back := layer.spot(e["from"]) + (layer.spot(e["from"]) - layer.spot(e["at"]))       # where the enemy presses from
+	_face(p, back)
+	fx.sound("volley", -9)
+	for i in mini(6, men.size()):
+		var s := men[(i * 5) % men.size()]
+		var m := layer.tip(s) / S
+		var b := back / S + Vector2(fx.rng.randf_range(-70, 70), fx.rng.randf_range(-70, 10))
+		fx.muzzle(m, (b - m).normalized(), 17, 1)
+		fx.tracer(m, b, 0.7)
+		layer.recoil(s)
+		await _wait(0.08)
+	await _wait(0.2)
+	var way: Array[Vector2i] = [e["from"], e["at"]]
+	_face(p, layer.spot(e["at"]))
+	_dust_trail(p, UnitLayer.STEP_TIME * BACK_SLOW)
+	layer.hurry(e["id"], UnitLayer.STEP_TIME * BACK_SLOW)
+	var t := layer.walk(e["id"], way, redraw)
+	t.set_speed_scale(1.0 / BACK_SLOW)
+	await t.finished
 
 
 ## Three aircraft come over; only their shadows are seen on the ground, then the bombs fall.
@@ -314,14 +525,21 @@ func _bombs(e: Dictionary) -> void:
 	await _wait(0.35)
 	for i in 4:
 		var hit := to / S + way * (i - 1.5) * 34.0 + Vector2(fx.rng.randf_range(-46, 46), fx.rng.randf_range(-40, 14))
-		fx.explosion(hit, 86)
-		fx.sound("explosion", -4, 0.9)
+		_blast(hit, 86, e["hit"] * (1.0 if i == 1 else 0.4), i % 2 == 1)
 		await _wait(0.11)
 	_let_go()
-	_number(to, e["hit"], e["fort"])
+	_target_number(e, to)
+	_thin_target(e, to)
 	await _wait(0.75)
 	if e["dead"]:
-		await _gone(layer.piece(e["target"]))
+		await _rout(e["target"], to + Vector2(0, -400))
+
+
+## Men lost to shells or bombs fall; the unit will remember that it was hit from there.
+func _thin_target(e: Dictionary, from: Vector2) -> void:
+	if e.get("target", "") != "" and e["hit"] > 0 and not e["dead"]:
+		_hit_from[e["target"]] = from
+		layer.thin(e["target"])
 
 
 func _paint_flight(n: Node2D) -> void:
@@ -338,8 +556,9 @@ func _shells(e: Dictionary) -> void:
 	var ships: bool = e["k"] == "ships" and not state.ships.is_empty()
 	var to := layer.spot(e["at"]) / S
 	var n := 4 if ships else 3
+	var from := to + Vector2(-950, -420)       # the heavy guns stand off the map, to the north-west
 	for i in n:
-		var from := to + Vector2(-950, -420)       # the heavy guns stand off the map, to the north-west
+		from = to + Vector2(-950, -420)
 		if e["k"] == "ships":
 			from = to + Vector2(900, -620)         # ships out on the river that are not on the map
 		elif e["k"] == "battery":
@@ -355,14 +574,16 @@ func _shells(e: Dictionary) -> void:
 			fx.sound("naval" if e["k"] == "ships" else "howitzer", -8)
 			fx.sound("whistle", -4)
 		var hit := to + Vector2(fx.rng.randf_range(-60, 60), fx.rng.randf_range(-70, 20))
+		var first := i == 0
+		var power: float = e["hit"] * (1.0 if first else 0.5)
 		fx.shell(from, hit, 1.1, 300, 10, func() -> void:
-			fx.explosion(hit, 92)
-			fx.sound("explosion", -3, 0.95))
+			_blast(hit, 104 if first else 92, power, first or i == n - 1))
 		await _wait(0.14)
 	await _wait(1.05)
 	_let_go()
 	if e["target"] != "" or e["fort"] > 0:
-		_number(layer.spot(e["at"]), e["hit"], e["fort"])
+		_target_number(e, layer.spot(e["at"]))
+	_thin_target(e, from * S)
 	await _wait(0.6)
 	if e["dead"]:
-		await _gone(layer.piece(e["target"]))
+		await _rout(e["target"], from * S)

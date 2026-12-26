@@ -287,3 +287,178 @@ func walk(id: String, path: Array[Vector2i], each_step: Callable) -> Tween:
 		t.tween_property(p, "position", spot(path[i]), STEP_TIME).set_trans(Tween.TRANS_SINE)
 		t.parallel().tween_method(func(_v: float) -> void: _rest_flags(); each_step.call(), 0.0, 1.0, STEP_TIME)
 	return t
+
+
+# ---- the men in a fight: who fires, who falls, who runs (used by ActionShow) ----
+
+const TIP_X := {"cn": 935.0, "gx": 935.0, "sc": 905.0, "jp": 1013.0}    ## where the rifle ends in each picture, in its pixels
+
+
+## The men now drawn for a unit: the small groups close up, the crowd far away. Men already falling are left out.
+func men(id: String) -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = []
+	var crowd := not models_on and _crowds.has(id)
+	var from: Node = _crowds[id] if crowd else _pieces[id].art
+	for c in from.get_children():
+		if not c is Sprite2D or c.has_meta("down") or c.is_queued_for_deletion() or not c.visible:
+			continue
+		var f: String = c.texture.resource_path
+		if crowd or ("units/" in f and not "_march" in f):
+			out.append(c)
+	return out
+
+
+## The end of a man's rifle, in the layer's measure.
+func tip(s: Sprite2D) -> Vector2:
+	var f := s.texture.resource_path.get_file()
+	var x: float = TIP_X.get(f.get_slice("_", 0), 935.0)
+	var o := Vector2(x, 350.0 if "kneel" in f else 245.0) - s.texture.get_size() * 0.5 + s.offset
+	return to_local(s.to_global(o))
+
+
+## Where a man's chest is, in the layer's measure: what the other side aims at.
+func chest(s: Sprite2D) -> Vector2:
+	return to_local(s.to_global(Vector2(0, -s.texture.get_height() * 0.12) + s.offset))
+
+
+## The kick of a rifle on the man who fired it.
+func recoil(s: Sprite2D) -> void:
+	if not s.has_meta("x0"):
+		s.set_meta("x0", s.position.x)
+	var x0: float = s.get_meta("x0")
+	var t := s.create_tween()
+	t.tween_property(s, "position:x", x0 - signf(s.scale.x) * s.texture.get_width() * absf(s.scale.x) * 0.05, 0.03)
+	t.tween_property(s, "position:x", x0, 0.14).set_trans(Tween.TRANS_SINE)
+
+
+## The men a unit has just lost fall where they stand, most of them backwards, and fade into the ground;
+## afterwards exactly as many are drawn as its strength calls for, without drawing the others anew.
+func thin(id: String) -> void:
+	var u := state.unit(id)
+	if u.strength <= 0 or not _drawn.has(id):
+		return
+	var p := _pieces[id]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(id) + u.strength
+	if u.kind == "infantry":
+		var list: Array[Sprite2D] = []
+		for c in p.art.get_children():
+			if c is Sprite2D and not c.has_meta("down") and not c.is_queued_for_deletion() and "units/" in c.texture.resource_path:
+				list.append(c)
+		var lose := list.size() - clampi(u.strength * 3, 3, 30)
+		for i in lose:
+			var k := r.randi_range(i, list.size() - 1)        # chosen at random, all over the company
+			var s := list[k]
+			list[k] = list[i]
+			list[i] = s
+			_fall(s, r, i * 0.035 + r.randf_range(0.0, 0.12))
+	var old: String = _drawn[id]
+	var key := _men_key(u)
+	if old.get_slice("|", 1) != key.get_slice("|", 1):
+		return          # the cover has changed too: refresh() draws the men anew
+	_drawn[id] = key
+	if _crowds.has(id):
+		var c := _crowds[id]
+		if not c.visible:
+			_crowd(c, u)
+			return
+		var crowd: Array[Sprite2D] = []
+		for n in c.get_children():
+			if n is Sprite2D:
+				crowd.append(n)
+		var lose := crowd.size() - clampi(u.strength * 8, 10, 80)
+		for i in lose:
+			var s := crowd[r.randi() % crowd.size()]
+			if not s.has_meta("down"):
+				s.set_meta("down", true)
+				var t := s.create_tween()
+				t.tween_interval(r.randf_range(0.0, 0.3))
+				t.tween_property(s, "modulate:a", 0.0, 0.6)
+		var redraw := create_tween()
+		redraw.tween_interval(1.0)
+		redraw.tween_callback(func() -> void:
+			if u.strength > 0 and _drawn.get(id, "") == key:
+				_crowd(c, u))
+
+
+## One man falls: he sags, goes over (backwards more often than not) and fades. No blood, nothing more.
+func _fall(s: Sprite2D, r: RandomNumberGenerator, delay: float) -> void:
+	s.set_meta("down", true)
+	var h := s.texture.get_height()
+	s.offset.y = -h * 0.5                  # turn about the feet
+	s.position.y += h * 0.5 * s.scale.y
+	var way := (-1.0 if r.randf() < 0.7 else 1.0)
+	var t := s.create_tween()
+	t.tween_interval(delay)
+	t.tween_property(s, "rotation", way * 0.22, 0.09).set_trans(Tween.TRANS_SINE)
+	t.tween_property(s, "rotation", way * r.randf_range(1.25, 1.52), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(s, "position:y", s.position.y + h * s.scale.y * 0.04, 0.32)
+	t.tween_property(s, "self_modulate", Color(0.42, 0.4, 0.37), 0.35)
+	t.tween_interval(0.3)
+	t.tween_property(s, "modulate:a", 0.0, 0.6)
+	t.tween_callback(s.queue_free)
+
+
+## A unit is destroyed: some fall where they stand, the others scatter away from the enemy and are lost from sight,
+## and the flag goes down. `away` is a direction on the map. Returns how long it takes.
+func scatter(id: String, away: Vector2) -> float:
+	var p := _pieces[id]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(id) + 99
+	away = away.normalized() if away.length() > 0.01 else Vector2(-p.facing, 0)
+	var R := state.map.radius / SCALE
+	var crowd := not models_on and _crowds.has(id)
+	var local := Vector2(away.x * (1.0 if crowd else p.art.scale.x), away.y)
+	for s in men(id):
+		if r.randf() < 0.35:
+			_fall(s, r, r.randf_range(0.0, 0.35))
+			continue
+		s.set_meta("down", true)
+		s.scale.x = absf(s.scale.x) * (signf(local.x) if absf(local.x) > 0.2 else signf(s.scale.x))
+		var to := s.position + local * R * r.randf_range(0.7, 1.4) + Vector2(0, r.randf_range(-0.25, 0.25) * R)
+		var t := s.create_tween()
+		t.tween_interval(r.randf_range(0.0, 0.25))
+		t.tween_property(s, "position", to, r.randf_range(0.9, 1.25)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(s, "modulate:a", 0.0, 0.7).set_delay(0.45)
+	_drop_flag(p._flag_node, p.flag_at if p.flag_at != Vector2.INF else Vector2(-p.facing * p.width * 0.4, -4), away.x)
+	if crowd:
+		var c := _crowds[id]
+		var flag := c.get_child(c.get_child_count() - 1)
+		_drop_flag(flag, Vector2(0, -42 / SCALE) + Vector2(0, R * 0.05), away.x)
+	_drawn.erase(id)            # drawn anew if the unit ever comes back (the history film can go back in time)
+	return 1.25
+
+
+## The flag goes over about the foot of its pole, towards `side`.
+func _drop_flag(n: Node2D, foot: Vector2, side: float) -> void:
+	var way := 1.0 if side >= 0.0 else -1.0
+	var t := n.create_tween()
+	t.tween_interval(0.25)
+	t.tween_method(func(a: float) -> void:
+		n.rotation = a
+		n.position = foot - foot.rotated(a), 0.0, way * 1.5, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## After a unit has gone from the field: its flag stands up again, for when it comes back.
+func stand_up(id: String) -> void:
+	var p := _pieces[id]
+	p._flag_node.rotation = 0.0
+	p._flag_node.position = Vector2.ZERO
+	p.modulate.a = 1.0
+
+
+## A unit falling back: the men turn their backs, hurry and straggle, and close up again at the end.
+func hurry(id: String, secs: float) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(id) + 5
+	var R := state.map.radius / SCALE
+	for s in men(id):
+		var home := s.position
+		var t := s.create_tween()
+		var hop := r.randf_range(0.16, 0.22)
+		var lag := -R * r.randf_range(0.0, 0.3) if r.randf() < 0.4 else 0.0
+		t.tween_property(s, "position", home + Vector2(lag, 0), secs * 0.3)
+		for i in maxi(1, int(secs * 0.5 / hop)):
+			t.tween_property(s, "position:y", home.y - R * 0.035, hop * 0.5).set_trans(Tween.TRANS_SINE)
+			t.tween_property(s, "position:y", home.y, hop * 0.5).set_trans(Tween.TRANS_SINE)
+		t.tween_property(s, "position", home, secs * 0.2)

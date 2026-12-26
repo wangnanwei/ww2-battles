@@ -401,7 +401,8 @@ func _act(a: Dictionary, show: bool) -> void:
 			var where := bm.units.spot(u.cell)
 			_hurt(u, n)
 			if show:
-				sh.losses.show_at(where, "-%d" % n)
+				sh.losses.show_loss(where, n, u.side)
+				bm.units.thin(u.id)          # the men lost fall where they stand
 				bm.units.refresh()
 				await get_tree().create_timer(0.8).timeout
 		"leave":          # walks off the field: to the rear, across the river, or back to rest
@@ -418,11 +419,12 @@ func _act(a: Dictionary, show: bool) -> void:
 		"fall":           # destroyed where it stands
 			var u := state.unit(a["id"])
 			var p := bm.units.piece(u.id)
+			var had := u.strength
 			u.strength = 0
 			state.put(u, HexMap.NONE)
 			if show:
-				sh.losses.show_at(p.position, "全部牺牲" if u.side == BattleState.PLAYER else "被消灭")
-				await sh._gone(p)
+				sh.losses.show_loss(p.position, had, u.side, "全部牺牲" if u.side == BattleState.PLAYER else "被消灭")
+				await sh._rout(u.id, p.position + Vector2(p.facing * 300.0, 0))      # the men scatter, the flag goes down
 				bm.units.refresh()
 		"push":
 			if show:
