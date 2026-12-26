@@ -7,6 +7,7 @@ extends Node2D
 const SMOKE_FROM := 2         ## shells on a cell before it keeps smoking
 const PUFFS := 7              ## puffs in one column of smoke
 const WIND := Vector2(0.55, -1.0)     ## smoke rises and leans with a light wind from the west
+const GLOW := Color(1.95, 1.6, 1.2)   ## fires and flares at night: brighter and warmer against the blue of the moonlit map
 
 var state: BattleState
 var flashes := true           ## the player's setting; without it the flares do not flicker
@@ -115,6 +116,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_night = move_toward(_night, _night_goal, delta)
+	_light.modulate = Color.WHITE.lerp(GLOW, _night)
 	if _night > 0.0 and state.phase != BattleState.Phase.DEPLOY:
 		_next_flare -= delta
 		if _next_flare <= 0.0:

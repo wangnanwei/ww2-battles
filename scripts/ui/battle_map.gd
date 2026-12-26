@@ -5,8 +5,9 @@ extends Node2D
 signal stepped(what: String)     ## something happened that a guide may wait for: a button, an action, a turn
 
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
-const NIGHT := Color(0.60, 0.67, 0.84)
-const NIGHT_UNITS := Color(1.35, 1.28, 1.12)   ## counters stay readable in the dark
+const NIGHT := Color(0.50, 0.57, 0.80)        ## moonlit blue, darker than the day
+const NIGHT_UNITS := Color(1.62, 1.5, 1.18)    ## counters stay as readable in the dark as before: about the same light as with the old night
+const WET := Color(0.86, 0.88, 0.91)           ## a rainy day: the ground is darker and the light softer
 
 var state: BattleState
 var map: HexMap
@@ -15,6 +16,9 @@ var settings := GameSettings.new()
 var ground := MapGround.new()
 var scars := Scars.new()
 var traces := Traces.new()
+var land := LandFx.new()        ## water that glints, wet ground in the rain: scripts/ui/land_fx.gd
+var ruins := Ruins.new()        ## houses wrecked where the fighting was: scripts/ui/ruins.gd
+var weather := Weather.new()    ## rain on the days the history gives rain: scripts/ui/weather.gd
 var units := UnitLayer.new()
 var cam := MapCamera.new()
 var over := MapOverlay.new()
@@ -68,8 +72,15 @@ func _ready() -> void:
 	add_child(_world)
 	ground.setup(Session.folder() + "/map", map.size)
 	_world.add_child(ground)
+	land.setup(Session.folder() + "/map", map.size)
+	land.motion = settings.motion
+	_world.add_child(land)
 	scars.state = state
 	_world.add_child(scars)
+	ruins.state = state
+	ruins.traces = traces
+	ruins.setup(Session.folder() + "/map")
+	_world.add_child(ruins)
 	traces.state = state
 	traces.flashes = settings.flashes
 	_world.add_child(traces)
@@ -85,6 +96,8 @@ func _ready() -> void:
 	_world.add_child(_hq)
 	units.setup(state, font)
 	_world.add_child(units)
+	weather.motion = settings.motion
+	_world.add_child(weather)
 	add_child(show_)
 	show_.redraw = over.queue_redraw
 	show_.over = over
@@ -105,7 +118,12 @@ func _ready() -> void:
 	add_child(hud)
 	hud.pressed.connect(_on_button)
 	hud.place_chosen.connect(_go)
-	hud.settings_changed.connect(func() -> void: show_.apply_settings(); traces.flashes = settings.flashes; settings.save())
+	hud.settings_changed.connect(func() -> void:
+		show_.apply_settings()
+		traces.flashes = settings.flashes
+		land.motion = settings.motion
+		weather.motion = settings.motion
+		settings.save())
 	cam.map_size = map.size
 	cam.panel = Hud.WIDTH
 	add_child(cam)
@@ -154,6 +172,7 @@ func _grade() -> void:
 func _refresh() -> void:
 	units.refresh()
 	scars.refresh()
+	ruins.refresh()
 	traces.refresh(state.phase != BattleState.Phase.DEPLOY and state.is_night())
 	if _hq_whole:
 		var hf: Dictionary = state.forts.get(map.place(state.texts["landmark"]["place"])["cell"], {})
@@ -161,7 +180,13 @@ func _refresh() -> void:
 		var hit: bool = not hf.is_empty() and (hf["kind"] != "fort" or hf["hp"] <= hf["max"] / 2)
 		_hq.texture = _hq_hit if hit else _hq_whole
 	var night := state.phase != BattleState.Phase.DEPLOY and state.is_night()
-	create_tween().tween_property(_world, "modulate", NIGHT if night else Color.WHITE, 0.5)
+	var rain := rain_now()
+	land.set_weather(rain, night)
+	weather.set_weather(rain, night, 0.42 if rain >= 1.0 else 0.18)
+	var light := NIGHT if night else Color.WHITE
+	if rain > 0.0:
+		light *= Color.WHITE.lerp(WET, rain)
+	create_tween().tween_property(_world, "modulate", light, 0.5)
 	units.modulate = NIGHT_UNITS if night else Color.WHITE
 	hud.update(_selected(), _mode == "guns")
 	over.queue_redraw()
@@ -169,8 +194,16 @@ func _refresh() -> void:
 	_ambience()
 
 
+## How much it rains in the turn on the screen: only on days whose weather the history gives (units.json "days").
+func rain_now() -> float:
+	if state.phase == BattleState.Phase.DEPLOY:
+		return 0.0
+	return Weather.amount(str(state.day_info().get("weather", "")))
+
+
 func _on_view() -> void:
 	ground.show_view(cam.visible_rect(), cam.zoom.x)
+	weather.show_view(cam.visible_rect())
 	units.set_models_visible(cam.zoom.x >= MODELS_FROM)
 	if _asked_cell != HexMap.NONE:       # the forecast stays beside its target
 		hud.place_ask(_cell_on_screen(_asked_cell))
