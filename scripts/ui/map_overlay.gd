@@ -23,6 +23,7 @@ var ways: Array[Vector2i] = []                         ## cells of the camps, ti
 var massing: Dictionary = {}                          ## where daylight reconnaissance saw the Japanese gather: BattleAI.scout
 var massing_old := false                               ## seen by day, shown on through the night
 var vets: Dictionary = {}                             ## unit id -> change of strength: divisions from an earlier battle
+var own: Dictionary = {}                              ## single-division mode: the counters that are the player's own
 var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
 var held_works: Dictionary[Vector2i, int] = {}        ## the same for the works on a cell
 var _spots: Array[Dictionary] = []                     ## where the name plates of the far view stand, see _find_spots
@@ -645,6 +646,8 @@ func _tag(u: BattleUnit, at: Vector2, z: float, idle: bool, used: Array[Rect2]) 
 	draw_rect(box, Color("f0d890") if on else side.lightened(0.12), false, 3.0 if on else 2.0)
 	if vets.has(u.id):
 		_chevrons(o + Vector2(-h * 0.62, h * 0.5), h * 0.5, int(vets[u.id]))
+	if own.has(u.id):
+		_own_mark(Vector2(box.get_center().x, box.position.y - 4), h * 0.62)
 	used.append(box)
 
 
@@ -655,6 +658,14 @@ func _chevrons(at: Vector2, s: float, change: int) -> void:
 	for i in (2 if change > 0 else 1):
 		var y := at.y - s * 0.35 + i * s * 0.55 - (s * 0.27 if change > 0 else 0.0)
 		draw_polyline([Vector2(at.x - s * 0.45, y), Vector2(at.x, y + s * 0.4), Vector2(at.x + s * 0.45, y)], col, maxf(2.0, s * 0.2), true)
+
+
+## Above a counter of the player's own division in the single-division mode: a gold triangle pointing down at it.
+func _own_mark(tip: Vector2, s: float) -> void:
+	var pts := PackedVector2Array([tip, tip + Vector2(-s * 0.6, -s), tip + Vector2(s * 0.6, -s)])
+	draw_colored_polygon(pts, Color("e2c15c"))
+	pts.append(tip)
+	draw_polyline(pts, Color(0.1, 0.095, 0.085), 2.0, true)
 
 
 func _works(u: BattleUnit) -> int:
@@ -673,6 +684,8 @@ func _counter(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
 		draw_rect(r.grow(2), Color("f0d890"), false, 3.0)
 	if vets.has(u.id):
 		_chevrons(r.position + Vector2(-r.size.x * 0.3, r.size.y * 0.5), r.size.x * 0.3, int(vets[u.id]))
+	if own.has(u.id):
+		_own_mark(Vector2(r.get_center().x, r.position.y - 4), r.size.x * 0.34)
 
 
 ## Under a crowd seen from far away: a small plate with the strength, the works and the marks of a veteran division.
@@ -695,6 +708,8 @@ func _mass_tag(u: BattleUnit, at: Vector2, z: float, idle: bool) -> void:
 		draw_rect(r.grow(3), Color("f0d890"), false, 3.0)
 	if vets.has(u.id):
 		_chevrons(r.position + Vector2(-r.size.x * 0.3, r.size.y * 0.5), r.size.x * 0.3, int(vets[u.id]))
+	if own.has(u.id):
+		_own_mark(Vector2(r.get_center().x, r.position.y - 4), r.size.x * 0.5)
 
 
 func _symbol_box(at: Vector2, z: float) -> Rect2:

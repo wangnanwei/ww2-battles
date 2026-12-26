@@ -37,7 +37,10 @@ func _ready() -> void:
 	add_child(_ui)
 	_backdrop()
 	_title()
+	Session.solo = ""          # only the single-division page starts a battle of that mode
 	match Session.page:
+		"solo":
+			_solo()
 		"choice":
 			_open(_choice_page())
 		"campaign":
@@ -83,6 +86,7 @@ func _title() -> void:
 	gap.custom_minimum_size.y = 34
 	_menu.add_child(gap)
 	Look.main(_button(_menu, "new", "新战役", _new_battle))
+	_button(_menu, "solo", "单支部队：只带一个师", _solo)
 	var slot := SaveFile.newest()
 	var b := _button(_menu, "continue", "继续上次", func() -> void:
 		Session.slot = slot
@@ -115,6 +119,13 @@ func _button(to: Control, id: String, s: String, what: Callable) -> Button:
 
 func _new_battle() -> void:
 	_open(_battle_page())
+
+
+## One division through the four battles, the others moved by the computer (scripts/ui/solo_page.gd).
+func _solo() -> void:
+	var p := SoloPage.new()
+	p.back.connect(_close)
+	_open(p)
 
 
 func _begin(id: String) -> void:

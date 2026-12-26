@@ -72,6 +72,8 @@ func _init(p_state: BattleState, p_camp: Campaign = null) -> void:
 	if camp:
 		var next := camp.next_battle()
 		keys.insert(2, ["camp", "部队战绩，接着打第%d场" % camp.number(next) if next != "" else "会战打完了：看部队战绩"])
+		if camp is Solo:          # single-division mode: the division's own page
+			keys[2][1] = "%s：战绩，接着往下" % (camp as Solo).info["name"] if next != "" else "%s打完了全场：看总结" % (camp as Solo).info["name"]
 	for k: Array in keys:
 		var b := Look.button(k[1], 48, 20)
 		b.pressed.connect(func() -> void: pressed.emit(k[0]))

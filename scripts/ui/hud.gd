@@ -11,6 +11,7 @@ const PAPER := Look.PAPER
 const DIM := Look.DIM
 const GOLD := Look.GOLD
 
+var only: Dictionary = {}       ## single-division mode: the ids of the counters that take orders; empty for all
 var font: Font
 var state: BattleState
 var grid_on := true
@@ -404,7 +405,7 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		var o := state.owners[id]
 		_goal_flags[id].text = "中国军队" if o == "CN" else "日军" if o == "JP" else "争夺中"
 		_goal_flags[id].add_theme_color_override("font_color", Color("8fb7d6") if o == "CN" else Color("d98a7a") if o == "JP" else GOLD)
-	var n := state.waiting().size()
+	var n := state.waiting().filter(func(u: BattleUnit) -> bool: return only.is_empty() or only.has(u.id)).size()
 	_buttons["undo"].disabled = not state.can_undo()
 	_buttons["next"].disabled = n == 0
 	_buttons["next"].text = "下一个部队（%d）" % n if n > 0 else "都已行动"

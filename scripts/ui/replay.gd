@@ -27,12 +27,13 @@ var _where := Label.new()
 var _say := RichTextLabel.new()
 var _src := RichTextLabel.new()
 var _info := RichTextLabel.new()
-var _pause := Button.new()
-var _speed := Button.new()
+var _pause: Button
+var _speed: Button
 var _day_row := HFlowContainer.new()
 var _day_buttons: Dictionary[String, Button] = {}
 var _end := false
 var memorial: Memorial      ## the page in memory of the fallen, while the film waits for it
+var buttons: Dictionary[String, Button] = {}    ## for tests
 
 
 static func exists(folder: String) -> bool:
@@ -86,6 +87,8 @@ func _panel() -> void:
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = Hud.WIDTH - 40
 	box.add_child(why)
+	if bm.camp is Solo:            # single-division mode: the division was not in this battle
+		box.add_child(SoloPage.elsewhere_label(bm.camp as Solo, state.battle, Hud.WIDTH - 40))
 	box.add_child(HSeparator.new())
 	box.add_child(Look.text(_date, "", 22, Look.GOLD))
 	_day_row.add_theme_constant_override("h_separation", 4)
@@ -138,6 +141,11 @@ func _panel() -> void:
 	var out := Look.button("回主菜单", 40, 17)
 	out.pressed.connect(func() -> void: bm.get_tree().change_scene_to_file(Session.MENU))
 	row2.add_child(out)
+	if bm.camp is Solo:
+		var on := Look.main(Look.button("接着往下", 40, 17))
+		on.pressed.connect(func() -> void: SoloPage.passed(bm.camp as Solo, state.battle, bm.get_tree()))
+		row2.add_child(on)
+		buttons["solo_next"] = on
 	var hint := Look.text(Label.new(), "空格暂停，→ 下一段，← 上一段。点地图上的部队，看它1937年的经历。", 14, Look.FAINT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = Hud.WIDTH - 40
@@ -249,6 +257,8 @@ func _run() -> void:
 func _finished() -> void:
 	_sub_date.text = ""
 	_sub_text.text = "这一场到此为止。可以点右边的日子重看，或者回主菜单。"
+	if bm.camp is Solo:
+		_sub_text.text = "这一场到此为止。按右下角的“接着往下”，%s继续打下一场。" % (bm.camp as Solo).info["name"]
 	var after: Dictionary = Session.json("history.json")
 	_say.text = "[color=#c9a24a]%s[/color]\n%s" % [after.get("after_title", "后来"), after.get("after", "")]
 	_src.text = ""

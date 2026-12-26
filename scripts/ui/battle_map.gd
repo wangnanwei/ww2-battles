@@ -44,17 +44,24 @@ var _told: Dictionary = {}       ## units whose leaving the field has been told
 var _fallen: Array[BattleUnit] = []   ## destroyed since the last look, with commanders or fallen to remember
 var _mourned: Dictionary = {}    ## people already remembered in this game, each only once
 var memorial: Memorial           ## the page in memory of them, while it is open
+var friend: FriendAI             ## single-division mode: moves the other Chinese units; null when the player commands all
+var _friends := false            ## the friends are acting
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	state = BattleState.load_battle(Session.folder(), 0, Session.course)
 	state.level = Session.level as BattleState.Level
-	if Session.campaign and Session.slot == "":
+	if Session.solo != "" and Session.slot == "":        # single-division mode: battles/solo.json, scripts/ui/solo_play.gd
+		camp = Solo.read(Session.solo)
+		if camp:
+			state.apply_veterans(camp.changes(state))
+	elif Session.campaign and Session.slot == "":
 		camp = Campaign.open()
 		state.apply_veterans(camp.changes(state))
 	map = state.map
 	ai = BattleAI.for_battle(state)
+	SoloPlay.setup(self)
 	add_child(_world)
 	ground.setup(Session.folder() + "/map", map.size)
 	_world.add_child(ground)
@@ -173,7 +180,8 @@ func _on_view() -> void:
 # ---- choosing, moving and attacking
 
 func _selected() -> BattleUnit:
-	return state.unit(over.selected) if over.selected != "" else null
+	var u := state.unit(over.selected) if over.selected != "" else null
+	return u if friend == null or friend.commands(u) else null      # a friend can be looked at, not ordered
 
 
 func _cancel() -> void:
@@ -190,7 +198,7 @@ func select(u: BattleUnit) -> void:
 	_reach = {}
 	_mode = ""
 	_forget()
-	if u and u.side == BattleState.PLAYER:
+	if u and u.side == BattleState.PLAYER and (friend == null or friend.commands(u)):
 		if state.phase == BattleState.Phase.DEPLOY:
 			for c in state.deploy_cells(u):
 				over.marks[c] = "place"
@@ -202,8 +210,8 @@ func select(u: BattleUnit) -> void:
 			for o in state.targets(u):
 				over.marks[o.cell] = "hit"
 	over.ways = _ways()
-	hud.describe(_unit_text(u) if u else _hint())
-	hud.update(u, false)
+	hud.describe(_unit_text(u) + SoloPlay.unit_line(self, u) if u else _hint())
+	hud.update(_selected(), false)
 	over.queue_redraw()
 	stepped.emit("select")
 
@@ -501,7 +509,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ---- buttons
 
 func _on_button(what: String) -> void:
-	if what == "end" and state.phase == BattleState.Phase.ENEMY:
+	if what == "end" and (state.phase == BattleState.Phase.ENEMY or _friends):
 		show_.skip = true
 		return
 	if what == "grid":              # these two only change the view, so they always work and never disagree with the map
@@ -641,7 +649,7 @@ func _march() -> void:
 	_busy = true
 	var n := 0
 	while true:
-		var e := (state as RetreatState).march_next()
+		var e := friend.march_one(true) if friend else (state as RetreatState).march_next()
 		if e.is_empty():
 			break
 		n += 1
@@ -655,7 +663,7 @@ func _march() -> void:
 
 
 func _next() -> void:
-	var w := state.waiting()
+	var w := state.waiting().filter(func(x: BattleUnit) -> bool: return friend == null or friend.commands(x))
 	if state.phase != BattleState.Phase.PLAY or w.is_empty():
 		return
 	var i := 0
@@ -671,6 +679,12 @@ func _end_turn() -> void:
 		return
 	var last := state.turn
 	select(null)
+	if friend:
+		await SoloPlay.friends_act(self)
+		if state.phase == BattleState.Phase.OVER:
+			_refresh()
+			_show_result()
+			return
 	state.end_turn()
 	stepped.emit("end_turn")
 	_busy = true
@@ -756,6 +770,8 @@ func _show_day(come: Array[BattleUnit], gone: Array[BattleUnit] = []) -> void:
 	t += "\n\n[color=#b8aa84]历史上的这一天[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
 	if state.is_hypothesis() and state.turn == 1:
 		t += "\n\n[color=#c9a24a]【历史假设】[/color]" + state.texts["first_day"][state.variant["id"]]
+	if camp is Solo and state.turn == 1:
+		t += SoloPlay.intro(self)
 	if camp and state.turn == 1 and not over.vets.is_empty():
 		t += "\n\n[color=#c9a24a]从前面几场带来的部队[/color]"
 		for line: String in _vet_lines():
@@ -824,7 +840,7 @@ func _on_result(what: String) -> void:
 		"again":
 			Session.course = state.variant["id"]
 			Session.level = state.level
-			Session.campaign = camp != null
+			Session.campaign = camp != null and not camp is Solo
 			get_tree().reload_current_scene()
 		"ending":
 			Session.film = "ending.json"
@@ -834,6 +850,10 @@ func _on_result(what: String) -> void:
 		"menu":
 			get_tree().change_scene_to_file(Session.MENU)
 		"camp":          # the roster of the divisions, and the next battle
+			if camp is Solo:
+				Session.page = "solo"
+				get_tree().change_scene_to_file(Session.MENU)
+				return
 			Session.campaign = true
 			var next := camp.next_battle()
 			Session.battle = next if next != "" else state.battle
@@ -863,6 +883,9 @@ func _save(slot: String) -> bool:
 	if camp:
 		d["campaign"] = {"veterans": state.veterans, "deeds": deeds}
 		d["when"] = "会战　" + d["when"]
+	if camp is Solo:
+		d["solo"] = (camp as Solo).key
+		d["when"] = "单支部队　" + d["when"].trim_prefix("会战　")
 	return SaveFile.write(Session.save_name(slot), d)
 
 
@@ -878,9 +901,13 @@ func _load(slot: String, none: String) -> void:
 	elif state.from_dict(d):
 		var c: Variant = d.get("campaign")
 		camp = Campaign.open() if c is Dictionary and c.get("veterans") is Dictionary else null
+		if camp and d.get("solo") is String:
+			camp = Solo.read(d["solo"])
 		state.apply_veterans(c["veterans"] if camp else {})
 		deeds = c["deeds"] if camp and c.get("deeds") is Dictionary else {}
-		Session.campaign = camp != null
+		Session.campaign = camp != null and not camp is Solo
+		Session.solo = (camp as Solo).key if camp is Solo else ""
+		SoloPlay.setup(self)
 		over.vets = _vets()
 		over.massing = {}
 		traces.from_list(d.get("traces"))
