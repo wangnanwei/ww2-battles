@@ -34,3 +34,5 @@
 | `battles/*/map/` 四场战场画面的第二版（2026-12-26）：按季节画的一条条田（稻、棉、豆、菜、翻耕地、稻茬、麦苗）、田埂、田间小路、打谷场、池塘、芦苇；`map/objects.bin`（房子、院子、庙、树、竹林、柳树、桑园、坟、草垛、船各在哪里）、`map/houses.json`、`map/water.png` | 由 `tools/map_art/paint.py` 生成：河、路、铁路、村镇的位置取自上面各场已画好的画面（提交 `6dab4bb`）和 `tools/map_land/land.py` 找出的房子（提交 `fe0f5d0`），田和地面全部用代码重画 | 本项目自制 |
 | `assets/map_art/atlas.png`、`atlas.json`（白墙黑瓦的房子、红瓦房、两层楼和店面、里弄的成排房子、厂房、庙、院子、各种树、竹子、柳树、柏树、桑树、坟、草垛、乌篷船；营地的帐篷、沙袋、步枪架、弹药箱、锅） | 本项目自己画，由 `tools/map_art/atlas.py` 用代码生成；营地在游戏里由 `scripts/ui/camps.gd` 画（战壕、散兵坑、炊烟、旗杆用代码画） | 本项目自制 |
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |
+| `battles/luodian_1937/map3d/ground_far.webp`、`height.bin`（罗店3D样板的远景地面和地面高低） | 由 `tools/map3d/make.py` 从上面已画好的罗店战场画面（`battles/luodian_1937/map/` 的清晰瓦片和 `water.png`）缩小、计算得到；地面的起伏是代码算的示意，不是实测地形 | 本项目自制 |
+| 罗店3D样板里的所有立体模型（兵、房子、庙、树、竹子、柳树、柏树、桑树、坟、草垛、船、院墙、石桥、沙袋、旗杆）、水面、旗子飘动、硝烟火光 | 本项目用代码在游戏里现做，`scripts/ui/view3d/`（`meshes_3d.gd` 和三个 `.gdshader`）；没有下载任何外部模型或图片；旗子用的是上面已有的 `assets/flag_cn.png`、`flag_jp.png` | 本项目自制 |

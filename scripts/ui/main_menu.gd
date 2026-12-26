@@ -20,6 +20,7 @@ var memorial: Memorial       ## one person of the gallery, while open
 
 
 func _ready() -> void:
+	View3D.wanted = false          # the battles open in 2D unless the 3D sample is asked for again
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	_history = Session.json("history.json")
 	_texts = Session.json("texts.json")
@@ -425,6 +426,21 @@ func _choice_page() -> Control:
 		_buttons["watch"] = w
 		foot.add_child(w)
 		foot.move_child(w, 1)
+	if Session.battle == View3D.BATTLE:     # the same battle as a 3D sandbox model (scripts/ui/view3d/view_3d.gd)
+		var d := Look.button("3D样板：立体沙盘", 46, 19)
+		d.size_flags_horizontal = Control.SIZE_SHRINK_END
+		d.custom_minimum_size.x = 230
+		d.tooltip_text = "按史实路线开局，用立体沙盘看。规则和2D一样，打的时候随时可以切回2D。"
+		d.pressed.connect(func() -> void:
+			View3D.wanted = true
+			Session.course = "history"
+			Session.level = BattleState.Level.NORMAL
+			Session.slot = ""
+			Session.teach = false
+			get_tree().change_scene_to_file(Session.FIGHT))
+		_buttons["three_d"] = d
+		foot.add_child(d)
+		foot.move_child(d, 1)
 	if Session.json("texts.json").has("ending"):     # the campaign in one minute
 		var b := Look.button("看总结：会战的三个月", 46, 19)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
