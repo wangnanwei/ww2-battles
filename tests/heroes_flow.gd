@@ -146,6 +146,7 @@ func _real() -> void:
 		while s._busy:
 			await process_frame
 		await _wait(0.6)
+		await ChoiceAnswer.answer(s)
 	print("这一局纪念了：", seen)
 	_expect(not twice, "整局打下来，每个人只纪念一次")
 

@@ -170,6 +170,7 @@ func _run() -> void:
 		await _button("end")
 		while s._busy:
 			await process_frame
+		await ChoiceAnswer.answer(s)
 	await _wait(0.5)
 	_expect(s._result.visible, "分出胜负：%s，%s" % [st.result, st.reason])
 	await _shot("12_result")

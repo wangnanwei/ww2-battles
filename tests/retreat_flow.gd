@@ -121,6 +121,7 @@ func _run() -> void:
 			if r.turn == 9:
 				await _shot("h_card")
 			b._on_button("card_ok")
+		await ChoiceAnswer.answer(b)
 		await process_frame
 	if b._result == null:
 		b._show_result()

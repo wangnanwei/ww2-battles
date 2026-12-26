@@ -208,7 +208,12 @@ func push_share() -> float:
 
 
 func can_push() -> bool:
-	return phase == Phase.PLAY and push_turn == 0 and turn >= int(variant["offensive"]["from"]) and turn <= int(_f["offensive"]["to"])
+	return phase == Phase.PLAY and push_turn == 0 and turn >= int(variant["offensive"]["from"]) and turn <= push_last()
+
+
+## The last turn in which the counter-attack may be ordered; a battlefield choice may bring it forward.
+func push_last() -> int:
+	return int(variant["offensive"].get("to", _f["offensive"]["to"]))
 
 
 ## Event: {k = "push"}
@@ -278,7 +283,7 @@ func saved_share() -> float:
 ## Units still on the map whose way back is open.
 func staying() -> int:
 	var lost := cut_off(PLAYER)
-	return side_units(PLAYER).filter(func(u: BattleUnit) -> bool: return u.id != "ctax" and not u in lost).size()
+	return side_units(PLAYER).filter(func(u: BattleUnit) -> bool: return u.id != "ctax" and not u in lost and not choices.gave_up(u.id)).size()
 
 
 ## Units that have been preserved: those who got away, and of those still here only as many as a garrison needs.
@@ -363,7 +368,7 @@ func progress() -> PackedStringArray:
 	elif push_turn == turn and phase == Phase.PLAY:
 		out.append("总反攻进行中：打同一个目标的部队越多，后面的越狠")
 	elif can_push():
-		out.append("可以下令总反攻，只有一次，最晚到10月23日")
+		out.append("可以下令总反攻，只有一次，最晚到%d月%d日%s" % [date(push_last()) / 100, day(push_last()), "夜间" if is_night(push_last()) else "白天"])
 	if held["early_loss"] > 0 and not withdrawing():
 		out.append("大场在日军手里：%d回合内夺不回来，就输了" % (int(_rules["victory"]["marks"][0]["turns"]) - held["early_loss"]))
 	var n := cut_off(PLAYER).size()

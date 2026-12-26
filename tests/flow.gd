@@ -108,6 +108,7 @@ func _run() -> void:
 		await _click(b.hud._buttons["end"])
 		while b._busy:
 			await process_frame
+		await ChoiceAnswer.answer(b)
 		if st.turn == 6 and st.phase == BattleState.Phase.PLAY:
 			await _click(b.hud._buttons["card_ok"]) if b.hud._card.visible else await _frames(1)
 			await create_timer(3.0).timeout

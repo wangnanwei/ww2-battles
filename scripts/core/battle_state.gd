@@ -45,6 +45,7 @@ var shift := 0                 ## turns by which this course starts before the h
 var log: Array[Dictionary] = []    ## what the result page tells: {turn, k = "take" / "lost", id, side}
 var veterans: Dictionary = {}      ## unit id -> points of strength more (or less) than in the data: what the battle before left
 var rng := RandomNumberGenerator.new()
+var choices := Choices.new()    ## battlefield choices: battles/<battle>/events.json, scripts/core/choices.gd
 var _rules: Dictionary = {}
 var _start_owners: Dictionary[String, String] = {}
 var _first_day := 14
@@ -84,6 +85,7 @@ static func load_battle(folder: String, p_seed := 0, course := "history") -> Bat
 		s.units.append(BattleUnit.from_data(u))
 	s._armies(folder.get_base_dir() + "/armies.json")
 	s._tactics_from(folder.get_base_dir() + "/skills.json")
+	s.choices.read(folder)
 	return s if s.use_variant(course) else null
 
 
@@ -133,14 +135,14 @@ var _mean := {"fire": 2.0, "hold": 2.0, "night": 2.0}    ## the Chinese average 
 ## The unit's own weight in a fight: firepower, and by night its skill in the dark.
 func skill(u: BattleUnit) -> float:
 	if u.side != PLAYER:
-		return 1.0
-	var m: float = 1.0 + SKILL * (u.fire - float(_mean["fire"]))
+		return choices.fire(self, u)
+	var m: float = (1.0 + SKILL * (u.fire - float(_mean["fire"]))) * choices.fire(self, u)
 	return m * (1.0 + SKILL * (u.night - float(_mean["night"]))) if is_night() else m
 
 
 ## Share of the damage that a unit takes.
 func toughness(u: BattleUnit) -> float:
-	return 1.0 if u.side != PLAYER else 1.0 - SKILL * (u.hold - float(_mean["hold"]))
+	return (1.0 if u.side != PLAYER else 1.0 - SKILL * (u.hold - float(_mean["hold"]))) * choices.hold(self, u)
 
 
 func move_bonus(u: BattleUnit) -> int:
@@ -151,10 +153,11 @@ func move_bonus(u: BattleUnit) -> int:
 func use_variant(id: String) -> bool:
 	for v: Dictionary in _rules["variants"]:
 		if v["id"] == id:
-			variant = v
+			variant = v.duplicate(true)     # a choice in the battle may change it
 	if variant.get("id", "") != id:
 		return false
 	turns = int(variant["turns"])
+	choices.clear(self)
 	_first_day = int(variant["first_day"])
 	shift = int(variant["shift"])
 	mines_left = int(_rules["player_mines"])
@@ -393,6 +396,7 @@ func start() -> void:
 			_take(u)
 	log.clear()
 	_refresh(PLAYER)
+	choices.begin_turn(self)
 
 
 # ---- moving
@@ -401,7 +405,7 @@ func start() -> void:
 ## Mines that the player has found are avoided. The computer is told nothing about the player's mines.
 func reach(u: BattleUnit) -> Dictionary[Vector2i, Dictionary]:
 	var out: Dictionary[Vector2i, Dictionary] = {}
-	if phase == Phase.DEPLOY or phase == Phase.OVER or not u.on_map() or u.left <= 0 or u.acted:
+	if phase == Phase.DEPLOY or phase == Phase.OVER or not u.on_map() or u.left <= 0 or u.acted or choices.stays(self, u):
 		return out
 	var best: Dictionary[Vector2i, Dictionary] = {u.cell: {"cost": 0, "from": HexMap.NONE, "stop": false}}
 	var open: Array[Vector2i] = [u.cell]
@@ -566,7 +570,7 @@ func _answer_force(u: BattleUnit, o: BattleUnit) -> float:
 
 
 func can_attack(u: BattleUnit) -> bool:
-	return u.on_map() and not u.acted and not u.tired and u.side == (PLAYER if phase == Phase.PLAY else ENEMY if phase == Phase.ENEMY else "")
+	return u.on_map() and not u.acted and not u.tired and not choices.quiet(self, u) and u.side == (PLAYER if phase == Phase.PLAY else ENEMY if phase == Phase.ENEMY else "")
 
 
 func targets(u: BattleUnit) -> Array[BattleUnit]:
@@ -827,6 +831,7 @@ func _rest(side: String) -> void:
 func end_turn() -> void:
 	if phase != Phase.PLAY:
 		return
+	choices.settle(self)
 	_undo.clear()
 	_rest(PLAYER)
 	phase = Phase.ENEMY
@@ -861,6 +866,7 @@ func finish_enemy() -> Array[BattleUnit]:
 			come.append(u)
 	phase = Phase.PLAY
 	_refresh(PLAYER)
+	choices.begin_turn(self)
 	return come
 
 
@@ -1040,7 +1046,8 @@ func to_dict() -> Dictionary:
 		n[i + 1] = int(marks.values()[i])
 	return {"version": 2, "battle": battle, "marks": marks.duplicate(), "held": held.duplicate(), "variant": variant["id"], "log": log.duplicate(true), "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
 		"numbers": [mines_left, guns_left, ships_left] + n, "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state),
-		"tactics": {"left": tactic_left.duplicate(), "standing": standing.duplicate()}}
+		"tactics": {"left": tactic_left.duplicate(), "standing": standing.duplicate()},
+		"choices": choices.to_dict()}
 
 
 ## Can this be a position of this battle? Files may be damaged or changed by hand, and a bad one must leave everything as it is.
@@ -1088,7 +1095,7 @@ func _fits(d: Dictionary) -> bool:
 		for r: Variant in d[k[0]]:
 			if not _row(r, k[1]) or not map.has_cell(_cell(r)):
 				return false
-	if not d.get("log", []) is Array or d.has("tactics") and not _tactics_fit(d["tactics"]):
+	if not d.get("log", []) is Array or d.has("tactics") and not _tactics_fit(d["tactics"]) or (d.has("choices") and not choices.fits(self, d["choices"])):
 		return false
 	for e: Variant in d.get("log", []):
 		if not e is Dictionary or not _row([e.get("turn"), e.get("k"), e.get("id"), e.get("side")], "nsss"):
@@ -1157,6 +1164,7 @@ func from_dict(d: Dictionary) -> bool:
 	rng.seed = (d["seed"] as String).to_int()
 	rng.state = (d["rng"] as String).to_int()
 	_tactics_load(d)
+	choices.restore(self, d.get("choices"))
 	return true
 
 
