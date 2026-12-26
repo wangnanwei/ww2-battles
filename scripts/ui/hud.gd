@@ -45,6 +45,10 @@ var _card_row := HBoxContainer.new()
 var _guns := true              ## does the player have heavy guns in this battle
 var _tactics := VBoxContainer.new()      ## the special actions of the chosen unit: scripts/ui/tactics_ui.gd
 var _tactics_text := RichTextLabel.new()
+var undo_why := ""             ## why the moves cannot be taken back now: scripts/ui/turn_flow.gd
+var left_count := Callable()   ## how many units still have something to do; the battle screen sets it
+var _glow: Tween               ## the end-turn button glows when everybody has acted
+var held: Dictionary = {}      ## units on hold this turn, shared with scripts/ui/turn_flow.gd
 
 
 func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void:
@@ -174,8 +178,9 @@ func _side_panel() -> void:
 	_button(_play, "regroup", "重新调动", 34)
 	var r1 := HBoxContainer.new()
 	_play.add_child(r1)
-	_button(r1, "next", "下一个部队")
-	_button(r1, "undo", "撤销移动")
+	_button(r1, "hold", "待命（H）").tooltip_text = "这一回合不动这个部队，跳到下一个。再按一次取消待命。\n离敌人两格以外原地不动的部队，每回合恢复兵力。"
+	_button(r1, "next", "下一个")
+	_button(r1, "undo", "撤销（Z）")
 	_main(_button(_play, "end", "结束回合", 48))
 	_button(_play, "stop", "到此收兵，结算战役", 34)
 	var r2 := HBoxContainer.new()
@@ -195,7 +200,7 @@ func _side_panel() -> void:
 	_button(box, "theatre", "战区全图（M）：整个上海", 34)
 	var help := Label.new()
 	_style(help, 14, Color("8f866f"))
-	help.text = "左键选中，右键移动和进攻（Mac触控板双指点按，或按住Ctrl点）；Esc取消；拖动地图，滚轮缩放"      # the M key is named on the button above
+	help.text = "左键选中，右键移动和进攻（Mac触控板双指点按，或按住Ctrl点）；空格下一个，回车结束回合，Esc取消"      # the M key is named on the button above
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # a long line would widen the panel past the screen
 	help.custom_minimum_size.x = WIDTH - 40
 	box.add_child(help)
@@ -350,6 +355,11 @@ func show_card(text: String) -> void:
 	_card.visible = true
 
 
+## The card with the day or a farewell is open (not the settings, not the result).
+func card_shown() -> bool:
+	return _card.visible
+
+
 func cover(on: bool) -> void:
 	_covered = on
 
@@ -372,6 +382,29 @@ func toast(s: String, seconds := 2.6) -> void:
 	_toast_tween.tween_interval(seconds)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
 	_toast_tween.tween_callback(_toast.hide)
+
+
+## Adds a line to the message on the screen, or shows it alone when there is none.
+func toast_more(s: String, seconds := 3.0) -> void:
+	if _toast.visible and _toast.modulate.a > 0.6 and _toast.text != "" and not _toast.text.ends_with(s):
+		toast(_toast.text + "\n" + s, seconds)
+	else:
+		toast(s, seconds)
+
+
+## The end-turn button breathes while nobody is left to act.
+func glow_end(on: bool) -> void:
+	var b: Button = _buttons.get("end")
+	if b == null or on == (_glow != null):
+		return
+	if _glow:
+		_glow.kill()
+		_glow = null
+	b.self_modulate = Color.WHITE
+	if on:
+		_glow = create_tween().set_loops()
+		_glow.tween_property(b, "self_modulate", Color(1.55, 1.5, 1.3), 0.7).set_trans(Tween.TRANS_SINE)
+		_glow.tween_property(b, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_SINE)
 
 
 func hide_toast() -> void:
@@ -408,10 +441,17 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		var o := state.owners[id]
 		_goal_flags[id].text = "中国军队" if o == "CN" else "日军" if o == "JP" else "争夺中"
 		_goal_flags[id].add_theme_color_override("font_color", Color("8fb7d6") if o == "CN" else Color("d98a7a") if o == "JP" else GOLD)
-	var n := state.waiting().filter(func(u: BattleUnit) -> bool: return only.is_empty() or only.has(u.id)).size()
-	_buttons["undo"].disabled = not state.can_undo()
+	var n: int = left_count.call() if left_count.is_valid() else state.waiting().filter(func(u: BattleUnit) -> bool: return only.is_empty() or only.has(u.id)).size()
+	# not greyed out while it cannot be used: a press says why (scripts/ui/turn_flow.gd)
+	_buttons["undo"].disabled = not mine
+	_buttons["undo"].text = "撤销（Z）" if state.can_undo() or not mine else "不能撤销"
+	_buttons["undo"].add_theme_color_override("font_color", PAPER if state.can_undo() else Color("8f866f"))
+	_buttons["undo"].tooltip_text = "撤回这一回合的移动，从最后一步往回退。进攻、炮击、发现地雷以后就不能撤销了。" + ("\n现在：" + undo_why if not state.can_undo() and undo_why != "" else "")
+	_buttons["hold"].disabled = not mine or sel == null or sel.side != BattleState.PLAYER
+	_buttons["hold"].text = "取消待命" if sel and held.has(sel.id) else "待命（H）"
+	_buttons["end"].tooltip_text = "回车键也能结束回合；还有部队能行动时，要按两次回车"
 	_buttons["next"].disabled = n == 0
-	_buttons["next"].text = "下一个部队（%d）" % n if n > 0 else "都已行动"
+	_buttons["next"].text = "下一个（%d）" % n if n > 0 else "都已行动"
 	_buttons["end"].text = "跳过日军动画" if foe else "结束回合" if mine else "看结算"
 	_buttons["stop"].visible = state.can_stop_here()
 	_buttons["build"].disabled = sel == null or not state.can_build(sel)
