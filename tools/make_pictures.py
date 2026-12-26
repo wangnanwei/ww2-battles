@@ -345,137 +345,462 @@ def wire(x0, x1, y, h):
 INK = '#0d0c0b'
 
 
+# ---------------------------------------------------------------- more shapes: weather, aircraft, people who are not soldiers
+
+def rain(p, angle=12, n=900, length=(30, 70), color='#c9ccd0', alpha=.28, seed=0, y0=0, y1=H):
+    """Streaks of rain, slanting with the wind."""
+    r = np.random.default_rng(seed); m = np.zeros((H, W), np.float32)
+    dx = math.tan(math.radians(angle))
+    for i in range(n):
+        x = r.uniform(-60, W + 60); y = r.uniform(y0 - 40, y1); L = r.uniform(*length)
+        cv2.line(m, (int(x), int(y)), (int(x + dx * L), int(y + L)), float(r.uniform(.4, 1)), 1, cv2.LINE_AA)
+    p.lay(cv2.GaussianBlur(m, (0, 0), .7), color, alpha)
+
+
+def plane(x, y, L, flip=False, tilt=0):
+    """A twin-engined bomber of the 1930s seen from below and a little behind: long wing, fuselage, tail."""
+    s = -1 if flip else 1
+    X = lambda u, v: (x + s * u * L * math.cos(math.radians(tilt)) - v * L * math.sin(math.radians(tilt)), y + v * L + s * u * L * math.sin(math.radians(tilt)) * .3)
+    out = [poly([X(-.5, -.02), X(.45, -.035), X(.52, 0), X(.45, .03), X(-.5, .025), X(-.55, 0)])]     # fuselage
+    out.append(poly([X(.05, -.02), X(-.05, -.62), X(-.15, -.62), X(-.12, -.02), X(-.12, .02), X(-.15, .62), X(-.05, .62), X(.05, .02)]))   # wing
+    out.append(poly([X(-.42, -.01), X(-.5, -.2), X(-.56, -.2), X(-.53, 0), X(-.56, .2), X(-.5, .2), X(-.42, .01)]))   # tail
+    for v in (-.25, .25):
+        out.append(poly([X(.12, v - .04), X(.12, v + .04), X(-.12, v + .03), X(-.12, v - .03)]))      # engines
+    return ''.join(out)
+
+
+def bust(x, y, s, hat='bare'):
+    """A person seen from behind, head and shoulders: y is the bottom of the frame, s the width of the shoulders."""
+    hy = y - s * 1.05; r = s * .2
+    out = [f'<path d="M{x - s * .55:.1f} {y + 2} L{x - s * .52:.1f} {y - s * .6:.1f} Q{x - s * .5:.1f} {y - s * .82:.1f} {x - s * .2:.1f} {y - s * .86:.1f} '
+           f'L{x + s * .2:.1f} {y - s * .86:.1f} Q{x + s * .5:.1f} {y - s * .82:.1f} {x + s * .52:.1f} {y - s * .6:.1f} L{x + s * .55:.1f} {y + 2}z" fill="white"/>',
+           f'<rect x="{x - r * .55:.1f}" y="{hy:.1f}" width="{r * 1.1:.1f}" height="{s * .3:.1f}" fill="white"/>', circ(x, hy, r)]
+    if hat == 'felt':        # a felt hat: crown and brim
+        out.append(f'<ellipse cx="{x:.1f}" cy="{hy - r * .45:.1f}" rx="{r * 1.75:.1f}" ry="{r * .28:.1f}" fill="white"/>')
+        out.append(f'<rect x="{x - r * .95:.1f}" y="{hy - r * 1.35:.1f}" width="{r * 1.9:.1f}" height="{r:.1f}" rx="{r * .3:.1f}" fill="white"/>')
+    elif hat == 'cap':
+        out.append(f'<ellipse cx="{x:.1f}" cy="{hy - r * .5:.1f}" rx="{r * 1.15:.1f}" ry="{r * .7:.1f}" fill="white"/>')
+    elif hat == 'helmet':    # the back of a German-style helmet: dome and flared skirt
+        out.append(f'<path d="M{x - r * 1.45:.1f} {hy + r * .55:.1f} Q{x - r * 1.3:.1f} {hy - r * 1.35:.1f} {x:.1f} {hy - r * 1.35:.1f} Q{x + r * 1.3:.1f} {hy - r * 1.35:.1f} {x + r * 1.45:.1f} {hy + r * .55:.1f}z" fill="white"/>')
+    elif hat == 'straw':     # a wide conical straw hat
+        out.append(poly([(x - r * 2.3, hy - r * .1), (x, hy - r * 1.6), (x + r * 2.3, hy - r * .1), (x, hy + r * .1)]))
+    elif hat == 'bun':       # hair gathered at the back
+        out.append(circ(x, hy + r * .55, r * .5))
+    return ''.join(out)
+
+
+def walker(x, y, h, flip=False, load='none', hat='straw', gown=True, child=False):
+    """A civilian walking, in profile, with no face: a long gown or jacket, a load on the back or on a carrying pole."""
+    if child:
+        h *= .55
+    body = figure(x, y, h, 'trudge', 'none', 'none', flip, pack=False, rifle=False, coat=gown)
+    s = -1 if flip else 1
+    p = POSES['trudge']
+    neck = (x + s * p['neck'][0] * h, y + p['neck'][1] * h)
+    hip = (x + s * p['hip'][0] * h, y + p['hip'][1] * h)
+    hx, hy = neck[0] + (neck[0] - hip[0]) * .18 + s * h * .01, neck[1] - h * .09
+    r = h * .064
+    if hat == 'straw':
+        body += poly([(hx - r * 2.1, hy - r * .2), (hx, hy - r * 1.7), (hx + r * 2.1, hy - r * .2), (hx, hy + r * .05)])
+    elif hat == 'scarf':
+        body += f'<ellipse cx="{hx - s * r * .3:.1f}" cy="{hy - r * .2:.1f}" rx="{r * 1.2:.1f}" ry="{r * 1.1:.1f}" fill="white"/>'
+    elif hat == 'felt':
+        body += f'<ellipse cx="{hx:.1f}" cy="{hy - r * .55:.1f}" rx="{r * 1.6:.1f}" ry="{r * .25:.1f}" fill="white"/>' + \
+                f'<rect x="{hx - r * .85:.1f}" y="{hy - r * 1.4:.1f}" width="{r * 1.7:.1f}" height="{r * .95:.1f}" rx="{r * .3:.1f}" fill="white"/>'
+    sh = (neck[0], neck[1] + h * .04)
+    if load == 'pole':       # a carrying pole across the shoulder, a bundle or basket swinging at each end
+        a, b = (sh[0] - s * h * .42, sh[1] + h * .02), (sh[0] + s * h * .42, sh[1] - h * .01)
+        body += line(*a, *b, h * .02) + cap(*sh, sh[0] + s * h * .2, sh[1] + h * .02, h * .05, h * .04)
+        for (ex, ey) in (a, b):
+            body += line(ex, ey, ex, ey + h * .22, h * .008)
+            body += f'<ellipse cx="{ex:.1f}" cy="{ey + h * .3:.1f}" rx="{h * .11:.1f}" ry="{h * .09:.1f}" fill="white"/>'
+    elif load == 'bundle':   # a cloth bundle on the back, an arm up to hold it
+        body += f'<ellipse cx="{sh[0] - s * h * .12:.1f}" cy="{sh[1] + h * .06:.1f}" rx="{h * .13:.1f}" ry="{h * .14:.1f}" fill="white"/>'
+        body += cap(*sh, sh[0] - s * h * .05, sh[1] - h * .04, h * .05, h * .04)
+    elif load == 'hand':     # arm down, holding a small case
+        body += cap(*sh, sh[0] + s * h * .04, sh[1] + h * .3, h * .05, h * .04)
+        body += f'<rect x="{sh[0] + s * h * .04 - h * .07:.1f}" y="{sh[1] + h * .3:.1f}" width="{h * .14:.1f}" height="{h * .1:.1f}" rx="{h * .01:.1f}" fill="white"/>'
+    else:
+        body += cap(*sh, sh[0] + s * h * .06, sh[1] + h * .28, h * .05, h * .04)
+    return body
+
+
+def cart(x, y, L, flip=False):
+    """A two-wheeled handcart piled with household things."""
+    s = -1 if flip else 1; X = lambda u: x + s * u * L
+    out = [poly([(X(0), y - L * .32), (X(.75), y - L * .32), (X(.75), y - L * .22), (X(0), y - L * .22)])]
+    out.append(f'<path d="M{X(.05):.1f} {y - L * .32:.1f} Q{X(.2):.1f} {y - L * .7:.1f} {X(.4):.1f} {y - L * .62:.1f} Q{X(.6):.1f} {y - L * .75:.1f} {X(.72):.1f} {y - L * .32:.1f}z" fill="white"/>')
+    out.append(f'<circle cx="{X(.38):.1f}" cy="{y - L * .2:.1f}" r="{L * .2:.1f}" fill="none" stroke="white" stroke-width="{L * .03:.1f}"/>')
+    out.append(line(X(.38), y - L * .4, X(.38), y, L * .02) + line(X(.18), y - L * .2, X(.58), y - L * .2, L * .02))
+    out.append(line(X(.75), y - L * .27, X(1.05), y - L * .1, L * .025))       # the shafts
+    return ''.join(out)
+
+
+def temple(x, y, w):
+    """A Jiangnan temple hall: a heavy roof with sweeping, upturned eaves and a ridge with end ornaments."""
+    h = w * .55
+    out = [f'<rect x="{x - w * .38:.1f}" y="{y - h * .45:.1f}" width="{w * .76:.1f}" height="{h * .45:.1f}" fill="white"/>']
+    out.append(f'<path d="M{x - w * .58:.1f} {y - h * .52:.1f} Q{x - w * .45:.1f} {y - h * .5:.1f} {x - w * .36:.1f} {y - h * .62:.1f} L{x - w * .22:.1f} {y - h * .95:.1f} '
+               f'L{x + w * .22:.1f} {y - h * .95:.1f} L{x + w * .36:.1f} {y - h * .62:.1f} Q{x + w * .45:.1f} {y - h * .5:.1f} {x + w * .58:.1f} {y - h * .52:.1f} '
+               f'Q{x + w * .5:.1f} {y - h * .43:.1f} {x + w * .4:.1f} {y - h * .45:.1f} L{x - w * .4:.1f} {y - h * .45:.1f} Q{x - w * .5:.1f} {y - h * .43:.1f} {x - w * .58:.1f} {y - h * .52:.1f}z" fill="white"/>')
+    out.append(f'<rect x="{x - w * .25:.1f}" y="{y - h * 1.0:.1f}" width="{w * .5:.1f}" height="{h * .07:.1f}" fill="white"/>')
+    for k in (-1, 1):        # the ridge ends turn up a little
+        out.append(poly([(x + k * w * .21, y - h * .93), (x + k * w * .27, y - h * 1.07), (x + k * w * .25, y - h * .93)]))
+    return ''.join(out)
+
+
+def flames(x0, x1, y, h, seed):
+    """Tongues of fire along a roofline: a ragged edge rising and falling."""
+    r = np.random.default_rng(seed); pts = [(x0, y)]
+    x = x0
+    while x < x1:
+        w = r.uniform(.15, .45) * h
+        pts += [(x + w * .3, y - h * r.uniform(.15, .45)), (x + w * .55, y - h * r.uniform(.5, 1.0)), (x + w * .8, y - h * r.uniform(.15, .4))]
+        x += w
+    pts.append((x1, y))
+    return poly(pts)
+
+
+def mirror(p, top, bottom, axis, alpha=.5, wobble=3.0):
+    """The picture above `axis` reflected into the water below it, rippling and darker."""
+    src = p.img.copy()
+    for yy in range(top, bottom):
+        sy = 2 * axis - yy
+        if 0 <= sy < H:
+            sh = int(math.sin(yy * .9) * wobble * (yy - top) / max(1, bottom - top))
+            row = np.roll(src[sy], sh, axis=0)
+            k = alpha * (1 - (yy - top) / max(1, bottom - top)) ** .7
+            p.img[yy] = p.img[yy] * (1 - k) + row * k
+
+
 # ---------------------------------------------------------------- the pictures
 
+def shanghai_0813():
+    """August 13: the Bazi Bridge over a creek in Zhabei, sandbags across it, a sentry; smoke rising beyond. Seen from the water."""
+    p = Pic('#6d665a', '#cdb894', .7)
+    p.clouds('#4d463c', .3, 0, .45)
+    p.smoke(300, 300, 200, 22, '#3d362f', .55, .5, seed=81)
+    p.smoke(980, 290, 170, 18, '#3d362f', .45, .5, seed=82)
+    p.shape(city(300, -20, W + 20, 42, 83), '#5d554a')
+    p.shape(city(330, -20, 420, 54, 84) + city(330, 800, W + 20, 54, 85), '#3a342d')
+    p.shape('<rect x="0" y="330" width="1212" height="160" fill="white"/>', '#4b4a44', .85)          # the creek
+    p.shape(''.join(f'<rect x="{x}" y="{y}" width="{w}" height="2" fill="white"/>' for x, y, w in ((60, 370, 180), (900, 380, 220), (320, 420, 140), (700, 440, 260))), '#a8a08a', .35)
+    # the bridge: a flat stone span on piers, with a low parapet; the sandbag barricade on it
+    br = '<path d="M330 300 L880 300 L880 318 L330 318z" fill="white"/>' + ''.join(f'<rect x="{x}" y="318" width="26" height="70" fill="white"/>' for x in (420, 560, 700))
+    br += ''.join(f'<rect x="{330 + i * 22}" y="282" width="6" height="18" fill="white"/>' for i in range(26)) + '<rect x="330" y="280" width="550" height="5" fill="white"/>'
+    br += '<path d="M250 340 L330 300 L330 318 L270 348z" fill="white"/><path d="M960 340 L880 300 L880 318 L940 348z" fill="white"/>'
+    p.shape(br, '#1d1b18')
+    p.shape(sandbags(560, 300, 150, 3, 16), INK)
+    p.shape(figure(600, 250, 52, 'stand', 'm35', 'port') + figure(690, 252, 50, 'crouch', 'm35', 'aim'), INK)
+    mirror(p, 330, 484, 322, .35, 4)
+    r = np.random.default_rng(86)
+    p.shape(''.join(line(x, 484, x + r.uniform(-25, 15), 484 - r.uniform(50, 150), 3) for x in range(0, 260, 7)) +
+            ''.join(line(x, 484, x + r.uniform(-15, 25), 484 - r.uniform(30, 90), 3) for x in range(1000, 1212, 8)), INK)     # reeds on the near bank
+    p.finish('shanghai_0813', tint=(1.0, .97, .9))
+
+
 def shanghai_0814():
-    """August 14, afternoon: the general attack in the streets of Zhabei; M35 helmets behind sandbags, smoke over Hongkou."""
-    p = Pic('#5d4a35', '#d49a5a', .8)
-    p.clouds('#3a2e24', .35, 0, .5)
-    for i, (x, hgt) in enumerate([(240, 280), (520, 330), (800, 250), (1030, 300)]):
-        p.smoke(x, 320, hgt, 34, '#2b231d', .75, .4, seed=i)
-    p.shape(city(330, -20, W + 20, 46, 3), '#5a4836')       # far lanes
-    p.shape('<rect x="610" y="150" width="62" height="190" fill="white"/><rect x="626" y="128" width="30" height="26" fill="white"/>' + city(360, -20, W + 20, 56, 4), '#3a2f24')
-    p.glow(640, 360, 160, '#ff9a40', .3, .45)
-    p.shape(ruins(440, -40, 360, 52, 5) + ruins(440, 930, W + 40, 56, 6), '#1c1814')
-    p.shape(ground(440, 3, 1), INK)
-    p.shape(sandbags(380, 446, 420, 3, 22), INK)
-    body = figure(470, 446, 150, 'crouch', 'm35', 'aim') + figure(640, 446, 150, 'crouch', 'm35', 'aim')
-    body += figure(250, 450, 200, 'advance', 'm35', 'port') + figure(860, 452, 215, 'charge', 'm35', 'port') + figure(1030, 448, 190, 'advance', 'm35', 'port')
-    p.shape(body, INK)
-    p.finish('shanghai_0814')
+    """August 14: inside a house in Zhabei, a machine gun at a window behind sandbags; the street outside burning. Close."""
+    p = Pic('#7a5536', '#e0a462', .9)
+    for i, x in enumerate((360, 620, 860)):
+        p.smoke(x, 330, 300, 40, '#2a211b', .8, .45, seed=90 + i)
+    p.shape(city(360, 200, 1000, 60, 91), '#4a3a2c')
+    p.glow(600, 360, 200, '#ff9a40', .55, .5)
+    p.shape(ruins(420, 200, 1000, 70, 92), '#261f19')
+    # the room: everything but the window is dark wall; a broken frame and a cross bar
+    room = '<path d="M0 0 L1212 0 L1212 484 L0 484z M260 70 L950 70 L950 420 L260 420z" fill="white" fill-rule="evenodd"/>'
+    room += '<rect x="596" y="70" width="18" height="350" fill="white"/><rect x="260" y="230" width="336" height="14" fill="white"/>'
+    room += poly([(614, 244), (950, 236), (950, 252), (760, 262), (614, 258)])
+    p.shape(room, '#16120f')
+    p.shape(sandbags(250, 430, 710, 4, 34), '#0b0a09')
+    # the gun on its tripod, the barrel with its jacket out over the sill
+    gun = line(560, 318, 860, 300, 15) + line(860, 300, 900, 298, 7) + '<rect x="470" y="300" width="110" height="38" rx="6" fill="white"/>'
+    gun += line(520, 336, 470, 420, 9) + line(530, 336, 590, 420, 9)
+    p.shape(gun, '#0a0908')
+    p.glow(905, 298, 26, '#ffd090', .9)
+    p.shape(bust(330, 500, 190, 'helmet') + bust(1010, 510, 230, 'helmet'), '#050404')
+    p.finish('shanghai_0814', tint=(1.0, .95, .88))
+
+
+def shanghai_0815():
+    """August 15–16: the typhoon. Soldiers wait under the eaves of a lane of terraced houses while the rain comes down. 【typhoon: 史实】"""
+    p = Pic('#3e4246', '#7d8084', .5)
+    p.clouds('#2a2d30', .55, 0, .5)
+    # the lane in perspective: two rows of house fronts closing toward the end
+    left = poly([(0, 0), (470, 160), (470, 380), (0, 484)])
+    right = poly([(1212, 0), (740, 160), (740, 380), (1212, 484)])
+    p.shape(left + right, '#3c3e40')
+    eaves = ''.join(poly([(0, 40 + k), (470, 175 + k * .3), (470, 182 + k * .3), (0, 58 + k)]) for k in (0,))
+    eaves += poly([(1212, 40), (740, 175), (740, 182), (1212, 58)])
+    doors = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="white"/>' for x, y, w, h in ((80, 140, 70, 230), (260, 200, 46, 150), (380, 235, 26, 110), (1060, 140, 70, 230), (900, 200, 46, 150), (800, 235, 26, 110)))
+    p.shape(eaves, '#111111')
+    p.shape(doors, '#0e0e0e', .8)
+    p.shape('<path d="M470 380 L740 380 L1212 484 L0 484z" fill="white"/>', '#555a5e', .9)     # the wet flagstones
+    p.shape(''.join(f'<path d="M{x} {y} L{x + w} {y}" stroke="white" stroke-width="2"/>' for x, y, w in ((420, 430, 160), (600, 455, 220), (520, 400, 90), (300, 470, 120))), '#b9c0c6', .35)
+    men = figure(150, 400, 250, 'stand', 'm35', 'port', coat=True) + figure(250, 410, 240, 'crouch', 'm35', 'port') + figure(1060, 404, 250, 'stand', 'm35', 'slung', True, coat=True)
+    men += figure(560, 382, 70, 'march', 'm35', 'slung') + figure(610, 384, 72, 'march', 'm35', 'slung') + figure(660, 380, 66, 'march', 'cap', 'slung')
+    p.shape(men, '#050505')
+    rain(p, 14, 1400, (30, 80), '#cfd5da', .32, seed=88)
+    p.haze(160, 380, '#7f8488', .25)
+    p.finish('shanghai_0815', tint=(.95, .97, 1.0), grain=.04)
 
 
 def shanghai_0821():
-    """August 21: light tanks and infantry push toward the Huishan wharf; Japanese warships on the Huangpu fire back."""
-    p = Pic('#3f4448', '#b79a73', .66)
-    p.clouds('#2b2c2d', .3, 0, .45)
-    p.shape(ship(600, 300, 360) + ship(980, 296, 240, True), '#2e2c2a')
-    p.glow(760, 268, 60, '#ffd08a', .9, .6)
-    p.smoke(330, 300, 220, 30, '#262422', .7, .5, seed=7)
-    p.smoke(1120, 300, 180, 26, '#262422', .6, .5, seed=8)
-    p.shape('<rect x="0" y="300" width="1212" height="40" fill="white"/>', '#6f6455', .5)     # the river
-    p.shape('<rect x="0" y="332" width="1212" height="10" fill="white"/>' + ''.join(
-        f'<rect x="{x}" y="250" width="{w}" height="90" fill="white"/><rect x="{x + w * .2}" y="230" width="{w * .2}" height="25" fill="white"/>' for x, w in ((40, 170), (240, 120))), INK)
-    p.shape(ground(452, 3, 3), INK)
-    p.shape(tank(360, 456, 230) + tank(700, 452, 170), INK)
-    p.shape(figure(210, 456, 190, 'advance', 'm35', 'port') + figure(640, 452, 170, 'advance', 'm35', 'port') + figure(1000, 458, 205, 'charge', 'm35', 'port'), INK)
+    """August 21: seen from the ground, a light tank grinding forward in close-up, infantry crouched in its lee; warships on the Huangpu firing."""
+    p = Pic('#3f4448', '#b79a73', .62)
+    p.clouds('#2b2c2d', .3, 0, .4)
+    p.shape(ship(700, 250, 260) + ship(1000, 248, 180, True), '#3a3836')
+    p.glow(850, 222, 50, '#ffd08a', .9, .6)
+    p.smoke(560, 250, 160, 24, '#262422', .6, .5, seed=97)
+    p.shape('<rect x="0" y="250" width="1212" height="26" fill="white"/>', '#6f6455', .55)
+    p.shape(''.join(f'<rect x="{x}" y="196" width="{w}" height="70" fill="white"/><rect x="{x + w * .3}" y="176" width="{w * .15}" height="24" fill="white"/>' for x, w in ((0, 150), (170, 110), (1080, 140))), '#2c2925')
+    p.shape(ground(300, 2, 98), '#2a2622')
+    p.shape(figure(330, 304, 48, 'advance', 'm35', 'port') + figure(380, 306, 46, 'advance', 'm35', 'port') + figure(1030, 306, 44, 'charge', 'm35', 'port'), '#1d1b19')
+    p.shape(ground(392, 3, 99), '#151311')
+    p.shape(tank(440, 396, 300), '#0a0a09')
+    p.shape(''.join(circ(x, 383, 12) for x in (472, 526, 580, 634, 688)), '#26231f')     # road wheels
+    p.smoke(380, 392, 90, 18, '#2a2622', .55, -.6, seed=96)           # exhaust and dust behind it
+    p.shape(figure(110, 486, 250, 'crouch', 'm35', 'port') + figure(260, 492, 270, 'advance', 'm35', 'port') + figure(1000, 490, 240, 'crouch', 'm35', 'aim'), INK)
     p.finish('shanghai_0821')
 
 
 def luodian_0823():
-    """August 23, dawn: Japanese troops land near Chuansha; warships on the Yangtze, small boats coming in."""
-    p = Pic('#2c3540', '#c7a27a', .55)
-    p.clouds('#1f262d', .35, 0, .45)
-    p.glow(820, 260, 260, '#ffcf96', .45, .5)
-    p.shape(ship(160, 262, 300) + ship(560, 258, 220) + ship(990, 262, 260, True), '#3a3a3c')
-    p.shape('<rect x="0" y="262" width="1212" height="160" fill="white"/>', '#7d7366', .45)
-    for i in range(30):      # light on the water
-        x = rng.uniform(600, 1050); y = rng.uniform(270, 410)
-        p.shape(f'<rect x="{x:.0f}" y="{y:.0f}" width="{rng.uniform(20, 70):.0f}" height="2" fill="white"/>', '#f3d3a2', .35)
-    p.shape(boat(250, 330, 170, 7) + boat(640, 360, 200, 8) + boat(470, 300, 110, 5) + boat(900, 318, 140, 6), '#1c1b1a')
-    p.shape(ground(452, 6, 11) + trees(450, 0, 240, 100, 12, .7), INK)
-    p.shape(figure(1000, 454, 190, 'stand', 'm35', 'aim') + figure(1120, 456, 170, 'crouch', 'm35', 'aim') + sandbags(930, 462, 280, 2, 24), INK)
-    p.finish('luodian_0823')
+    """August 23, dawn: the mouth of the Yangtze seen from above the shore, crowded with ships to the horizon; shells bursting on the bank;
+    a concrete pillbox in the near corner."""
+    p = Pic('#2c3540', '#d6ae80', .38)
+    p.clouds('#1f262d', .3, 0, .3)
+    p.glow(760, 180, 300, '#ffd2a0', .5, .45)
+    p.shape('<rect x="0" y="182" width="1212" height="200" fill="white"/>', '#8a7f70', .55)       # the wide river
+    r = np.random.default_rng(23); body = ''
+    for i in range(16):
+        y = 186 + (i % 4) * 16 + r.uniform(0, 8); L = 50 + (y - 186) * 1.3
+        body += ship(r.uniform(-40, 1180), y, L, r.random() < .4)
+    p.shape(body, '#3a3a3c', .9)
+    body = ''
+    for i in range(10):
+        y = 260 + r.uniform(0, 90); body += boat(r.uniform(80, 1100), y, 40 + (y - 260) * .5, 5)
+    p.shape(body, '#24221f')
+    for i, x in enumerate((180, 420, 690, 960)):
+        p.smoke(x, 380, 130, 22, '#2a2622', .7, .6, seed=230 + i)
+        p.glow(x, 380, 40, '#ffb070', .6, .6)
+    p.shape(ground(380, 5, 231) + trees(384, 0, W, 46, 232, .5), '#151413')
+    # the pillbox: a low concrete box with a dark slit, reeds in front
+    p.shape('<path d="M760 484 L790 400 Q900 372 1040 380 Q1150 388 1212 400 L1212 484z" fill="white"/>', '#26231f')
+    p.shape('<rect x="860" y="415" width="220" height="16" rx="5" fill="white"/>', '#050505')
+    p.shape(''.join(line(x, 484, x + r.uniform(-20, 20), 484 - r.uniform(40, 110), 3) for x in range(0, 760, 9)), INK)
+    p.finish('luodian_0823', tint=(1.0, .97, .92))
+
+
+def luodian_0825():
+    """August 25: a street of Luodian in ruins, broken walls on both sides, rubble; a soldier waits in a doorway. 【推定】"""
+    p = Pic('#5b544a', '#b8a586', .55)
+    p.smoke(600, 260, 260, 40, '#3b342d', .75, .3, seed=251)
+    p.smoke(760, 250, 180, 26, '#3b342d', .5, .5, seed=252)
+    # both rows of houses, broken, closing toward the end of the street
+    lw = poly([(0, 484), (0, 60), (90, 90), (130, 50), (200, 120), (260, 110), (330, 170), (420, 190), (520, 240), (520, 320)])
+    rw = poly([(1212, 484), (1212, 90), (1130, 70), (1080, 140), (980, 120), (930, 180), (840, 200), (760, 250), (690, 240), (690, 320)])
+    p.shape(lw + rw, '#2b2621')
+    holes = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="white"/>' for x, y, w, h in ((60, 170, 50, 80), (210, 200, 34, 56), (350, 230, 20, 34), (1110, 180, 50, 80), (960, 210, 34, 56), (830, 240, 20, 34)))
+    p.shape(holes, '#8f8471', .6)
+    p.shape(line(150, 60, 260, 0, 8) + line(1000, 130, 1110, 30, 8) + line(300, 140, 380, 100, 5), '#2b2621')     # bare beams
+    p.shape('<path d="M520 320 L690 320 L1212 484 L0 484z" fill="white"/>', '#4a443c')
+    r = np.random.default_rng(25)
+    rub = ''
+    for i in range(40):
+        side = r.random() < .5
+        x = r.uniform(0, 420) if side else r.uniform(790, 1212); y = r.uniform(400, 484); w = r.uniform(10, 46)
+        rub += poly([(x, y), (x + w * .3, y - w * r.uniform(.3, .7)), (x + w * .7, y - w * r.uniform(.2, .5)), (x + w, y)])
+    rub += poly([(0, 484), (0, 430), (120, 410), (260, 440), (380, 484)]) + poly([(1212, 484), (1212, 420), (1080, 404), (960, 446), (840, 484)])
+    p.shape(rub, '#1e1b18')
+    p.shape('<rect x="1040" y="160" width="110" height="250" fill="white"/>', '#0a0908', .9)      # a dark doorway
+    p.shape(figure(990, 452, 240, 'crouch', 'm35', 'port', True), '#030303')
+    p.shape(figure(600, 330, 40, 'advance', 'm35', 'port') + figure(640, 332, 38, 'advance', 'm35', 'port'), '#1a1714')
+    p.finish('luodian_0825', tint=(1.0, .97, .92))
+
+
+def luodian_0827():
+    """August 27: Japanese aircraft over Luodian, the town under smoke; seen from a trench just outside, men pressed against the parapet."""
+    p = Pic('#7c8085', '#d9cab0', .6)
+    p.clouds('#62666a', .25, 0, .4)
+    body = ''
+    for dx, dy in ((0, 0), (-90, 30), (90, 30), (-180, 60), (180, 60)):
+        body += plane(640 + dx, 70 + dy, 70, tilt=-4)
+    p.shape(body, '#24262a')
+    for i, (x, hh) in enumerate(((260, 240), (470, 300), (700, 280), (930, 210))):
+        p.smoke(x, 330, hh, 40, '#2c2926', .8, .25, seed=270 + i)
+        p.glow(x, 330, 60, '#ffb070', .5, .5)
+    p.shape(roofs(336, 120, 1080, 40, 1.0, 271) + trees(338, 0, W, 60, 272, .35), '#2a2724')
+    p.shape(ground(340, 3, 273), '#3e3a33')
+    # the trench: a dark earth bank across the whole foreground, helmets just showing over it
+    p.shape('<path d="M0 484 L0 380 Q200 360 400 372 Q600 384 800 366 Q1000 352 1212 372 L1212 484z" fill="white"/>', '#3a352e')
+    p.shape(bust(300, 470, 100, 'helmet') + bust(620, 478, 108, 'helmet') + bust(900, 472, 96, 'helmet'), '#030303')
+    p.shape(line(330, 392, 470, 364, 6) + line(930, 392, 1060, 360, 6), '#030303')
+    p.finish('luodian_0827', tint=(.98, .97, .95))
 
 
 def luodian_0903():
-    """The night of September 3: the attack around Luodian; flares over the paddies, the town burning on the horizon."""
-    p = Pic('#06080c', '#2a2d33', .8)
-    p.glow(420, 80, 380, '#e8ecf0', .6, .9)
-    p.glow(420, 80, 30, '#ffffff', 1.0)
-    p.smoke(420, 70, 50, 6, '#cfd3d6', .25, .2, seed=21)
-    p.glow(880, 392, 280, '#ff7a2a', .6, .35)
-    p.smoke(880, 392, 240, 34, '#1a1410', .8, .5, seed=22)
-    p.shape(ruins(395, 720, 1060, 34, 23) + roofs(398, 0, 600, 34, 1.0, 24, True) + trees(400, 0, W, 52, 25, .35), '#0b0b0c')
-    p.shape('<rect x="0" y="398" width="1212" height="90" fill="white"/>', '#111317', .9)      # the fields
-    p.shape(''.join(f'<rect x="{x}" y="{y}" width="{w}" height="2" fill="white"/>' for x, y, w in ((120, 408, 220), (500, 414, 300), (880, 406, 180), (300, 424, 160), (700, 430, 240))), '#8a93a0', .4)
-    p.shape(wire(870, W + 20, 444, 24), '#050506')
-    p.shape(ground(448, 3, 26), '#050507')
-    p.shape(figure(250, 452, 200, 'charge', 'm35', 'port') + figure(470, 444, 160, 'advance', 'm35', 'port') + figure(660, 454, 205, 'charge', 'cap', 'port') +
-            figure(110, 442, 140, 'advance', 'm35', 'port'), '#030304')
+    """The night of September 3: before the attack, two hands push a clip of five rounds into a rifle, lit by a flare. Close-up, no face."""
+    p = Pic('#06080c', '#2a2d33', .7)
+    p.glow(980, 60, 420, '#e8ecf0', .55, .9)
+    p.glow(980, 60, 26, '#ffffff', 1.0)
+    p.glow(200, 430, 300, '#ff7a2a', .35, .4)
+    p.smoke(200, 430, 260, 40, '#141010', .6, .5, seed=301)
+    # the rifle lies across the picture, a little tilted: stock, receiver with its bolt, forestock, barrel
+    g = '<g transform="rotate(-9 600 330)">'
+    rif = poly([(-30, 300), (250, 322), (340, 318), (340, 352), (250, 356), (-30, 412)])                    # butt and wrist
+    rif += '<rect x="330" y="312" width="250" height="40" rx="8" fill="white"/>'                       # the receiver
+    rif += '<rect x="570" y="318" width="430" height="30" rx="6" fill="white"/>'                       # the forestock
+    rif += '<rect x="980" y="322" width="260" height="11" fill="white"/><rect x="860" y="314" width="14" height="40" fill="white"/>'    # barrel, band
+    rif += line(520, 330, 560, 384, 11) + circ(564, 390, 15)                                           # the bolt handle
+    p.shape(g + rif + '</g>', '#0b0a0a')
+    rounds = ''.join(f'<rect x="{396 + i * 18}" y="236" width="13" height="78" rx="6" fill="white"/>' for i in range(5))
+    p.shape(g + rounds + '<rect x="390" y="300" width="96" height="8" fill="white"/></g>', '#8d877c')           # brass in the flare's light
+    # the right hand from above: sleeve from the top edge, the back of the hand, the thumb pressing the rounds down
+    hand = '<path d="M520 -20 L760 -20 L600 196 L486 190z" fill="white"/>'
+    hand += '<ellipse cx="520" cy="212" rx="70" ry="40" fill="white" transform="rotate(-12 520 212)"/>'
+    hand += cap(470, 214, 440, 236, 30, 26)                                                           # thumb on the rounds
+    hand += cap(560, 214, 610, 250, 26, 22) + cap(575, 200, 628, 232, 24, 20) + cap(585, 186, 636, 210, 22, 18)   # fingers over the far side
+    # the left hand under the wrist of the stock, sleeve from the lower edge
+    hand += '<path d="M120 520 L260 520 L330 400 L230 380z" fill="white"/>'
+    hand += '<ellipse cx="282" cy="378" rx="62" ry="36" fill="white" transform="rotate(-20 282 378)"/>'
+    hand += cap(250, 360, 268, 318, 22, 18) + cap(285, 356, 305, 318, 22, 18) + cap(318, 360, 336, 326, 20, 16)
+    p.shape(g + hand + '</g>', '#040405')
+    p.shape(g + cap(470, 214, 440, 236, 30, 26) + '<ellipse cx="520" cy="206" rx="60" ry="24" fill="white" transform="rotate(-12 520 206)"/></g>', '#8a8e96', .12)   # light on the knuckles
     p.finish('luodian_0903', tint=(.92, .95, 1.0))
 
 
+def dachang_1015():
+    """The night of October 15: the hall of the Dunwu Temple burning against the night; the counter-attack goes in small and dark below."""
+    p = Pic('#07070b', '#3a2219', .7)
+    p.glow(640, 330, 380, '#ff6a20', .75, .5)
+    p.smoke(640, 250, 260, 44, '#140c09', .85, .45, seed=151)
+    p.shape(trees(342, 0, 380, 70, 152, .6) + trees(342, 900, W, 70, 153, .6), '#0b0a0a')
+    p.glow(640, 60, 200, '#ffb060', .6, .5)
+    p.shape(flames(450, 830, 110, 110, 155), '#ff8a30', .8, blur=5)
+    p.shape(flames(490, 790, 110, 60, 156), '#ffd080', .7, blur=3)
+    p.shape(temple(640, 345, 500), '#090807')
+    p.shape('<rect x="0" y="342" width="1212" height="150" fill="white"/>', '#140f0d', .95)
+    p.shape('<path d="M0 372 Q400 366 700 376 T1212 370 L1212 382 Q900 388 600 390 T0 384z" fill="white"/>', '#7a4a30', .6)    # the creek
+    body = ''.join(figure(x, y, hh, 'charge', 'cap', 'port') for x, y, hh in ((180, 420, 90), (300, 430, 96), (420, 416, 84), (840, 426, 92), (980, 418, 86)))
+    p.shape(body, '#050405')
+    p.shape(ground(452, 4, 154), '#050405')
+    p.finish('dachang_1015', tint=(1.0, .93, .88))
+
+
 def dachang_1021():
-    """October 21, 8 p.m.: the Guangxi divisions go over for the counter-attack, straw hats on their backs, the guns lighting the sky."""
-    p = Pic('#0b0b10', '#4a3329', .8)
-    for x, k in ((160, .7), (420, .9), (760, .6), (1040, .8)):
-        p.glow(x, 392, 190, '#ff8a3a', k * .75, .45)
-    p.glow(600, 380, 560, '#a8442a', .3, .35)
-    p.smoke(420, 392, 230, 30, '#120d0b', .7, .6, seed=31)
-    p.smoke(1040, 392, 200, 26, '#120d0b', .6, .6, seed=32)
-    p.shape(trees(398, 0, W, 60, 33, .55) + roofs(400, 300, 560, 34, 1.0, 34), '#0e0c0c')
-    p.shape('<rect x="0" y="398" width="1212" height="90" fill="white"/>', '#0d0b0c', .92)
-    p.shape('<path d="M0 412 Q300 406 600 414 T1212 408 L1212 420 Q900 424 600 428 T0 424z" fill="white"/>', '#6a4a3c', .7)   # the creek
-    p.shape(ground(448, 3, 35), '#060607')
-    body = ''
-    for x, y, hh, pose in ((140, 452, 190, 'charge'), (330, 440, 150, 'advance'), (520, 456, 210, 'charge'), (720, 442, 160, 'advance'), (900, 454, 200, 'charge'), (1080, 440, 150, 'advance')):
-        body += figure(x, y, hh, pose, 'cap', 'port', straw=True)
-    p.shape(body, '#030304')
+    """October 21, 8 p.m.: from behind, a Guangxi soldier waits on the parapet; across the creek the guns light the sky and the first men go over,
+    straw hats on their backs."""
+    p = Pic('#0b0b10', '#4a3329', .75)
+    for x, k in ((560, .8), (800, 1.0), (1050, .7)):
+        p.glow(x, 330, 150, '#ff8a3a', k * .8, .45)
+    p.smoke(800, 330, 200, 30, '#120d0b', .7, .6, seed=211)
+    p.shape(trees(336, 380, W, 50, 212, .55), '#0e0c0c')
+    p.shape('<rect x="380" y="336" width="832" height="150" fill="white"/>', '#0d0b0c', .95)
+    p.shape('<path d="M380 352 Q700 346 900 354 T1212 350 L1212 362 Q900 368 700 368 T380 364z" fill="white"/>', '#6a4a3c', .7)
+    p.shape(''.join(figure(x, 352 + (i % 2) * 4, 52, 'charge', 'cap', 'port', straw=True) for i, x in enumerate((540, 610, 690, 760, 860, 950, 1060))), '#020203')
+    # the near soldier, from behind, from the waist up: cap, rifle slung
+    s = 300; x = 230; y = 484
+    me = bust(x, y + 40, s, 'cap')
+    p.shape(me, '#030303')
+    p.shape(line(x + 90, y - 30, x + 220, y - s * 1.05, 9), '#030303')        # the slung rifle
     p.finish('dachang_1021', tint=(1.0, .94, .9))
 
 
 def dachang_1026():
-    """The night of October 26: the army crosses the Suzhou Creek; Dachang and Zhabei burn behind."""
-    p = Pic('#07070b', '#2a1f1d', .6)
-    p.glow(300, 300, 360, '#ff6a20', .55, .3)
-    p.glow(900, 300, 300, '#ff7a30', .45, .3)
-    for i, x in enumerate((180, 420, 760, 1000)):
-        p.smoke(x, 300, 250, 36, '#100b09', .8, .5, seed=40 + i)
-    p.shape(roofs(305, -20, W + 20, 50, 1.4, 45) + '<rect x="560" y="200" width="40" height="110" fill="white"/>', '#0d0b0b')
-    p.shape('<rect x="0" y="330" width="1212" height="90" fill="white"/>', '#3b2a22', .8)
-    for i in range(40):      # fire on the water
-        x = rng.uniform(100, 1100); y = rng.uniform(335, 415)
-        p.shape(f'<rect x="{x:.0f}" y="{y:.0f}" width="{rng.uniform(10, 60):.0f}" height="2" fill="white"/>', '#ff9a50', .3)
-    bridge = '<rect x="0" y="352" width="1212" height="12" fill="white"/>' + ''.join(f'<rect x="{x}" y="360" width="10" height="60" fill="white"/>' for x in range(40, 1212, 140))
-    p.shape(bridge, INK)
-    body = ''
-    for i in range(14):
-        x = 1180 - i * 84; hh = 92
-        body += figure(x, 352, hh, 'trudge', 'm35' if i % 3 else 'cap', 'slung', True)
-    p.shape(body, INK)
-    p.shape(ground(450, 6, 46), INK)
+    """The night of October 26: the whole skyline of Zhabei and Dachang burning across the Suzhou Creek, and the fire again in the water;
+    on the bridge, very small, the column crossing south."""
+    p = Pic('#07070b', '#3a1f17', .55)
+    p.glow(300, 260, 420, '#ff6a20', .6, .28)
+    p.glow(860, 250, 380, '#ff7a30', .55, .28)
+    for i, x in enumerate((120, 330, 560, 800, 1040)):
+        p.smoke(x, 260, 230, 40, '#100b09', .85, .55, seed=261 + i)
+    for i, (a, b) in enumerate(((0, 300), (340, 640), (660, 900), (930, 1212))):
+        p.shape(flames(a, b, 262, 160, 264 + i), '#f0701e', .95, blur=4)
+        p.shape(flames(a + 30, b - 30, 262, 80, 270 + i), '#ffd070', .85, blur=2)
+    sky = city(270, -20, W + 20, 46, 262) + '<rect x="520" y="140" width="38" height="140" fill="white"/><rect x="530" y="120" width="18" height="24" fill="white"/>'
+    sky += '<rect x="880" y="170" width="70" height="110" fill="white"/>'
+    p.shape(sky, '#0d0908')
+    p.shape('<rect x="0" y="282" width="1212" height="210" fill="white"/>', '#1a110e', .9)
+    mirror(p, 282, 484, 280, .55, 5)
+    bridge = '<rect x="0" y="330" width="1212" height="9" fill="white"/>' + ''.join(f'<rect x="{x}" y="336" width="8" height="50" fill="white"/>' for x in range(30, 1212, 120))
+    p.shape(bridge, '#050404')
+    p.shape(''.join(figure(1180 - i * 46, 330, 34, 'trudge', 'm35' if i % 3 else 'cap', 'slung', True) for i in range(26)), '#050404')
+    p.shape(ground(470, 4, 263) + '<path d="M0 484 L0 440 Q120 430 260 452 L320 484z" fill="white"/>', INK)
     p.finish('dachang_1026', tint=(1.0, .93, .88))
 
 
 def sihang_1029():
-    """October 29: the national flag raised on the roof of the Sihang Warehouse, seen across the Suzhou Creek."""
-    p = Pic('#55606a', '#d7cdbb', .7)
-    p.clouds('#3e4650', .3, 0, .4)
-    p.smoke(200, 250, 200, 40, '#3a3634', .6, .6, seed=51)
-    p.shape('<rect x="300" y="120" width="560" height="300" fill="white"/><rect x="300" y="100" width="560" height="24" fill="white"/>', '#1d1c1b')
-    for j in range(5):
-        for i in range(10):
-            p.shape(f'<rect x="{322 + i * 54}" y="{140 + j * 54}" width="24" height="30" fill="white"/>', '#3a3735', .8)
-    p.shape(line(700, 102, 700, 10, 4), INK)
-    p.shape('<path d="M702 12 Q745 4 790 16 T880 18 L880 74 Q835 66 790 76 T702 68z" fill="white"/>', '#5a2420')
-    p.shape('<path d="M702 12 Q724 7 746 9 L748 40 Q725 38 702 42z" fill="white"/>', '#1f2638')
-    p.shape(circ(724, 25, 6), '#cfcfc8', .8)
-    p.shape(figure(660, 104, 42, 'stand', 'm35', 'pole') + figure(740, 104, 40, 'stand', 'm35', 'port'), INK)
-    p.shape(roofs(430, -20, 300, 50, 1.6, 52) + roofs(430, 860, W + 20, 54, 1.5, 53), '#151413')
-    p.shape('<rect x="0" y="430" width="1212" height="60" fill="white"/>', '#6a6256', .7)
-    p.shape(ground(470, 4, 54), INK)
+    """October 29: on the south bank of the Suzhou Creek a crowd watches; across the water, the national flag over the Sihang Warehouse."""
+    p = Pic('#5b6670', '#dcd2c0', .65)
+    p.clouds('#424a54', .3, 0, .4)
+    p.smoke(1100, 220, 180, 30, '#3a3634', .5, .6, seed=291)
+    wh = '<rect x="540" y="120" width="420" height="200" fill="white"/><rect x="540" y="104" width="420" height="18" fill="white"/>'
+    p.shape(wh, '#2a2927')
+    for j in range(4):
+        for i in range(9):
+            p.shape(f'<rect x="{556 + i * 45}" y="{136 + j * 44}" width="20" height="24" fill="white"/>', '#43403c', .8)
+    p.shape(line(820, 106, 820, 30, 3), INK)
+    p.shape('<path d="M822 32 Q852 26 884 36 T946 38 L946 78 Q916 72 884 80 T822 74z" fill="white"/>', '#5a2420')
+    p.shape('<path d="M822 32 Q838 28 853 30 L854 54 Q838 52 822 55z" fill="white"/>', '#1f2638')
+    p.shape(circ(838, 42, 4), '#cfcfc8', .8)
+    p.shape(roofs(320, 380, 540, 40, 1.3, 292) + roofs(320, 960, W + 20, 44, 1.4, 293), '#33312e')
+    p.shape('<rect x="0" y="320" width="1212" height="60" fill="white"/>', '#7a7266', .75)       # the creek
+    mirror(p, 322, 380, 320, .3, 3)
+    p.shape('<rect x="0" y="380" width="1212" height="110" fill="white"/>', '#4a4642')       # the near bank
+    p.shape('<rect x="0" y="378" width="1212" height="6" fill="white"/>' + ''.join(f'<rect x="{x}" y="378" width="6" height="40" fill="white"/>' for x in range(20, 1212, 80)), '#0c0b0a')
+    r = np.random.default_rng(29); crowd = ''
+    hats = ['felt', 'felt', 'bare', 'cap', 'bun', 'straw', 'bare']
+    for i in range(20):
+        x = -20 + i * 64 + r.uniform(-14, 14); s = r.uniform(70, 92)
+        crowd += bust(x, 474 + r.uniform(0, 16), s, hats[int(r.integers(0, len(hats)))])
+    p.shape(crowd, '#1c1a18')
+    crowd = ''
+    for i in range(10):
+        x = 40 + i * 128 + r.uniform(-20, 20); s = r.uniform(130, 160)
+        crowd += bust(x, 580 + r.uniform(0, 20), s, hats[int(r.integers(0, len(hats)))])
+    p.shape(crowd, '#070606')
     p.finish('sihang_1029', tint=(.98, .97, .95))
+
+
+def hangzhouwan_1106():
+    """The night of November 6: the 67th Army, just arrived from Henan, marches through the rain to Songjiang on a muddy road."""
+    p = Pic('#07090c', '#1f2429', .55)
+    p.glow(1000, 300, 260, '#ff8a40', .25, .3)          # Songjiang on fire far ahead 【推定】
+    p.shape(trees(300, 0, W, 34, 1061, .3), '#14171a')
+    p.shape('<rect x="0" y="300" width="1212" height="190" fill="white"/>', '#101316', .95)
+    road = '<path d="M1212 310 L1212 330 L0 484 L0 400z" fill="white"/>'
+    p.shape(road, '#2b2f33', .9)
+    p.shape(''.join(f'<ellipse cx="{x}" cy="{y}" rx="{w}" ry="{w * .12:.1f}" fill="white"/>' for x, y, w in ((200, 440, 70), (520, 400, 50), (800, 362, 36), (1000, 336, 22), (380, 455, 40))), '#6f7a85', .45)    # puddles
+    body = ''
+    for i in range(20):
+        u = i / 19
+        x = 80 + u * 1100; y = 452 - u * 128; hh = 230 * (1 - u * .8)
+        body += figure(x, y, hh, 'trudge', 'cap', 'slung', coat=True)
+    p.shape(body, '#050607')
+    rain(p, -10, 1800, (40, 90), '#aeb8c2', .3, seed=1062)
+    p.finish('hangzhouwan_1106', tint=(.93, .96, 1.0))
+
+
+def hangzhouwan_1109():
+    """November 9: the roads west are jammed: families with bundles and carrying poles, handcarts and soldiers together; aircraft overhead.
+    【推定】the scene is drawn from the accounts of blocked roads and bombing."""
+    p = Pic('#6e6c68', '#b9b2a2', .55)
+    p.clouds('#56544f', .35, 0, .45)
+    p.shape(plane(380, 70, 60, tilt=6) + plane(470, 96, 54, tilt=6), '#2e2e2e')
+    p.smoke(980, 290, 150, 26, '#3a3732', .6, .5, seed=1091)
+    p.shape(trees(292, 0, W, 70, 1092, .45), '#5d5a54')
+    p.shape(ground(300, 3, 1093), '#6a665d')
+    p.shape('<path d="M0 330 L1212 300 L1212 330 L0 420z" fill="white"/>', '#8d877a', .8)
+    far = ''
+    for i in range(22):
+        u = i / 21
+        x = 60 + u * 1100; y = 380 - u * 66; hh = 110 * (1 - u * .7)
+        far += walker(x, y, hh, True, ['pole', 'bundle', 'none', 'hand'][i % 4], ['straw', 'scarf', 'felt', 'straw'][i % 4], True, i % 7 == 3) if i % 3 else figure(x, y, hh, 'trudge', 'm35', 'slung', True)
+    p.shape(far, '#2a2825')
+    near = walker(180, 470, 230, True, 'pole', 'straw') + walker(420, 478, 220, True, 'bundle', 'scarf') + walker(470, 476, 220, True, 'none', 'bare', True, True)
+    near += cart(640, 480, 260, True) + walker(900, 474, 230, True, 'hand', 'felt') + figure(1080, 480, 240, 'trudge', 'm35', 'slung', True, coat=True)
+    p.shape(near, '#0f0e0d')
+    p.finish('hangzhouwan_1109', tint=(.97, .97, .96), grain=.04)
 
 
 def hangzhouwan_1105():
@@ -535,7 +860,8 @@ def hangzhouwan_1112():
     p.finish('hangzhouwan_1112', tint=(.96, .97, .97), grain=.04)
 
 
-ALL = [shanghai_0814, shanghai_0821, luodian_0823, luodian_0903, dachang_1021, dachang_1026, sihang_1029, hangzhouwan_1105, hangzhouwan_1110, hangzhouwan_1112]
+ALL = [shanghai_0813, shanghai_0814, shanghai_0815, shanghai_0821, luodian_0823, luodian_0825, luodian_0827, luodian_0903, dachang_1015, dachang_1021, dachang_1026,
+       sihang_1029, hangzhouwan_1105, hangzhouwan_1106, hangzhouwan_1109, hangzhouwan_1110, hangzhouwan_1112]
 
 if __name__ == '__main__':
     import os

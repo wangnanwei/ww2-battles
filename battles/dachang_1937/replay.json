@@ -17,6 +17,7 @@
    ]
   },
   {
+   "photo": "cn_trench",
    "turn": 1,
    "look": "zhaojiajiao",
    "zoom": 0.3,
@@ -511,6 +512,7 @@
    ]
   },
   {
+   "photo": "zhabei_fire",
    "turn": 22,
    "look": [
     18,
@@ -554,6 +556,7 @@
    ]
   },
   {
+   "photo": "sihang_fire",
    "turn": 22,
    "look": "sihang",
    "zoom": 0.3,

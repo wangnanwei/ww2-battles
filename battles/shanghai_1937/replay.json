@@ -2,6 +2,7 @@
  "note": "历史经过的剧本，由 tools/replays/shanghai.py 生成。文字按史料；部队的路线、位置和兵力增减是示意。",
  "steps": [
   {
+   "photo": "shanghai_izumo",
    "turn": 1,
    "look": "bazi",
    "zoom": 0.3,
@@ -11,6 +12,7 @@
    "tag": "史实"
   },
   {
+   "photo": "shanghai_mg_nest",
    "turn": 1,
    "look": "liusan",
    "zoom": 0.45,
@@ -232,6 +234,7 @@
    ]
   },
   {
+   "photo": "shanghai_snlf",
    "turn": 14,
    "look": "huishan",
    "zoom": 0.45,

@@ -2,6 +2,7 @@
  "note": "历史经过的剧本，由 tools/replays/luodian.py 生成。文字按史料；部队的路线、位置和兵力增减是示意。",
  "steps": [
   {
+   "photo": "luodian_landing",
    "turn": 1,
    "look": "chuanshakou",
    "zoom": 0.3,
@@ -88,6 +89,7 @@
    ]
   },
   {
+   "photo": "luodian_cn",
    "turn": 3,
    "look": "luodian",
    "zoom": 0.4,
@@ -488,6 +490,7 @@
    ]
   },
   {
+   "photo": "baoshan",
    "turn": 22,
    "look": "luodian",
    "zoom": 0.22,

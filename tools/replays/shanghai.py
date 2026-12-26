@@ -1,5 +1,5 @@
 # 第一场 市区攻坚：历史经过的剧本。文字按史料，部队的路线、位置和兵力增减是示意。
-# 每一段：turn 回合（决定日期和昼夜），say 字幕，more 右边多讲几句（可省），src 来源，tag，look 镜头，do 动作。
+# 每一段：turn 回合（决定日期和昼夜），photo 这一段配的老照片（battles/photos.json 的 id，可省），say 字幕，more 右边多讲几句（可省），src 来源，tag，look 镜头，do 动作。
 
 SRC_WP = "西点军校现代战争研究所"
 SRC_WIKI = "英文维基百科"
@@ -10,11 +10,11 @@ SRC_813 = "上海淞沪抗战纪念馆大事记"
 SRC_SL = "三联生活周刊"
 
 STEPS = [
-    {"turn": 1, "look": "bazi", "zoom": 0.3,
+    {"photo": "shanghai_izumo", "turn": 1, "look": "bazi", "zoom": 0.3,
      "say": "1937年8月13日，中日两军在闸北、八字桥一带交火。第87、88师前两天刚刚开进上海。",
      "more": "8月9日，日本海军中尉大山勇夫在虹桥机场附近被打死，经过说法不一。11日至12日，第87、88师进入上海。12日张治中请求13日拂晓进攻，得到的答复是等候命令。",
      "src": SRC_WP + "；" + SRC_GC, "tag": "史实"},
-    {"turn": 1, "look": "liusan", "zoom": 0.45,
+    {"photo": "shanghai_mg_nest", "turn": 1, "look": "liusan", "zoom": 0.45,
      "say": "8月14日下午3时左右，中国军队发动总攻。第88师第262旅从八字桥方向攻日军据点。",
      "src": SRC_WIKI + "；" + SRC_GC, "tag": "史实",
      "do": [{"k": "hit", "id": "c523", "target": "j3", "hit": 2, "back": 2}]},
@@ -69,7 +69,7 @@ STEPS = [
      "say": "战车第2连19日到南翔，20日进入战场。",
      "src": SRC_813, "tag": "史实",
      "do": [{"k": "enter", "id": "t2"}]},
-    {"turn": 14, "look": "huishan", "zoom": 0.45,
+    {"photo": "shanghai_snlf", "turn": 14, "look": "huishan", "zoom": 0.45,
      "say": "20日深夜，第216团向汇山码头进攻，沿唐山路、东熙华德路一间屋一间屋地争夺。",
      "more": "团长胡家骥。汇山码头在黄浦江边，日军的增援就是从这里上岸的。",
      "src": SRC_SL, "tag": "史实",

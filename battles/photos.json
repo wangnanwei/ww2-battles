@@ -1,0 +1,218 @@
+{
+ "_说明": "1937年的老照片。照片文件不在仓库里，由用户按 docs/老照片下载.md 下载，放进 assets/photos/。文件在，游戏就显示照片（黑白，带细边框和一行说明）；不在，就显示 assets/pictures 里的剪影示意图（fallback）。文件名用 id 加 .jpg/.jpeg/.png，或者维基共享资源上原来的文件名（file），都认。checked=false：2026-12-26 从开发用的电脑打不开维基共享资源，没能亲自核对文件页上的授权，licence 和 why 是按照片的来历写的预期；下载前要在文件页上核对。shown 只是给人看的说明：卡片上用哪张照片写在 pictures.json 的 photo，历史经过用哪张写在 tools/replays/*.py 的 photo。 fallback_caption：替代剪影不在 pictures.json 里时（只在历史经过里用），它的说明。",
+ "photos": [
+  {
+   "id": "shanghai_mg_nest",
+   "file": "Shanghai1937KMT_machine_gun_nest.jpg",
+   "what": "中国军队的机枪阵地",
+   "place": "上海",
+   "date": "1937年8月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Shanghai1937KMT_machine_gun_nest.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Shanghai1937KMT_machine_gun_nest.jpg",
+   "licence": "公有领域（中国，1937年发表）",
+   "why": "中国的照片：1937年在中国发表。中国著作权法规定摄影作品的保护期到首次发表后第50年年底，1937年发表的到1987年底已经过期；美国1996年恢复外国作品版权时，它在中国已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-China”（或“PD-ROC-Photo”）加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [
+     "shanghai_1937 8月14日白天"
+    ],
+    "film": [
+     "shanghai_1937 第2段"
+    ]
+   },
+   "fallback": "shanghai_0814"
+  },
+  {
+   "id": "shanghai_izumo",
+   "file": "Japanese_cruiser_Izumo_in_Shanghai.jpg",
+   "what": "日本第3舰队旗舰“出云”号停在上海的黄浦江上",
+   "place": "上海虹口江边",
+   "date": "1937年",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Japanese_cruiser_Izumo_in_Shanghai.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/1/11/Japanese_cruiser_Izumo_in_Shanghai.jpg",
+   "licence": "公有领域（日本，1937年发表）",
+   "why": "日本的照片：1937年在日本的报刊、画报上发表。按日本旧著作权法，1957年以前发表的照片已经过了保护期；美国1996年恢复外国作品版权时它在日本已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-Japan-oldphoto”加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [],
+    "film": [
+     "shanghai_1937 第1段"
+    ]
+   },
+   "fallback": "shanghai_0813",
+   "fallback_caption": "示意图：8月13日，八字桥上堆起沙袋，从桥下的河面看过去"
+  },
+  {
+   "id": "shanghai_snlf",
+   "file": "Japanese_Special_Naval_Landing_Forces_in_Battle_of_Shanghai_1937.jpg",
+   "what": "日本海军陆战队在上海市区作战",
+   "place": "上海市区",
+   "date": "1937年8月至10月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Japanese_Special_Naval_Landing_Forces_in_Battle_of_Shanghai_1937.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/3/39/Japanese_Special_Naval_Landing_Forces_in_Battle_of_Shanghai_1937.jpg",
+   "licence": "公有领域（日本，1937年发表）",
+   "why": "日本的照片：1937年在日本的报刊、画报上发表。按日本旧著作权法，1957年以前发表的照片已经过了保护期；美国1996年恢复外国作品版权时它在日本已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-Japan-oldphoto”加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [],
+    "film": [
+     "shanghai_1937 第14段"
+    ]
+   },
+   "fallback": "shanghai_0821"
+  },
+  {
+   "id": "luodian_landing",
+   "file": "Shanghai1937IJA_landing.jpg",
+   "what": "日军在上海以北的江边登陆",
+   "place": "长江口南岸（吴淞、川沙一带）",
+   "date": "1937年8月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Shanghai1937IJA_landing.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Shanghai1937IJA_landing.jpg",
+   "licence": "公有领域（日本，1937年发表）",
+   "why": "日本的照片：1937年在日本的报刊、画报上发表。按日本旧著作权法，1957年以前发表的照片已经过了保护期；美国1996年恢复外国作品版权时它在日本已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-Japan-oldphoto”加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [
+     "luodian_1937 8月23日白天"
+    ],
+    "film": [
+     "luodian_1937 第1段"
+    ]
+   },
+   "fallback": "luodian_0823"
+  },
+  {
+   "id": "luodian_cn",
+   "file": "Shanghai1937KMT_luodian.jpg",
+   "what": "罗店一带的中国军队",
+   "place": "罗店",
+   "date": "1937年8月至9月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Shanghai1937KMT_luodian.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Shanghai1937KMT_luodian.jpg",
+   "licence": "公有领域（中国，1937年发表）",
+   "why": "中国的照片：1937年在中国发表。中国著作权法规定摄影作品的保护期到首次发表后第50年年底，1937年发表的到1987年底已经过期；美国1996年恢复外国作品版权时，它在中国已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-China”（或“PD-ROC-Photo”）加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [
+     "luodian_1937 8月25日白天"
+    ],
+    "film": [
+     "luodian_1937 第5段"
+    ]
+   },
+   "fallback": "luodian_0825"
+  },
+  {
+   "id": "baoshan",
+   "file": "日军进攻宝山城.jpg",
+   "what": "日军进攻宝山县城",
+   "place": "宝山",
+   "date": "1937年9月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:%E6%97%A5%E5%86%9B%E8%BF%9B%E6%94%BB%E5%AE%9D%E5%B1%B1%E5%9F%8E.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/9/9d/%E6%97%A5%E5%86%9B%E8%BF%9B%E6%94%BB%E5%AE%9D%E5%B1%B1%E5%9F%8E.jpg",
+   "licence": "公有领域（以文件页为准）",
+   "why": "拍摄的是哪一方、最早在哪里发表，要看文件页上写的来源：是中国的，按上面“中国的照片”的道理；是日本的，按“日本的照片”的道理；页面上写的是别的授权（例如“合理使用”“版权所有”），就不要下载。",
+   "checked": false,
+   "shown": {
+    "cards": [],
+    "film": [
+     "luodian_1937 第18段"
+    ]
+   },
+   "fallback": ""
+  },
+  {
+   "id": "cn_trench",
+   "file": "Shanghai1937KMT_trench.jpg",
+   "what": "战壕里的中国士兵",
+   "place": "上海附近",
+   "date": "1937年",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Shanghai1937KMT_trench.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Shanghai1937KMT_trench.jpg",
+   "licence": "公有领域（中国，1937年发表）",
+   "why": "中国的照片：1937年在中国发表。中国著作权法规定摄影作品的保护期到首次发表后第50年年底，1937年发表的到1987年底已经过期；美国1996年恢复外国作品版权时，它在中国已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-China”（或“PD-ROC-Photo”）加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [],
+    "film": [
+     "dachang_1937 第2段"
+    ]
+   },
+   "fallback": ""
+  },
+  {
+   "id": "zhabei_fire",
+   "file": "Shanghai1937city_zhabei_fire.jpg",
+   "what": "闸北在燃烧",
+   "place": "上海闸北",
+   "date": "1937年",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Shanghai1937city_zhabei_fire.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/4/46/Shanghai1937city_zhabei_fire.jpg",
+   "licence": "公有领域（以文件页为准）",
+   "why": "拍摄的是哪一方、最早在哪里发表，要看文件页上写的来源：是中国的，按上面“中国的照片”的道理；是日本的，按“日本的照片”的道理；页面上写的是别的授权（例如“合理使用”“版权所有”），就不要下载。",
+   "checked": false,
+   "shown": {
+    "cards": [
+     "dachang_1937 10月26日夜里"
+    ],
+    "film": [
+     "dachang_1937 第17段"
+    ]
+   },
+   "fallback": "dachang_1026"
+  },
+  {
+   "id": "sihang_fire",
+   "file": "Sihang_warehouse_under_fire.jpg",
+   "what": "四行仓库遭到炮火攻击",
+   "place": "上海苏州河北岸",
+   "date": "1937年10月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Sihang_warehouse_under_fire.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sihang_warehouse_under_fire.jpg",
+   "licence": "公有领域（以文件页为准）",
+   "why": "拍摄的是哪一方、最早在哪里发表，要看文件页上写的来源：是中国的，按上面“中国的照片”的道理；是日本的，按“日本的照片”的道理；页面上写的是别的授权（例如“合理使用”“版权所有”），就不要下载。",
+   "checked": false,
+   "shown": {
+    "cards": [
+     "四行仓库 10月29日早上"
+    ],
+    "film": [
+     "dachang_1937 第18段"
+    ]
+   },
+   "fallback": "sihang_1029"
+  },
+  {
+   "id": "hangzhou_landing",
+   "file": "Shanghai1937IJA_hangzhou_bay.jpg",
+   "what": "日军在杭州湾北岸登陆",
+   "place": "金山卫一带海边",
+   "date": "1937年11月",
+   "author": "不详",
+   "page": "https://commons.wikimedia.org/wiki/File:Shanghai1937IJA_hangzhou_bay.jpg",
+   "download": "https://upload.wikimedia.org/wikipedia/commons/8/82/Shanghai1937IJA_hangzhou_bay.jpg",
+   "licence": "公有领域（日本，1937年发表）",
+   "why": "日本的照片：1937年在日本的报刊、画报上发表。按日本旧著作权法，1957年以前发表的照片已经过了保护期；美国1996年恢复外国作品版权时它在日本已经是公有领域，所以不恢复，在美国也是公有领域。维基共享资源上这类照片通常标“PD-Japan-oldphoto”加“PD-1996”。",
+   "checked": false,
+   "shown": {
+    "cards": [
+     "hangzhouwan_1937 11月5日白天"
+    ],
+    "film": [
+     "hangzhouwan_1937 第2段"
+    ]
+   },
+   "fallback": "hangzhouwan_1105"
+  }
+ ]
+}

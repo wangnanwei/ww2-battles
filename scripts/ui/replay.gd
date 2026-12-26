@@ -33,6 +33,7 @@ var _day_row := HFlowContainer.new()
 var _day_buttons: Dictionary[String, Button] = {}
 var _end := false
 var memorial: Memorial      ## the page in memory of the fallen, while the film waits for it
+var photo := PhotoInset.new()   ## a photograph of 1937 over the map at the steps that name one ("photo")
 var buttons: Dictionary[String, Button] = {}    ## for tests
 
 
@@ -61,6 +62,7 @@ func _ready() -> void:
 			u.arrived = false
 	_panel()
 	_subtitle()
+	add_child(photo)
 	bm.settings.speed = 0
 	_run()
 
@@ -187,6 +189,7 @@ func _show(s: Dictionary) -> void:
 	_say.text = "%s[color=#c9a24a]【%s】[/color]" % [s.get("more", s["say"]), tag]
 	_src.text = "[color=#8f866f]来源：%s[/color]" % s["src"] if s.get("src", "") != "" else ""
 	_where.text = "第%d段，共%d段" % [at + 1, steps.size()]
+	photo.show_photo(s.get("photo", ""))
 
 
 ## What the unit was and what became of it in 1937, for the film and for the game.
@@ -263,6 +266,7 @@ func _finished() -> void:
 	_say.text = "[color=#c9a24a]%s[/color]\n%s" % [after.get("after_title", "后来"), after.get("after", "")]
 	_src.text = ""
 	_where.text = "放完了"
+	photo.hide_now()
 
 
 func _read(s: Dictionary) -> void:
