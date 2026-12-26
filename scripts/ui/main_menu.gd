@@ -38,9 +38,12 @@ func _ready() -> void:
 	_backdrop()
 	_title()
 	Session.solo = ""          # only the single-division page starts a battle of that mode
+	Session.short = ""         # only the list of short levels starts one of them
 	match Session.page:
 		"solo":
 			_solo()
+		"short":
+			_open(_short_page())
 		"choice":
 			_open(_choice_page())
 		"campaign":
@@ -87,6 +90,7 @@ func _title() -> void:
 	_menu.add_child(gap)
 	Look.main(_button(_menu, "new", "新战役", _new_battle))
 	_button(_menu, "solo", "单支部队：只带一个师", _solo)
+	_button(_menu, "short", "短关卡：十分钟一局", func() -> void: _open(_short_page()))
 	var slot := SaveFile.newest()
 	var b := _button(_menu, "continue", "继续上次", func() -> void:
 		Session.slot = slot
@@ -223,9 +227,42 @@ func _battle_page() -> Control:
 		if b["id"] != Session.LAST_AFTER:
 			continue
 		var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))       # the short fight stands beside the battles
-		grid.add_child(_card(w["card"]["date"], w["title"], "", w["card"]["text"], w["card"]["facts"], "选择" + w["title"], false, "last", func() -> void: get_tree().change_scene_to_file(Session.LAST), true))
+		grid.add_child(_card(w["card"]["date"], w["title"], _best_line(w), w["card"]["text"], w["card"]["facts"], "选择" + w["title"], false, "last", func() -> void: get_tree().change_scene_to_file(Session.LAST), true))
 	grid.add_child(_campaign_card())
 	a[1].add_child(_foot("单独打的各场分开存档，互不影响。四行仓库不存档。", _close))
+	return a[0]
+
+
+# ---- the short levels of about ten minutes, with stars (battles/short.json, scripts/core/stars.gd)
+
+## The best result of a short level in one line: its stars and how it went, or that it was never played.
+static func _best_line(level: Dictionary) -> String:
+	var b := Stars.best(level["id"])
+	if b.is_empty():
+		return "还没有打过　" + Stars.marks(0, level["goals"].size())
+	return "最好成绩 %s　%s" % [Stars.marks(b["stars"], level["goals"].size()), b["line"]]
+
+
+func _short_page() -> Control:
+	var a := _sheet(Vector2(1500, 0), "短关卡：十分钟一局")
+	var why := Look.text(Label.new(), "几个连守一座城、一栋楼，回合少、目标清楚。每一关有三个目标，做到一个得一颗星，记下最好的成绩。打完可以看历史上真实的经过。", 19, Look.DIM)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size.x = 1400
+	a[1].add_child(why)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	a[1].add_child(row)
+	for e: Dictionary in Session.shorts():
+		var d: Dictionary = e["level"]
+		var met: Array = Stars.best(d["id"]).get("met", [])          # the goals of the best game are filled in
+		var goals := ""
+		for i in d["goals"].size():
+			goals += "\n%s %s" % ["[color=#e8c060]★[/color]" if i < met.size() and met[i] else "☆", d["goals"][i]["text"]]
+		var c := _card(d["card"]["date"], d["title"], _best_line(d), d["card"]["text"] + "\n\n[color=#c9a24a]星级目标[/color]" + goals, d["card"]["facts"], "开始：" + d["title"], e["id"] == "baoshan", "short_" + e["id"], func() -> void:
+			Session.short = e["data"]
+			get_tree().change_scene_to_file(Session.LAST))
+		row.add_child(c)
+	a[1].add_child(_foot("短关卡不存档，也不影响战役和会战。", _close))
 	return a[0]
 
 

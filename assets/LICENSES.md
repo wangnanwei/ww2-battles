@@ -12,6 +12,7 @@
 | `battles/theatre/`（战区全图） | 上面两行的老地图，加上寶山、南翔两幅（同一套，斯坦福大学图书馆，<https://purl.stanford.edu/dh816hm9504>），苏州河以南和昆山一带用上面的美国陆军制图局地图。由 `tools/map_theatre/` 重画 | 底图为公有领域；画面为本项目自制 |
 | `battles/theatre/outer.webp`（战区全图东边到海、浦东） | 海岸线：Natural Earth 1:10m（公有领域），换算方法同上面的 region.json；纸面颜色取自本项目已画好的战区全图；由 `tools/map_theatre/outer.py` 生成 | 本项目自制 |
 | `battles/dachang_1937/sihang/ground.webp`（四行仓库） | 本项目自己画，由 `tools/sihang/paint.py` 生成；房屋是示意 | 本项目自制 |
+| `battles/baoshan_1937/ground.webp`（宝山县城） | 本项目自己画，由 `tools/baoshan/paint.py` 生成；城门、街巷、房屋的位置是示意 | 本项目自制 |
 | `assets/font_full.otf`、`assets/font.otf` | Noto Serif CJK SC Bold（思源宋体），只保留常用字，<https://github.com/notofonts/noto-cjk> | SIL Open Font License 1.1，可以商用 |
 | `assets/music/`（背景音乐） | 本项目自己作曲，由 `tools/make_music.py` 生成；乐器音色来自 FluidR3 GM（Frank Wen） | 乐曲为本项目自制；音色库为 MIT 授权，可以商用 |
 | `battles/shanghai_1937/region.json`（开场动画的海岸线） | Natural Earth 1:10m，<https://www.naturalearthdata.com/>；黄浦江上游手工简化 | 公有领域 |

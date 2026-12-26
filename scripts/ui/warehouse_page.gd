@@ -1,23 +1,21 @@
 extends Node2D
 ## The short fight at the Sihang Warehouse on one painted scene. The rules are in WarehouseState.
 
-const S := 0.62                ## size of counters and effects here, against the sample's
 const PANEL := 380.0
-const Z := 1.3                 ## the scene is shown this much enlarged,
-const CORNER := Vector2(60, 249)       ## with this point of it in the upper left corner
 const NIGHT := Color(0.58, 0.65, 0.83)
-const ZONES := {"west": Rect2(632, 520, 120, 176), "north": Rect2(760, 444, 268, 112), "roof": Rect2(764, 574, 124, 122), "inside": Rect2(900, 574, 130, 122), "gate": Rect2(690, 800, 340, 48)}
-const SPOTS := {
-	"west": [Vector2(676, 600), Vector2(676, 684), Vector2(722, 642), Vector2(722, 560)],
-	"north": [Vector2(812, 524), Vector2(900, 524), Vector2(984, 524), Vector2(856, 548)],
-	"roof": [Vector2(826, 636), Vector2(800, 688), Vector2(856, 688), Vector2(826, 664)],
-	"inside": [Vector2(964, 636), Vector2(936, 688), Vector2(996, 688), Vector2(964, 664)],
-	"gate": [Vector2(760, 842), Vector2(860, 842), Vector2(960, 842), Vector2(710, 842)]}
-const FOES := {"west": [Vector2(440, 560), Vector2(440, 660), Vector2(350, 610)], "north": [Vector2(690, 396), Vector2(840, 396), Vector2(980, 396)], "gate": [Vector2(520, 838), Vector2(420, 838), Vector2(1112, 470)]}
 const SAY := {"": "没有动静", "ok": "守得住", "tight": "吃紧", "bad": "会被冲破"}
 const SIGN := {"": "·", "ok": "○", "tight": "△", "bad": "×"}
 const TINT := {"": Color("8f866f"), "ok": Color("8fb7d6"), "tight": Color("e0b050"), "bad": Color("e0604a")}
 
+## Where things are on the painted scene, from the level's data ("scene"): the scene is shown `Z` times enlarged,
+## with the point `CORNER` of it in the upper left corner; counters and effects are `S` times the sample's size.
+var S := 0.62
+var Z := 1.3
+var CORNER := Vector2(60, 249)
+var ZONES: Dictionary = {}
+var SPOTS: Dictionary = {}
+var FOES: Dictionary = {}
+var scene: Dictionary
 var state: WarehouseState
 var data: Dictionary
 var buttons: Dictionary[String, Button] = {}
@@ -28,10 +26,12 @@ var fx := Fx.new()
 var _world := Node2D.new()
 var _men := Node2D.new()
 var _pieces: Dictionary[String, Piece] = {}
+var _ships: Array[Piece] = []
 var _flag: Piece
 var _signs := Control.new()
 var _title: Label
 var _sub: Label
+var _goals: RichTextLabel
 var _info: RichTextLabel
 var _news: RichTextLabel
 var _card := PanelContainer.new()
@@ -40,15 +40,33 @@ var _pop: Array[Dictionary] = []
 var _shake := 0.0
 
 
+static func _v(a: Array) -> Vector2:
+	return Vector2(a[0], a[1])
+
+
+func _read_scene() -> void:
+	scene = data["scene"]
+	S = float(scene["piece"])
+	Z = float(scene["zoom"])
+	CORNER = _v(scene["corner"])
+	for p: String in scene["zones"]:
+		var r: Array = scene["zones"][p]
+		ZONES[p] = Rect2(r[0], r[1], r[2], r[3])
+		SPOTS[p] = (scene["spots"][p] as Array).map(_v)
+	for p: String in scene["foes"]:
+		FOES[p] = (scene["foes"][p] as Array).map(_v)
+
+
 func _ready() -> void:
-	data = JSON.parse_string(FileAccess.get_file_as_string(Session.LAST_DATA))
+	data = JSON.parse_string(FileAccess.get_file_as_string(Session.short_data()))
+	_read_scene()
 	state = WarehouseState.new(data)
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	_world.scale = Vector2(Z, Z)
 	_world.position = -CORNER * Z
 	add_child(_world)
 	var g := Sprite2D.new()
-	g.texture = load("res://battles/dachang_1937/sihang/ground.webp")
+	g.texture = load(scene["ground"])
 	g.centered = false
 	g.scale = Vector2.ONE * 1920.0 / g.texture.get_width()
 	_world.add_child(g)
@@ -66,9 +84,22 @@ func _ready() -> void:
 	_flag.pole = 190
 	_flag.setup(Piece.CN, "", 200, 1)
 	_flag.scale = Vector2(S, S)
-	_flag.position = Vector2(932, 494)
+	_flag.position = _v(scene.get("flag", [0, 0]))
 	_flag.visible = false
 	_men.add_child(_flag)
+	for at: Array in scene.get("ships", []):        # the warships on the river, all the time
+		var ship := Piece.new()
+		ship.show_plate = false
+		ship.set_meta("no_tag", true)
+		ship.flag_at = Vector2(330, -52)
+		ship.flag_size = 44
+		ship.pole = 56
+		ship.setup(Piece.JP, "", 300, -1)
+		ship.add_art("units/jp_izumo", 182, 0, 12)
+		ship.scale = Vector2.ONE * S * 0.38
+		ship.position = _v(at)
+		_men.add_child(ship)
+		_ships.append(ship)
 	for u: Dictionary in data["units"]:
 		var p := _soldiers(true)
 		_men.add_child(p)
@@ -157,6 +188,10 @@ func _panel(to: Node) -> void:
 	bg.add_child(box)
 	_title = _label(box, "", 29)
 	_sub = _label(box, "", 17, Look.DIM)
+	_goals = Look.rich(RichTextLabel.new(), 15)
+	_goals.text = "[color=#c9a24a]星级目标[/color]\n" + "\n".join((data.get("goals", []) as Array).map(func(g: Dictionary) -> String: return "☆ " + g["text"]))
+	_goals.visible = data.has("goals")
+	box.add_child(_goals)
 	box.add_child(HSeparator.new())
 	for u: Dictionary in data["units"]:
 		_button(box, u["id"], u["name"], 40, func() -> void: _pick(u["id"]))
@@ -175,8 +210,8 @@ func _panel(to: Node) -> void:
 	_button(row, "how", "怎么打", 36, func() -> void:
 		if not busy:
 			_show("[font_size=28]怎么打[/font_size]\n\n" + data["how"]))
-	_button(row, "menu", "回主菜单", 36, func() -> void: get_tree().change_scene_to_file(Session.MENU))
-	_label(box, "这一段很短，不存档。", 14, Look.FAINT)
+	_button(row, "menu", "回主菜单", 36, _home)
+	_label(box, "这一段很短，不存档；最好的星级记在主菜单的“短关卡”里。", 14, Look.FAINT)
 
 
 func _card_box(to: Node) -> void:
@@ -197,14 +232,29 @@ func _card_box(to: Node) -> void:
 	v.add_child(row)
 	Look.main(_button(row, "ok", "继续", 46, _ok))
 	_button(row, "again", "再打一次", 46, func() -> void: get_tree().reload_current_scene())
-	_button(row, "home", "回主菜单", 46, func() -> void: get_tree().change_scene_to_file(Session.MENU))
+	_button(row, "history", "历史上", 46, func() -> void: _show(_history_text(), true))
+	_button(row, "result", "我的战局", 46, func() -> void: _show(_result, true))
+	_button(row, "hero", "", 46, _remember)
+	_button(row, "home", "回主菜单", 46, _home)
+
+
+## Back to the menu; from the list of short levels, back to that list, so the new stars can be seen.
+func _home() -> void:
+	if Session.short != "":
+		Session.page = "short"
+	get_tree().change_scene_to_file(Session.MENU)
 
 
 func _show(text: String, over := false) -> void:
 	_card_text.text = text
 	buttons["ok"].visible = not over
-	buttons["again"].visible = over
-	buttons["home"].visible = over
+	for k in ["again", "home"]:
+		buttons[k].visible = over
+	buttons["history"].visible = over and text != _history_text()
+	buttons["result"].visible = over and text != _result
+	var h := Heroes.one(data.get("hero", ""))
+	buttons["hero"].visible = over and not h.is_empty()
+	buttons["hero"].text = "纪念：" + str(h.get("name", ""))
 	_card.offset_top = -60
 	_card.offset_bottom = 60
 	_card.visible = true
@@ -224,41 +274,47 @@ func _tell() -> void:
 	_told = state.turn
 	var t := state.now()
 	var s := "[font_size=30]%s[/font_size]\n\n[color=#b8aa84]历史上[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [t["date"], t["text"], t["source"]]
-	if t.get("last", false):
+	if t.get("last", false) and data.has("withdraw"):
 		s += "\n\n[color=#c9a24a]撤退[/color]\n" + data["withdraw"]
+	elif t.get("last", false):
+		s += "\n\n[color=#c9a24a]最后一回合[/color]\n" + data["last_note"]
 	if t.get("flag", false):
 		_flag.visible = true
-		s = DayPicture.bbcode(DayPicture.find("sihang"), 720) + s
+	if t.has("picture"):
+		s = DayPicture.bbcode(DayPicture.find(t["picture"]), 720) + s
 	_show(s)
 
 
 func _update() -> void:
 	var t := state.now()
 	_title.text = t["date"]
-	_sub.text = "四行仓库　第%d回合，共%d回合\n被冲破 %d 次，满 %d 次就守不住" % [state.turn, data["turns"].size(), state.breaches, data["breaches"]]
+	_sub.text = "%s　第%d回合，共%d回合\n被冲破 %d 次，满 %d 次就守不住" % [data["place"], state.turn, data["turns"].size(), state.breaches, data["breaches"]]
+	if data.get("count_enemy", false):
+		_sub.text += "\n日军损失 %d 点" % int(state.enemy)
 	for u: Dictionary in data["units"]:
 		var id: String = u["id"]
-		buttons[id].text = "  %s　兵力 %d　%s" % [u["name"], state.strength[id], state.NAMES[state.post[id]] if state.strength[id] > 0 else "已失去战斗力"]
+		buttons[id].text = "  %s　兵力 %d　%s" % [u["name"], state.strength[id], state.names[state.post[id]] if state.strength[id] > 0 else "已失去战斗力"]
 		buttons[id].button_pressed = id == picked
 		buttons[id].disabled = busy or state.strength[id] <= 0 or state.result != ""
 	var s := "[color=#c9a24a]看到的日军[/color]"
-	for side in state.SIDES:
-		s += "\n%s　%s" % [state.NAMES[side], state.seen(side)]
-	if t["armor"]:
+	for side in state.sides:
+		s += "\n%s　%s" % [state.names[side], state.seen(side)]
+	if t.get("armor", false):
 		s += "\n有轻型战车，墙会破得更快。"
 	if int(t["guns"]) > 0:
-		s += "\n有炮，正对着西墙。西墙上的人会多挨打。"
-	if t["dig"]:
+		s += "\n" + data["guns_say"]
+	if int(t.get("air", 0)) > 0:
+		s += "\n有飞机，炸弹哪一处都可能落到。"
+	if t.get("dig", false):
 		s += "\n西边传来机器的声音，像在挖土。"
 	if picked != "":
-		s = "[color=#8fb7d6]点楼上的一个位置，把%s调过去。[/color]\n[font_size=15][color=#8f866f]%s[/color][/font_size]\n\n" % [_unit(picked)["name"], _unit(picked)["note"]] + s
+		s = "[color=#8fb7d6]点" + data.get("where", "楼上") + "的一个位置，把%s调过去。[/color]\n[font_size=15][color=#8f866f]%s[/color][/font_size]\n\n" % [_unit(picked)["name"], _unit(picked)["note"]] + s
 	_info.text = s
 	buttons["end"].disabled = busy or state.result != ""
-	buttons["end"].text = "下令撤退" if state.is_last() else "结束回合"
+	buttons["end"].text = "下令撤退" if state.is_last() and data.get("end", "cross") == "cross" else "结束回合"
 	_world.modulate = NIGHT if t["night"] else Color.WHITE
 	SoundDesk.of(get_tree()).play("night" if t["night"] else "day")
-	# the Suzhou Creek is right below the building; the guns are near, the city around is burning
-	SoundDesk.of(get_tree()).ambience({"water": 0.6, "wind": 0.3, "insects": 0.5, "guns": 0.7} if t["night"] else {"water": 0.6, "wind": 0.6, "guns": 0.9})
+	SoundDesk.of(get_tree()).ambience(scene["ambience"]["night" if t["night"] else "day"])
 	_signs.queue_redraw()
 
 
@@ -270,11 +326,11 @@ func _unit(id: String) -> Dictionary:
 
 
 func _arrange(moving := false) -> void:
-	for p in state.POSTS:
+	for p in state.posts:
 		var i := 0
 		for id in state.at(p):
 			var to: Vector2 = SPOTS[p][i]
-			_pieces[id].facing = -1.0 if p in ["west", "gate"] else 1.0
+			_pieces[id].facing = -1.0 if p in scene["face_left"] else 1.0
 			_pieces[id].art.scale.x = _pieces[id].facing
 			if moving and settings.speed < 2:
 				create_tween().tween_property(_pieces[id], "position", to, 0.35).set_trans(Tween.TRANS_SINE)
@@ -342,7 +398,7 @@ func _end() -> void:
 	busy = true
 	picked = ""
 	var night: bool = state.now()["night"]
-	var armor: bool = state.now()["armor"]
+	var armor: bool = state.now().get("armor", false)
 	var was := state.strength.duplicate()
 	var events := state.play()
 	_update_while(night)
@@ -387,14 +443,16 @@ func _line(e: Dictionary) -> String:
 	var n := _lost(e) if e.has("lost") else ""
 	match e["k"]:
 		"guns":
-			return "日军炮击西墙" + ("，" + n if n != "" else "")
+			return data["guns_line"] + ("，" + n if n != "" else "")
+		"air":
+			return "日军飞机轰炸" + ("，" + n if n != "" else "，没有伤亡")
 		"dig":
 			return "楼里的人听出地道的方向，把它堵住了" if e["found"] else "[color=#e0b050]没人听到地道，西墙脚下被炸开[/color]"
 		"repair":
-			return "%s把%s修好 %d 点" % [_unit(e["id"])["name"], state.NAMES[e["side"]], e["n"]]
+			return "%s把%s修好 %d 点" % [_unit(e["id"])["name"], state.names[e["side"]], e["n"]]
 		"cross":
 			return "%s过桥%s" % [_unit(e["id"])["name"], "，损失%d" % e["lost"][e["id"]] if not (e["lost"] as Dictionary).is_empty() else ""]
-	var t: String = "[color=#e0604a]%s被冲破，又把日军打了出去[/color]" % state.NAMES[e["side"]] if e["broke"] else state.NAMES[e["side"]] + "打退了日军"
+	var t: String = "[color=#e0604a]%s被冲破，又把日军打了出去[/color]" % state.names[e["side"]] if e["broke"] else state.names[e["side"]] + "打退了日军"
 	return t + ("，" + n if n != "" else "")
 
 
@@ -402,22 +460,44 @@ func _act(e: Dictionary, armor: bool) -> void:
 	SoundDesk.of(get_tree()).hush()
 	match e["k"]:
 		"guns":
+			var r: Array = scene["guns"]["hit"]
 			for i in 5:
-				var hit := Vector2(628 + fx.rng.randf_range(-6, 26), fx.rng.randf_range(520, 690)) / S
+				var hit := Vector2(r[0] + fx.rng.randf_range(0, r[2]), r[1] + fx.rng.randf_range(0, r[3])) / S
 				if i % 2 == 0:
-					fx.sound("howitzer", -9)
+					if _ships.is_empty():
+						fx.sound("howitzer", -9)
+					else:            # a ship fires
+						var ship := _ships[i % _ships.size()]
+						fx.muzzle((ship.position + Vector2(-275, -70) * ship.scale.x) / S, Vector2(-1, -0.2), 30, 4)
+						fx.sound("naval", -8)
 				await _wait(0.16)
 				fx.explosion(hit, 80, Color(0.4, 0.37, 0.3))
 				fx.sound("explosion", -5)
 				await _wait(0.16)
-			_number(Vector2(680, 560), e)
+			_number(_v(scene["guns"]["number"]), e)
 			await _wait(0.6)
+		"air":
+			fx.sound("whistle", -6, 1.15)
+			await _wait(0.5)
+			var spots: Array[Vector2] = []
+			for p: String in ZONES:
+				if not state.at(p).is_empty():
+					spots.append((ZONES[p] as Rect2).get_center())
+			for i in 4:
+				var at: Vector2 = spots[i % spots.size()] if not spots.is_empty() else (ZONES.values()[0] as Rect2).get_center()
+				fx.explosion((at + Vector2(fx.rng.randf_range(-50, 50), fx.rng.randf_range(-40, 40))) / S, 70)
+				fx.sound("explosion", -5)
+				await _wait(0.2)
+			if not spots.is_empty():
+				_number(spots[0], e)
+			await _wait(0.5)
 		"dig":
+			var at := _v(scene["dig"])
 			if e["found"]:
-				fx.puff(Vector2(600, 620) / S, Vector2(0, -20), 12, 60, 1.0, Color(0.5, 0.45, 0.36, 0.7))
-				_pop.append({"at": Vector2(600, 600), "text": "地道被堵住", "t": 0.0})
+				fx.puff(at / S, Vector2(0, -20), 12, 60, 1.0, Color(0.5, 0.45, 0.36, 0.7))
+				_pop.append({"at": at + Vector2(0, -20), "text": "地道被堵住", "t": 0.0})
 			else:
-				fx.explosion(Vector2(618, 630) / S, 130)
+				fx.explosion((at + Vector2(18, 10)) / S, 130)
 				fx.sound("explosion", 0, 0.8)
 			await _wait(0.9)
 		"repair":
@@ -440,9 +520,10 @@ func _fight(e: Dictionary, armor: bool) -> void:
 	var foes: Array[Piece] = []
 	var many: int = 1 if e["size"] < 8 else 2 if e["size"] < 13 else 3
 	for i in many:
-		var f := _soldiers(false, armor and i == 1 and side != "west")
+		var f := _soldiers(false, armor and i == 1 and not side in scene["no_cars"])
 		f.position = FOES[side][i]
-		f.facing = -1.0 if side == "gate" and i == 2 else 1.0
+		var a: Array = scene["foes"][side][i]
+		f.facing = float(a[2]) if a.size() > 2 else 1.0
 		f.art.scale.x = f.facing
 		f.modulate.a = 0.0
 		_men.add_child(f)
@@ -450,7 +531,7 @@ func _fight(e: Dictionary, armor: bool) -> void:
 		foes.append(f)
 	await _wait(0.3)
 	var mine: Array[Piece] = []
-	for id in state.at(side) + state.at("roof"):
+	for id in state.at(side) + (state.at(state.support) if state.support != "" else []):
 		mine.append(_pieces[id])
 	for i in 13:
 		var a := foes[i % foes.size()]
@@ -461,7 +542,7 @@ func _fight(e: Dictionary, armor: bool) -> void:
 		if i == 8:
 			_number((ZONES[side] as Rect2).get_center(), e)
 			if e["broke"] or e["wall"] > 0:
-				fx.explosion(((ZONES[side] as Rect2).get_center() + {"west": Vector2(-64, 0), "north": Vector2(0, -44), "gate": Vector2(-120, -10)}[side]) / S, 70 if e["broke"] else 44)
+				fx.explosion(((ZONES[side] as Rect2).get_center() + _v(scene["breach"][side])) / S, 70 if e["broke"] else 44)
 				fx.sound("explosion", -6)
 		await _wait(0.12)
 	for f in foes:
@@ -476,22 +557,24 @@ func _shoot(p: Piece, to: Vector2) -> void:
 	var hit := (to + Vector2(fx.rng.randf_range(-34, 34), fx.rng.randf_range(-44, 6))) / S
 	fx.muzzle(from, (hit - from).normalized(), 24, 2)
 	fx.tracer(from, hit)
-	fx.sound("mg" if p == _pieces["mg"] else "rifle1" if fx.rng.randf() < 0.5 else "rifle2", -9)
+	fx.sound("mg" if p == _pieces.get("mg") else "rifle1" if fx.rng.randf() < 0.5 else "rifle2", -9)
 	p.kick(-1, 0, 2.5)
 
 
 ## Out of the door, along the road and over the bridge.
 func _cross(e: Dictionary) -> void:
 	var p := _pieces[e["id"]]
+	var c: Dictionary = scene["cross"]
 	p.facing = 1.0
 	p.art.scale.x = 1.0
-	p.position = Vector2(830, 840)
+	p.position = _v(c["door"])
 	var t := create_tween()
-	t.tween_property(p, "position", Vector2(1106, 846), 0.7)
-	t.tween_property(p, "position", Vector2(1112, 1046), 0.65)
+	var path: Array = c["path"]
+	t.tween_property(p, "position", _v(path[0]), 0.7)
+	t.tween_property(p, "position", _v(path[1]), 0.65)
 	for i in 6:
-		var from := Vector2(1010 - i * 60, 392) / S
-		fx.tracer(from, (Vector2(1112, 870 + i * 22) + Vector2(fx.rng.randf_range(-40, 40), 0)) / S)
+		var from := (_v(c["fire"]) - Vector2(i * 60, 0)) / S
+		fx.tracer(from, (Vector2(path[1][0], path[0][1] + 24 + i * 22) + Vector2(fx.rng.randf_range(-40, 40), 0)) / S)
 		fx.sound("mg", -10)
 		await _wait(0.2)
 	_number(p.position, e)
@@ -499,14 +582,61 @@ func _cross(e: Dictionary) -> void:
 	p.visible = false
 
 
+var _result := ""          ## the text of the end card
+var met: Array[bool] = []     ## which goals this game met
+var new_best := false
+
+
 func _finish(_was: Dictionary) -> void:
 	var n := state.total()
 	var w: Dictionary = data["ends"]
-	var s := "[font_size=36]%s[/font_size]\n%s\n" % ["奉命撤出" if state.result == "held" else "没有守住", w["held"] if state.result == "held" else w["lost"]]
-	s += "\n[color=#c9a24a]你的战局[/color]\n守到%s，剩下兵力 %d / %d，日军冲破 %d 次。\n" % [state.now()["date"], n, int(data["strength"]) * state.strength.size(), state.breaches]
-	s += "\n[color=#c9a24a]历史上[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s\n兵力点数是游戏里的数字。这一段不改变大场那一场的胜负。[/color][/font_size]" % [w["history"], w["source"]]
+	var held := state.result == "held"
+	var s := "[font_size=36]%s[/font_size]\n%s\n" % [w.get("held_title", "奉命撤出") if held else w.get("lost_title", "没有守住"), w["held"] if held else w["lost"]]
+	s += "\n[color=#c9a24a]你的战局[/color]\n"
+	s += ("守到%s，" if held else "在%s失守，") % state.now()["date"]
+	s += "守住了%d个回合，共%d个。剩下兵力 %d / %d，日军冲破 %d 次" % [state.held_turns(), data["turns"].size(), n, int(data["strength"]) * state.strength.size(), state.breaches]
+	if data.get("count_enemy", false):
+		s += "，日军损失 %d 点" % int(state.enemy)
+	s += "。\n"
+	var goals: Array = data.get("goals", [])
+	if not goals.is_empty():
+		met = Stars.check(goals, state.score())
+		var before := Stars.best(data["id"])
+		var line := "%s%s，剩下兵力%d" % ["守到" if held else "在", str(state.now()["date"]).replace("　", "") + ("" if held else "失守"), n]
+		if data.get("count_enemy", false):
+			line += "，日军损失%d点" % int(state.enemy)
+		new_best = Stars.record(data["id"], met, line) and Stars.count(met) > int(before.get("stars", -1))
+		s += "\n[font_size=44][color=#e8c060]%s[/color][/font_size]%s\n" % [Stars.marks(Stars.count(met), goals.size()), "　[color=#8fb7d6]新的最好成绩[/color]" if new_best else ""]
+		for i in goals.size():
+			s += "%s %s\n" % ["[color=#e8c060]★[/color]" if met[i] else "[color=#8f866f]☆[/color]", goals[i]["text"] if met[i] else "[color=#8f866f]%s（没有做到）[/color]" % goals[i]["text"]]
+	s += "\n[font_size=15][color=#8f866f]兵力点数和星级是游戏里的设定。按“历史上”看1937年真实的经过。[/color][/font_size]"
+	_result = s
 	SoundDesk.of(get_tree()).play("menu")
 	_show(s, true)
+
+
+## What really happened, with the sources and, when it was downloaded, a photograph of 1937.
+func _history_text() -> String:
+	var w: Dictionary = data["ends"]
+	var s := "[font_size=32]历史上[/font_size]\n\n"
+	if data.has("photo") and OldPhoto.has(data["photo"]):
+		s += OldPhoto.bbcode(data["photo"], 600)
+	s += "%s\n\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [w["history"], w["source"]]
+	for src: Array in w.get("sources", []):
+		s += "\n[font_size=14][color=#8fb7d6]%s[/color][/font_size]" % src[1]
+	if data["id"] == "sihang":
+		s += "\n[font_size=15][color=#8f866f]这一段不改变大场那一场的胜负。[/color][/font_size]"
+	return s
+
+
+## The page in memory of the commander (scripts/ui/memorial.gd).
+func _remember() -> void:
+	var h := Heroes.one(data.get("hero", ""))
+	if h.is_empty() or get_node_or_null("Memorial"):
+		return
+	var m := Memorial.new([h])
+	m.name = "Memorial"
+	add_child(m)
 
 
 # ---- posts, marks and numbers
@@ -521,8 +651,8 @@ func _paint() -> void:
 	for p: String in ZONES:
 		var r := Rect2(_m(ZONES[p].position), ZONES[p].size * Z)
 		var open := picked != "" and not busy
-		var o := state.outlook(p) if p in state.SIDES else ""
-		var col: Color = Color("f0d890") if open else TINT[o] if p in state.SIDES else Color("b8aa84")
+		var o := state.outlook(p) if p in state.sides else ""
+		var col: Color = Color("f0d890") if open else TINT[o] if p in state.sides else Color("b8aa84")
 		if open:
 			_signs.draw_rect(r, Color(0.94, 0.85, 0.56, 0.16))
 		_signs.draw_rect(r, Color(0, 0, 0, 0.5), false, 5.0)
@@ -532,26 +662,27 @@ func _paint() -> void:
 		if q.visible:
 			_tag(_m(q.position + Vector2(0, 13)), "%s %d" % [_unit(id)["name"].replace("第", ""), state.strength[id]], id == picked)
 	for p: String in ZONES:
-		var o := state.outlook(p) if p in state.SIDES else ""
-		var t: String = state.NAMES[p]
-		if p in state.SIDES:
+		var o := state.outlook(p) if p in state.sides else ""
+		var t: String = state.names[p]
+		if p in state.sides:
 			t += " %d/%d" % [state.wall[p], int(data["wall"])]
 			if not busy:
 				t += "　%s %s" % [SIGN[o], SAY[o]]
-		elif p == "roof":
-			t += "　照应三面"
-		else:
-			t += "　修墙"
+		elif p == state.support and p != "inside":
+			t += "　" + scene["support_tag"]
+		elif p == "inside":
+			t += "　" + (scene["support_tag"] + "，" if p == state.support else "") + scene["inside_tag"]
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 18
-		var at: Vector2 = {"west": _m(Vector2(616, 594)) - Vector2(w, 0), "north": _m(Vector2(894, 408)) - Vector2(w * 0.5, 0), "roof": _m(Vector2(826, 702)) - Vector2(w * 0.5, 0), "inside": _m(Vector2(965, 702)) - Vector2(w * 0.5, 0), "gate": _m(Vector2(860, 856)) - Vector2(w * 0.5, 0)}[p]
+		var tag: Array = scene["tags"][p]
+		var at: Vector2 = _m(_v(tag)) - Vector2(w if tag[2] == "right" else 0.0 if tag[2] == "left" else w * 0.5, 0)
 		_signs.draw_rect(Rect2(at, Vector2(w, 27)), Color(0.1, 0.095, 0.085, 0.92))
-		_signs.draw_rect(Rect2(at, Vector2(w, 27)), TINT[o] if p in state.SIDES else Look.EDGE, false, 1.5)
+		_signs.draw_rect(Rect2(at, Vector2(w, 27)), TINT[o] if p in state.sides else Look.EDGE, false, 1.5)
 		_signs.draw_string(f, at + Vector2(9, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Look.PAPER)
-	for k: Array in [["交通银行仓库", Vector2(320, 484), 24], ["闸北（已被日军占领）", Vector2(545, 290), 26], ["公共租界", Vector2(1196, 640), 24], ["公共租界", Vector2(420, 1046), 24], ["苏州河", Vector2(620, 940), 28], ["新垃圾桥", Vector2(1196, 940), 20], ["西藏路", Vector2(1112, 720), 20], ["光复路", Vector2(330, 834), 20]]:
-		var w := f.get_string_size(k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, k[2]).x
-		var at: Vector2 = _m(k[1]) + Vector2(-w * 0.5, k[2] * 0.36)
-		_signs.draw_string_outline(f, at, k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, k[2], 8, Color(0.08, 0.09, 0.09, 0.75))
-		_signs.draw_string(f, at, k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, k[2], Color("d5e4e4") if k[0] == "苏州河" else Color("efe6cd"))
+	for k: Array in scene["labels"]:
+		var w := f.get_string_size(k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, k[3]).x
+		var at: Vector2 = _m(Vector2(k[1], k[2])) + Vector2(-w * 0.5, k[3] * 0.36)
+		_signs.draw_string_outline(f, at, k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, k[3], 8, Color(0.08, 0.09, 0.09, 0.75))
+		_signs.draw_string(f, at, k[0], HORIZONTAL_ALIGNMENT_LEFT, -1, k[3], Color("d5e4e4") if k.size() > 4 else Color("efe6cd"))
 	for p in _pop:
 		var u: float = p["t"] / 1.9
 		var a := clampf((1.0 - u) * 3.0, 0.0, 1.0)
