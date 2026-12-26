@@ -82,7 +82,68 @@ static func load_battle(folder: String, p_seed := 0, course := "history") -> Bat
 	s.support.assign(d["support"])
 	for u: Dictionary in d["units"]:
 		s.units.append(BattleUnit.from_data(u))
+	s._armies(folder.get_base_dir() + "/armies.json")
 	return s if s.use_variant(course) else null
+
+
+## Which army each unit belonged to, and what it was good at. Only the Chinese side's ratings change the fighting:
+## the Japanese strength is already in the rules of each battle.
+func _armies(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not d is Dictionary:
+		return
+	var mine: Dictionary = d["units"].get(battle, {})
+	for u in units:
+		if not mine.has(u.id):
+			continue
+		var m: Dictionary = mine[u.id]
+		var a: Dictionary = d["armies"][m["army"]]
+		u.army = m["army"]
+		u.army_name = a["name"]
+		u.good = m.get("good", a.get("good", ""))
+		u.weak = m.get("weak", a.get("weak", ""))
+		u.why = m.get("why", "")
+		if u.side == PLAYER:
+			u.fire = int(a["fire"])
+			u.hold = int(a["hold"])
+			u.speed = int(a["move"])
+			u.night = int(a["night"])
+	# the ratings tell the Chinese units apart within one battle; the battle as a whole stays as it was tuned
+	var mine_side := units.filter(func(u: BattleUnit) -> bool: return u.side == PLAYER)
+	for k: String in ["fire", "hold", "night"]:
+		_mean[k] = mine_side.reduce(func(t: float, u: BattleUnit) -> float: return t + u.get(k), 0.0) / maxi(1, mine_side.size())
+
+
+## Every unit fights as an ordinary one: for tests of the other rules.
+func plain_armies() -> void:
+	for u in units:
+		u.fire = 2
+		u.hold = 2
+		u.night = 2
+	_mean = {"fire": 2.0, "hold": 2.0, "night": 2.0}
+
+
+const SKILL := 0.08            ## one step of a rating, up or down
+var _mean := {"fire": 2.0, "hold": 2.0, "night": 2.0}    ## the Chinese average in this battle
+
+
+## The unit's own weight in a fight: firepower, and by night its skill in the dark.
+func skill(u: BattleUnit) -> float:
+	if u.side != PLAYER:
+		return 1.0
+	var m: float = 1.0 + SKILL * (u.fire - float(_mean["fire"]))
+	return m * (1.0 + SKILL * (u.night - float(_mean["night"]))) if is_night() else m
+
+
+## Share of the damage that a unit takes.
+func toughness(u: BattleUnit) -> float:
+	return 1.0 if u.side != PLAYER else 1.0 - SKILL * (u.hold - float(_mean["hold"]))
+
+
+func move_bonus(u: BattleUnit) -> int:
+	return 0          # tried +1 for the fast armies: it upset the third battle, so speed is only told, not counted
 
 
 ## Sets everything up for one course of events: "history" or a "what if". The dates of the reinforcements stay the same.
@@ -228,7 +289,7 @@ func infantry_beside(c: Vector2i, side: String, except: BattleUnit = null) -> bo
 
 
 func full_move(u: BattleUnit) -> int:
-	return BattleUnit.KINDS[u.kind]["move"] - (1 if is_night() else 0)
+	return BattleUnit.KINDS[u.kind]["move"] - (1 if is_night() else 0) + move_bonus(u)
 
 
 func place_at(c: Vector2i) -> String:
@@ -475,7 +536,7 @@ func _take(u: BattleUnit) -> String:
 
 ## Damage before chance. The defender's works halve it; a vehicle without infantry beside it takes half as much again.
 func _force(base: float, strength: int, target: BattleUnit, cover_share := 1.0) -> float:
-	var x: float = base * strength / 10.0 * (1.0 - terrain(target.cell)["cover"] / 100.0 * cover_share)
+	var x: float = base * strength / 10.0 * (1.0 - terrain(target.cell)["cover"] / 100.0 * cover_share) * toughness(target)
 	if not fort_for(target.cell, target.side).is_empty():
 		x *= 0.5
 	if target.is_vehicle() and not infantry_beside(target.cell, target.side, target):
@@ -493,11 +554,11 @@ func _range(x: float, cap: int) -> Array[int]:
 
 ## The attacker has left its cover, so its own ground helps it only half as much.
 func _attack_force(u: BattleUnit, o: BattleUnit) -> float:
-	return _force(u.power_against(o), u.strength, o)
+	return _force(u.power_against(o) * skill(u), u.strength, o)
 
 
 func _answer_force(u: BattleUnit, o: BattleUnit) -> float:
-	return _force(o.power_against(u), o.strength, u, 0.5)
+	return _force(o.power_against(u) * skill(o), o.strength, u, 0.5)
 
 
 func can_attack(u: BattleUnit) -> bool:

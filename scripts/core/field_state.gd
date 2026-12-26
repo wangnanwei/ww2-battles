@@ -46,7 +46,7 @@ func restore_deployment() -> void:
 # ---- day and night
 
 func full_move(u: BattleUnit) -> int:
-	return BattleUnit.KINDS[u.kind]["move"] - (1 if is_night() and u.side == ENEMY else 0)
+	return BattleUnit.KINDS[u.kind]["move"] - (1 if is_night() and u.side == ENEMY else 0) + move_bonus(u)
 
 
 ## Chinese infantry attacking in the dark.
@@ -58,7 +58,7 @@ func _attack_force(u: BattleUnit, o: BattleUnit) -> float:
 	if not is_raid(u):
 		return super(u, o)
 	# in the dark works do not help the defender, and houses and hedges only half as much
-	return _force(u.power_against(o), u.strength, o, float(_f["raid_cover"])) * (1.0 if fort_for(o.cell, o.side).is_empty() else 2.0)
+	return _force(u.power_against(o) * skill(u), u.strength, o, float(_f["raid_cover"])) * (1.0 if fort_for(o.cell, o.side).is_empty() else 2.0)
 
 
 func _answer_force(u: BattleUnit, o: BattleUnit) -> float:

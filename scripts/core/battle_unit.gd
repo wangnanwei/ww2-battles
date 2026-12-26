@@ -33,6 +33,16 @@ var moved := false
 var tired := false        ## too weak to attack until it has rested
 var arrived := false
 var cancelled := false
+## What kind of army it was and what that meant, from battles/armies.json: 1 weak, 2 ordinary, 3 strong.
+var army := ""
+var army_name := ""
+var fire := 2             ## firepower: what its attacks and its answer do
+var hold := 2             ## toughness: how much of what hits it it takes
+var speed := 2            ## 3: one more move, 1: one less
+var night := 2            ## fighting in the dark
+var good := ""            ## what the player is told it is good at
+var weak := ""
+var why := ""
 
 
 static func from_data(d: Dictionary) -> BattleUnit:

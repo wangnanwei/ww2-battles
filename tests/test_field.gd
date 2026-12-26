@@ -15,7 +15,9 @@ func check(ok: bool, what: String) -> void:
 
 
 func _new(course := "history") -> FieldState:
-	return BattleState.load_battle(F, 7, course)
+	var s: FieldState = BattleState.load_battle(F, 7, course)
+	s.plain_armies()
+	return s
 
 
 func _init() -> void:

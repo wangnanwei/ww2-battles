@@ -965,6 +965,7 @@ func _unit_text(u: BattleUnit) -> String:
 		t += "　移动 %d / %d%s" % [u.left, state.full_move(u), "　已行动" if u.acted else ""]
 	else:
 		t += "　移动 %d" % state.full_move(u)
+	t += _army_text(u)
 	if u.tired:
 		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)
@@ -978,6 +979,23 @@ func _unit_text(u: BattleUnit) -> String:
 		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
 	t += "\n[font_size=15][color=#8f866f]%s【%s】[/color][/font_size]" % [u.note, u.tag]
 	return t + Stories.text(stories, u, 16)
+
+
+## Which army it was, what it is good and weak at; for the Chinese also the four ratings that change the fighting.
+func _army_text(u: BattleUnit) -> String:
+	if u.army_name == "":
+		return ""
+	var t := "\n[color=#c9a24a]%s[/color]" % u.army_name
+	if u.good != "":
+		t += "　[color=#8fb7d6]擅长[/color] %s" % u.good
+	if u.weak != "":
+		t += "　[color=#d9a441]弱点[/color] %s" % u.weak
+	if u.side == BattleState.PLAYER:
+		var dots := func(n: int) -> String: return "●".repeat(n) + "○".repeat(3 - n)
+		t += "\n[font_size=16]火力 %s　防守 %s　夜战 %s[/font_size]" % [dots.call(u.fire), dots.call(u.hold), dots.call(u.night)]
+	if u.why != "":
+		t += "\n[font_size=14][color=#8f866f]%s[/color][/font_size]" % u.why
+	return t
 
 
 func _cell_text(c: Vector2i, p: Dictionary) -> String:

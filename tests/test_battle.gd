@@ -167,6 +167,7 @@ func _put(s: BattleState, id: String, c: Vector2i, strength := 10) -> BattleUnit
 
 func _bare() -> BattleState:
 	var s := BattleState.load_battle(F, 7)
+	s.plain_armies()
 	s.start()
 	for u in s.units:
 		if u.on_map():
