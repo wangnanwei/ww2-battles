@@ -8,7 +8,8 @@ extends Node2D
 
 var state: BattleState
 var traces: Traces
-var _houses: Dictionary[Vector2i, PackedInt32Array] = {}   ## cell -> six numbers a house: x, y, length, depth, angle (1/1000 rad), kind
+var art: MapArt                                              ## the houses as drawn (scripts/ui/map_art.gd): wrecked ones are taken away there
+var _houses: Dictionary[Vector2i, PackedInt32Array] = {}   ## cell -> seven numbers a house: x, y, length, depth, angle (1/1000 rad), kind, its place in houses.json
 var _drawn: Dictionary[Vector2i, Array] = {}               ## cell -> [node, damage painted]
 
 
@@ -17,7 +18,9 @@ func setup(folder: String) -> bool:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(folder + "/houses.json")) if FileAccess.file_exists(folder + "/houses.json") else null
 	if not raw is Dictionary or not raw.get("houses") is Array:
 		return false
+	var index := -1
 	for h: Variant in raw["houses"]:
+		index += 1
 		if not h is Array or h.size() < 6:
 			continue
 		var c := state.map.cell_at(Vector2(h[0], h[1]))
@@ -27,7 +30,11 @@ func setup(folder: String) -> bool:
 			_houses[c] = PackedInt32Array()
 		for k in 6:
 			_houses[c].append(int(h[k]))
+		_houses[c].append(index)
 	return true
+
+
+const N := 7          ## numbers a house in _houses
 
 
 ## How hard a cell has been hit: two for each shell, one for each fight, and the most when the rules call it a ruin.
@@ -50,7 +57,7 @@ func count() -> Vector2i:
 	for c in _drawn:
 		var s := shares(_drawn[c][1])
 		var hs := _houses[c]
-		for i in range(0, hs.size(), 6):
+		for i in range(0, hs.size(), N):
 			var t := _stage(hs, i, s)
 			n.x += 1 if t >= 1 else 0
 			n.y += 1 if t == 2 else 0
@@ -67,6 +74,7 @@ func refresh() -> void:
 		if not now.has(c):
 			_drawn[c][0].queue_free()
 			_drawn.erase(c)
+			_show(c, Vector2.ZERO)
 	for c in now:
 		if _drawn.has(c) and _drawn[c][1] == now[c]:
 			continue
@@ -76,6 +84,16 @@ func refresh() -> void:
 		n.draw.connect(_paint.bind(n, c, now[c]))
 		add_child(n)
 		_drawn[c] = [n, now[c]]
+		_show(c, shares(now[c]))
+
+
+## Tells the drawn houses of a cell what became of them.
+func _show(c: Vector2i, s: Vector2) -> void:
+	if art == null:
+		return
+	var hs := _houses[c]
+	for i in range(0, hs.size(), N):
+		art.house_stage(hs[i + 6], _stage(hs, i, s))
 
 
 static func _luck(x: int, y: int, k: float) -> float:
@@ -97,7 +115,7 @@ const BITS: Array[Color] = [Color(0.5, 0.48, 0.44), Color(0.68, 0.66, 0.6), Colo
 func _paint(n: Node2D, c: Vector2i, d: int) -> void:
 	var s := shares(d)
 	var hs := _houses[c]
-	for i in range(0, hs.size(), 6):
+	for i in range(0, hs.size(), N):
 		var stage := _stage(hs, i, s)
 		if stage == 0:
 			continue

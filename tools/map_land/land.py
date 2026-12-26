@@ -1,4 +1,7 @@
-"""Makes the painted battlefields look like the Jiangnan water country: creeks and rivers with banks, reeds and willows and
+"""2026-12-26: replaced by tools/map_art/paint.py, which paints the maps anew and uses this file's way of finding the water
+and the houses. Running this script now would put back the older picture (and a houses.json without map/objects.bin).
+
+Makes the painted battlefields look like the Jiangnan water country: creeks and rivers with banks, reeds and willows and
 water that is deeper in the middle; villages and towns of white-walled houses with dark tile roofs, a little denser than before.
 
 It works on the pictures the older map scripts painted (tools/map, tools/map_luodian, tools/map_dachang, tools/map_hangzhouwan),

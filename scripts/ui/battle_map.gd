@@ -19,6 +19,7 @@ var traces := Traces.new()
 var land := LandFx.new()        ## water that glints, wet ground in the rain: scripts/ui/land_fx.gd
 var ruins := Ruins.new()        ## houses wrecked where the fighting was: scripts/ui/ruins.gd
 var weather := Weather.new()    ## rain on the days the history gives rain: scripts/ui/weather.gd
+var camps := Camps.new()        ## trenches, tents and fires where units hold their ground: scripts/ui/camps.gd
 var units := UnitLayer.new()
 var cam := MapCamera.new()
 var over := MapOverlay.new()
@@ -74,17 +75,24 @@ func _ready() -> void:
 	ai = BattleAI.for_battle(state)
 	SoloPlay.setup(self)
 	add_child(_world)
+	ground.with_art = true
 	ground.setup(Session.folder() + "/map", map.size)
 	_world.add_child(ground)
 	land.setup(Session.folder() + "/map", map.size)
 	land.motion = settings.motion
 	_world.add_child(land)
+	if ground.take_art():           # the houses and trees stand above the water's glint: scripts/ui/map_art.gd
+		_world.add_child(ground.art)
 	scars.state = state
 	_world.add_child(scars)
 	ruins.state = state
 	ruins.traces = traces
+	ruins.art = ground.art
 	ruins.setup(Session.folder() + "/map")
 	_world.add_child(ruins)
+	camps.state = state
+	camps.chronicle = func() -> Chronicle: return chronicle
+	_world.add_child(camps)
 	traces.state = state
 	traces.flashes = settings.flashes
 	_world.add_child(traces)
@@ -187,6 +195,7 @@ func _refresh() -> void:
 	units.refresh()
 	scars.refresh()
 	ruins.refresh()
+	camps.refresh()
 	traces.refresh(state.phase != BattleState.Phase.DEPLOY and state.is_night())
 	if _hq_whole:
 		var hf: Dictionary = state.forts.get(map.place(state.texts["landmark"]["place"])["cell"], {})
