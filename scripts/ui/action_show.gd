@@ -333,6 +333,9 @@ func _fight(e: Dictionary) -> void:
 			layer.thin(u.id)
 	if e["fort"] > 0:
 		fx.explosion(b.position / S + Vector2(-20, -60), 34, Color(0.36, 0.33, 0.28), false)
+	for u: BattleUnit in [ua, ub]:
+		if not u.is_vehicle():
+			layer.at_ease(u.id, 0.8)
 	await _wait(0.45)
 	if e["dead"]:
 		await _rout(ub.id, a.position)
@@ -387,7 +390,8 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0) -> void:
 				p.kick(0, 4, 1)
 				await _wait(0.085)
 		return
-	var men := layer.men(u.id)
+	layer.aim(u.id)             # the men at rest raise their rifles (unit_layer.gd); they lower them after the fight
+	var men := layer.shooters(u.id)
 	var marks := _marks(foe)
 	var armor := layer.is_vehicle(foe)
 	if men.is_empty():
@@ -395,7 +399,8 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0) -> void:
 	fx.sound("volley", -4 - (1.0 - share) * 6.0, fx.rng.randf_range(0.94, 1.04))
 	var gun := men.size() >= 9         # a light machine gun with the company
 	if gun:
-		_burst(men[men.size() / 2], marks, armor, 0.12 + fx.rng.randf_range(0.0, 0.15))
+		var g := layer.gunner(u.id)
+		_burst(g if g else men[men.size() / 2], marks, armor, 0.12 + fx.rng.randf_range(0.0, 0.15))
 	var shots := clampi(int(men.size() * share * 0.8), 3, 16)
 	for i in shots:
 		var s: Sprite2D = men[(i * 7 + 3) % men.size()]       # along the line, not one man after his neighbour
@@ -486,7 +491,8 @@ func _later(sound_name: String, sec: float, db: float) -> void:
 ## In the retreat: the rear guard fires a last few shots, then the unit turns its back and falls back, hurrying and straggling.
 func _fall_back(e: Dictionary) -> void:
 	var p := layer.piece(e["id"])
-	var men := layer.men(e["id"])
+	layer.aim(e["id"])
+	var men := layer.shooters(e["id"])
 	var back := layer.spot(e["from"]) + (layer.spot(e["from"]) - layer.spot(e["at"]))       # where the enemy presses from
 	_face(p, back)
 	fx.sound("volley", -9)

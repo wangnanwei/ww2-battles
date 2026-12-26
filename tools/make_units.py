@@ -41,7 +41,7 @@ def build(name,w,h,layers,dust=0.0,out=3):
     if dust:
         yy=np.linspace(0,1,H,dtype=np.float32)[:,None]; m=np.clip((yy-.45)*1.6+noise(H,W)*.35,0,1)*dust; col=col*(1-m[...,None])+np.array([.47,.41,.31],np.float32)*m[...,None]*(.55+.6*col.mean(2,keepdims=True))
     g=col.mean(2,keepdims=True); col=np.clip((g+(col-g)*.82-.02)*1.06,0,1); col*=(1+rng.standard_normal((H,W,1)).astype(np.float32)*.022)
-    pm=np.dstack([np.clip(col,0,1)*al[...,None],al]); pm=cv2.resize(pm,(w*out,h*out),interpolation=cv2.INTER_AREA); aa=pm[...,3:]
+    pm=np.dstack([np.clip(col,0,1)*al[...,None],al]); pm=cv2.resize(pm,(int(w*out),int(h*out)),interpolation=cv2.INTER_AREA); aa=pm[...,3:]
     Image.fromarray((np.dstack([np.where(aa>1e-3,pm[...,:3]/np.maximum(aa,1e-3),0),aa]).clip(0,1)*255).astype(np.uint8),'RGBA').save(OUT+name+'.png')
 
 def soldier(name,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,pose,head=None,sandals=False,straw=False,carry='aim',pack=True):
@@ -101,11 +101,194 @@ jp=dict(uni='#8b7f55',uni2='#77704e',helm='#605a3b',wrap='#958b6e',shoe='#2f2720
 # hat on the back; Sichuan troops in blue-grey with a soft cap and straw sandals; and men on the march with the rifle slung
 gx=dict(cn,uni='#9a8449',uni2='#86744a',helm='#8b7746',wrap='#8a7b56',m35=False,head='cap',straw=True)
 sc=dict(cn,uni='#5d6573',uni2='#5a5f63',helm='#4c5361',wrap='#6a6e70',m35=False,head='cap',sandals=True,rifle_len=176)
+
+# ---- more poses for the men of a company (docs/改动记录.md, "兵活起来") ----
+# The same parts as soldier() above, but the body can lean, the head turn and the arms reach anywhere: each part is drawn
+# in an SVG group turned about the hip, the neck or the shoulder. So men can lie, run, point, throw and step.
+import json, os
+MEN={}            # picture -> where the muzzle and the chest are, as fractions of the picture (read by unit_layer.gd)
+class Tr:
+    def __init__(s,ops=()): s.ops=list(ops)
+    def __add__(s,o): return Tr(s.ops+o.ops)
+    def svg(s): return ' '.join(f'translate({o[1]:.2f},{o[2]:.2f})' if o[0]=='t' else f'rotate({o[1]:.2f},{o[2]:.2f},{o[3]:.2f})' for o in s.ops)
+    def __call__(s,p):
+        x,y=p
+        for o in reversed(s.ops):
+            if o[0]=='t': x,y=x+o[1],y+o[2]
+            else:
+                a=math.radians(o[1]); dx,dy=x-o[2],y-o[3]; x,y=o[2]+dx*math.cos(a)-dy*math.sin(a),o[3]+dx*math.sin(a)+dy*math.cos(a)
+        return (x,y)
+    def g(s,body): return f'<g transform="{s.svg()}">{body}</g>' if s.ops else body
+def mv(dx,dy): return Tr([('t',dx,dy)])
+def turn(a,cx=0,cy=0): return Tr([('r',a,cx,cy)])
+def elbow(s,h,l1,l2,hint):
+    dx,dy=h[0]-s[0],h[1]-s[1]; d0=max(math.hypot(dx,dy),1e-3); d=min(max(d0,abs(l1-l2)+.01),l1+l2-.01)
+    ux,uy=dx/d0,dy/d0; a=(l1*l1-l2*l2+d*d)/(2*d); hh=math.sqrt(max(l1*l1-a*a,0)); mx,my=s[0]+ux*a,s[1]+uy*a
+    c1=(mx-uy*hh,my+ux*hh); c2=(mx+uy*hh,my-ux*hh)
+    return c1 if (c1[0]-mx)*hint[0]+(c1[1]-my)*hint[1]>=0 else c2
+def lerp(a,b,t): return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
+def rifle_parts(L,bayonet=0):
+    """The rifle of the aiming men, laid along +x from the butt (0,0)."""
+    wood=P(f'M-6 -6 L30 -2 L{L-26} -1 L{L-26} 4.4 L62 7.5 L36 9 L0 14z','#523520')
+    metal=P(f'M34 -3.6 L{L} -2.2 L{L} 1.4 L34 .8z','#2a2b2c')+R(L-8,-6,2.4,5,'#2a2b2c')+limb(42,-2,45,8,3,4,'#3a3b3c')+limb(36,9,44,9,2,2,'#2a2b2c')
+    if bayonet: metal+=P(f'M{L-6} .8 L{L+bayonet} -.4 L{L+bayonet-7} 2.8 L{L-6} 3.6z','#5d6062')
+    return wood,metal
+def lmg_parts(jp_):
+    """A light machine gun along +x from the butt: the Czech ZB-26 of the Chinese army (curved magazine on top),
+    or the Japanese Type 11 (hopper on the left side, finned barrel). Returns wood, metal, length."""
+    L=208
+    if jp_:
+        wood=P('M-4 -6 L44 -4 L50 2 L46 9 L0 15z','#5a3b22')+limb(50,6,46,20,7,6,'#5a3b22')
+        metal=(R(48,-7,54,14,'#2b2c2b',2)+R(56,-24,30,18,'#3a3c35',2)+R(54,-26,34,4,'#2b2c2b',1)+R(102,-2.6,L-102,5.2,'#2a2b2c')
+               +''.join(R(104+i*6.2,-6.5,3.4,13,'#353634',1) for i in range(11))+R(L-4,-4,8,8,'#2a2b2c',1)+limb(62,7,66,14,2,2,'#2a2b2c'))
+    else:
+        wood=P('M-4 -8 L40 -5 L52 -4 L52 6 L40 8 L0 16z','#523520')+limb(48,6,44,20,7,6,'#523520')
+        metal=(R(50,-6,48,13,'#2b2c2b',2)+P('M64 -6 L80 -6 Q84 -28 96 -42 L82 -46 Q70 -28 64 -6z','#33342f')+R(98,-3,L-98,5.6,'#2a2b2c')
+               +R(98,3,74,3.4,'#2a2b2c')+limb(110,-5,132,-5,3,3,'#2a2b2c')+limb(110,-5,112,-12,2.4,2.4,'#2a2b2c')+limb(132,-5,128,-12,2.4,2.4,'#2a2b2c')
+               +R(L-6,-4.4,11,8.6,'#2a2b2c',1)+limb(58,7,62,14,2,2,'#2a2b2c'))
+    return wood,metal,L
+GROUND=304          # where the soles stand, as in soldier()
+# Each pose: canvas width, hip, lean of the body (degrees, forward = +), turn of the head, the legs (knee, foot, foot
+# angle for the far leg, then the near leg; foot angle + lifts the heel) and what the arms do.
+POSES={
+ 'ready':  dict(w=360,hip=(116,178),lean=3,legs=((102,242),(88,303),4,(142,240),(150,303),0),arms='port',butt=(104,164),ang=-50),
+ 'crouch': dict(w=360,hip=(112,212),lean=8,legs=((98,284),(44,301),0,(166,222),(168,298),0),arms='port',butt=(106,160),ang=-62),
+ 'prone':  dict(w=480,hip=(176,298),lean=72,head=-44,arot=-70,legs=((104,298),(36,290),84,(112,304),(44,296),80),arms='aim',pack=True),
+ 'mg':     dict(w=480,hip=(170,298),lean=72,head=-44,arot=-70,legs=((98,298),(30,290),84,(106,304),(38,296),80),arms='mg',pack=False),
+ 'advance':dict(w=400,hip=(122,196),lean=24,legs=((84,246),(44,290),30,(170,238),(178,300),-10),arms='port',butt=(110,150),ang=-42,bayonet=40),
+ 'advance2':dict(w=400,hip=(122,196),lean=24,legs=((160,234),(166,298),-8,(92,246),(54,284),36),arms='port',butt=(110,150),ang=-42,bayonet=40),
+ 'officer':dict(w=360,hip=(114,176),lean=2,legs=((92,240),(66,303),6,(146,238),(150,303),0),arms='point',pack=False),
+ 'throw':  dict(w=360,hip=(118,180),lean=-10,legs=((86,240),(46,303),18,(164,232),(180,303),-6),arms='throw',pack=True),
+ 'walk1':  dict(w=360,hip=(114,176),lean=2,legs=((88,240),(56,303),14,(152,236),(154,303),-6),arms='slung',nh=(110,164)),
+ 'walk2':  dict(w=360,hip=(114,172),lean=2,legs=((118,238),(114,299),0,(136,236),(114,286),24),arms='slung',nh=(122,168)),
+ 'walk3':  dict(w=360,hip=(114,176),lean=2,legs=((146,238),(154,303),-6,(96,240),(60,300),16),arms='slung',nh=(146,160)),
+}
+def man(name,k,pose,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,head=None,sandals=False,straw=False):
+    q=POSES[pose]; W=q['w']; hip=q['hip']; head=head or ('m35' if m35 else 'jp'); jp_=k=='jp'
+    shade=lambda f:'#%02x%02x%02x'%tuple(min(255,int(int(uni[i:i+2],16)*f)) for i in(1,3,5)); dk=shade(.7); LY=[]; A=LY.append
+    T=mv(hip[0]-114,hip[1]-176)+turn(q['lean'],114,176)          # the body
+    Hd=T+turn(q.get('head',0),128,84)                              # the head, about the neck
+    Ar=T+turn(q.get('arot',0),124,90)                              # the arms, about the shoulder (aiming lying down)
+    arms=q['arms']; pack=q.get('pack',arms not in('point',))
+    def fold(x,y,w,ang,c): a_=math.radians(ang); return limb(x,y,x+w*math.cos(a_),y+w*math.sin(a_),3.4,1.2,c)
+    def boot(f,ang):
+        if sandals:
+            b=(P(f'M{f[0]-7} {f[1]-4} L{f[0]+6} {f[1]-5} Q{f[0]+12} {f[1]+3} {f[0]+21} {f[1]+7} Q{f[0]+24} {f[1]+11} {f[0]+18} {f[1]+11} H{f[0]-7} Q{f[0]-10} {f[1]+4} {f[0]-7} {f[1]-4}z',skin)
+               +R(f[0]-10,f[1]+10,34,4.5,'#b49a5e',2)+limb(f[0]+2,f[1]-2,f[0]+12,f[1]+10,2.4,2.4,'#8a7444')+limb(f[0]-5,f[1]-3,f[0]-6,f[1]+10,2.4,2.4,'#8a7444'))
+        else: b=P(f'M{f[0]-8} {f[1]-4} L{f[0]+7} {f[1]-6} Q{f[0]+10} {f[1]+2} {f[0]+22} {f[1]+6} Q{f[0]+26} {f[1]+13} {f[0]+20} {f[1]+14} H{f[0]-8} Q{f[0]-12} {f[1]+6} {f[0]-8} {f[1]-4}z',shoe)
+        return turn(ang,*f).g(b)
+    def leg_fold(a,b,c):
+        m=lerp(a,b,.5); ang=math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))+40; r_=math.radians(ang); return fold(m[0]-6*math.cos(r_),m[1]-6*math.sin(r_),12,ang,c)
+    def bands(kn,ft):
+        d=(ft[0]-kn[0],ft[1]-kn[1]); n_=math.hypot(*d); u=(d[0]/n_,d[1]/n_); nn=(-u[1],u[0]); out=''
+        for t in(.25,.42,.59,.76):
+            c=lerp(kn,ft,t); out+=limb(c[0]-nn[0]*9+u[0]*3,c[1]-nn[1]*9+u[1]*3,c[0]+nn[0]*9-u[0]*3,c[1]+nn[1]*9-u[1]*3,1.6,1.6,'#4a4538')
+        return out
+    kb,fb,ab,kf,ff,af=q['legs']
+    # far leg
+    A((boot(fb,ab),4,.25)); A((limb(*kb,*fb,22,13,wrap),6,0)); A((limb(*hip,*kb,36,25,dk),11,0)); A((leg_fold(hip,kb,shade(.52)),1.6,0,dict(shadow=False)))
+    if pack:
+        A((T.g(P('M74 92 Q74 84 82 83 L108 82 L110 134 L84 137 Q76 136 75 128z','#584d36')+limb(78,84,106,80,15,15,'#6b5f44')),8,0))
+        A((T.g(limb(80,77,80,92,3,3,'#352a1c')+limb(100,74,100,90,3,3,'#352a1c')),1.5,.2))
+    if straw:
+        A((T.g('<ellipse cx="86" cy="100" rx="17" ry="34" fill="#b99c5c"/>'),7,0)); A((T.g('<ellipse cx="86" cy="100" rx="7" ry="14" fill="#a3874c"/>'+''.join(f'<ellipse cx="86" cy="100" rx="{k_*4}" ry="{k_*8}" fill="none" stroke="#8e7543" stroke-width="1.2"/>' for k_ in (2,3,4))),2,0,dict(shadow=False)))
+        A((T.g(limb(92,68,118,78,2,2,'#6d5a33')),1,0,dict(shadow=False)))
+    if arms in('slung','throw'):          # rifle on the shoulder, muzzle up behind the head
+        A((T.g(limb(70,150,150,8,7,5,'#523520')+limb(112,82,152,4,4.5,4,'#2a2b2c')),3,.6))
+    if arms=='point' and jp_:            # the officer's sword hangs on the far hip
+        A((T.g(limb(110,150,40,232,7,6,'#2a2420')+limb(40,232,36,240,6,4,'#8a7a4a')+limb(110,150,126,134,6,6,'#3b352a')+limb(126,134,134,126,5,5,'#8a7a4a')),3,.5))
+    # near leg
+    A((boot(ff,af),4,.25)); A((limb(*kf,*ff,23,13,wrap),6,0)); A((bands(kf,ff),.8,0,dict(shadow=False)))
+    A((limb(hip[0]+8*math.cos(math.radians(q['lean'])),hip[1]+8*math.sin(math.radians(q['lean'])),*kf,38,26,uni),11,0)); A((leg_fold(hip,kf,shade(.55)),1.6,0,dict(shadow=False)))
+    # far arm, behind the body
+    tip=None; later=[]
+    if arms=='aim':
+        A((Ar.g(limb(126,90,166,116,23,18,dk)+limb(166,116,206,103,17,12,dk)),7,0))
+    elif arms=='mg':
+        G_=mv(126,93)+turn(-3.4)
+        h=G_((24,-10)); e=elbow((126,90),h,46,42,(0,1)); A((Ar.g(limb(126,90,*e,23,18,dk)+limb(*e,*h,17,12,dk)),7,0))
+    elif arms=='port':
+        G_=mv(*q['butt'])+turn(q['ang']); h=G_((86,2)); e=elbow((126,90),h,48,44,(0,1))
+        A((T.g(limb(126,90,*e,23,18,dk)+limb(*e,*h,17,12,dk)),7,0))
+    elif arms=='slung':
+        A((T.g(limb(126,90,146,122,23,18,dk)+limb(146,122,132,98,17,12,dk)),7,0))
+    elif arms=='point':
+        h=(156,152) if not jp_ else (120,140); e=elbow((126,90),h,46,42,(-1,.3))
+        A((T.g(limb(126,90,*e,23,18,dk)+limb(*e,*h,17,12,dk)),7,0))
+        if not jp_:      # a Mauser pistol held low, muzzle forward and down
+            A((T.g(turn(28,*h).g(R(h[0]-4,h[1]-7,34,7,'#262728',1)+R(h[0]+2,h[1]-9,14,11,'#2b2b2a',1)+P(f'M{h[0]-4} {h[1]-2} L{h[0]+4} {h[1]-2} L{h[0]-2} {h[1]+14} L{h[0]-10} {h[1]+12}z','#4a3020'))),2,.8))
+            tip=T(turn(28,*h)((h[0]+30,h[1]-4)))
+        A((T.g(C(h[0],h[1],7,skin)),4,0))
+    elif arms=='throw':
+        h=(196,108); e=elbow((126,90),h,48,44,(0,1)); A((T.g(limb(126,90,*e,23,18,dk)+limb(*e,*h,17,12,dk)+C(h[0]+3,h[1]-1,7,skin)),7,0))
+    # body
+    A((T.g(P('M100 80 Q112 66 134 70 Q152 78 153 102 Q153 126 146 146 L150 186 Q126 197 94 188 L97 146 Q90 112 100 80z',uni)),17,0))
+    A((T.g(fold(122,132,24,-12,shade(.6))+fold(104,140,22,14,shade(.6))+fold(128,166,16,70,shade(.62))+fold(108,166,18,95,shade(.62))+fold(136,108,16,35,shade(.62))),1.8,0,dict(shadow=False)))
+    A((T.g(P('M95 147 L147 146 L148 155 L95 157z','#33271a')+R(128,141,13,15,'#46351f',2)+R(113,142,13,15,'#46351f',2)+limb(104,82,140,146,4.4,4.4,'#33271a')+R(143,147,5,7,'#7d7050',1)),3,.25))
+    if arms=='point': A((T.g(R(86,158,26,30,'#5a4630',3)+R(86,158,26,8,'#4a3a28',3)),4,.1))     # map case
+    else: A((T.g(R(88,160,24,27,uni2,4)+R(88,160,24,10,shade(.8),3)),5,0)); A((T.g(C(106,181,10,'#4a4836')+R(103,168,6,6,'#2f2c20',1)),6,.2))
+    A((Hd.g(limb(125,78,134,62,21,19,skin)),7,0)); A((T.g(P('M108 76 Q124 68 140 74 L142 81 Q124 77 108 84z',shade(.88))),4,0))
+    A((Hd.g(P('M124 42 Q150 36 154 51 L158 59 L154 61 Q154 65 152 70 Q146 76 137 73 Q125 70 123 58z',skin)),9,0))
+    A((Hd.g(P('M148 53 l5 -.6 l0 2 l-5 .8z','#2a1d15')+P('M126 56 L142 72 L139.5 74 L123 59z','#33271a')+P('M150 66.5 l4 -.4 l0 1.2 l-4 .6z','#6d4733')),.8,0,dict(shadow=False)))
+    if head=='cap':
+        A((Hd.g(P('M120 54 Q118 38 124 32 L152 30 Q157 36 157 48 L168 51 Q160 55 150 54 Q136 56 120 54z',helm)),10,.1)); A((Hd.g(limb(121,52,156,50,3,3,shade(.7))+C(149,41,2.4,'#8a7a4a')),1,.3,dict(shadow=False)))
+    elif head=='m35': A((Hd.g(P('M117 62 Q109 30 134 25 Q157 26 159 45 L166 50 L147 50 Q138 52 135 63 Q126 66 117 62z',helm)),13,.4)); A((Hd.g(C(131,43,1.6,'#2c302b')+limb(118,60,134,61,1.3,1.3,'#2c302b')),.8,.4,dict(shadow=False)))
+    else: A((Hd.g(P('M116 53 Q112 25 137 24 Q159 26 160 47 L167 52 Q142 51 112 57z',helm)),13,.35)); A((Hd.g(C(153,41,2.2,'#a08a4c')),1,.8,dict(shadow=False)))
+    # near arm, in front
+    if arms=='aim':
+        G_=Ar+mv(126,93)+turn(-3.4); wood,metal=rifle_parts(rifle_len); A((G_.g(wood),4,.25)); A((G_.g(metal),1.8,1))
+        A((G_.g(C(78,1,7,skin)),4,0)); A((Ar.g(limb(120,92,136,130,25,19,uni)+limb(136,130,158,107,18,13,uni)),8,0)); A((Ar.g(C(161,105,7,skin)),4,0))
+        tip=G_((rifle_len,-.4))
+    elif arms=='mg':
+        G_=Ar+mv(126,93)+turn(-3.4); wood,metal,L=lmg_parts(jp_)
+        # bipod: from under the barrel down to the ground, splayed
+        b0=G_((L-36,3)); A((limb(*b0,b0[0]+10,GROUND-2,3.4,3,'#2a2b2c')+limb(*b0,b0[0]-8,GROUND-1,3.4,3,'#2a2b2c'),1.5,.9))
+        A((G_.g(wood),4,.25)); A((G_.g(metal),1.8,1)); A((G_.g(C(26,-8,7,skin)),4,0))
+        A((Ar.g(limb(120,92,138,132,25,19,uni)+limb(138,132,170,113,18,13,uni)),8,0)); A((Ar.g(C(172,112,7,skin)),4,0))
+        tip=G_((L+5,0))
+    elif arms=='port':
+        G_=T+mv(*q['butt'])+turn(q['ang']); wood,metal=rifle_parts(rifle_len,q.get('bayonet',0)); A((G_.g(wood),4,.25)); A((G_.g(metal),1.8,1))
+        A((G_.g(C(86,2,7,skin)),4,0))
+        L_=mv(*q['butt'])+turn(q['ang']); h=L_((30,6)); e=elbow((120,92),h,42,40,(-.2,1))
+        A((T.g(limb(120,92,*e,25,19,uni)+limb(*e,*h,18,13,uni)+C(h[0],h[1],7,skin)),8,0))
+        tip=G_((rifle_len,-.4))
+    elif arms=='slung':
+        h=q['nh']; e=elbow((124,90),h,44,40,(-1,0)); A((T.g(limb(124,90,*e,23,18,uni)+limb(*e,*h,17,12,uni)),8,0)); A((T.g(C(h[0],h[1]+3,7,skin)),4,0))
+        tip=T((156,96))
+    elif arms=='point':
+        h=(192,56); e=elbow((120,92),h,42,40,(0,1)); A((T.g(limb(120,92,*e,25,19,uni)+limb(*e,*h,18,13,uni)),8,0))
+        A((T.g(C(h[0]+2,h[1],7,skin)+limb(h[0]+4,h[1]-2,h[0]+17,h[1]-8,4.4,3,skin)),4,0))
+        if tip is None: tip=T((h[0]+17,h[1]-8))
+    elif arms=='throw':
+        h=(72,30); e=elbow((120,92),h,42,40,(-1,1))
+        if jp_: gren=C(h[0]-4,h[1]-9,7.5,'#3d4034')+R(h[0]-7,h[1]-19,6,5,'#2b2b2a',1)
+        else: gren=limb(h[0],h[1],h[0]-6,h[1]-30,5,5,'#6b4a2c')+limb(h[0]-6,h[1]-30,h[0]-9,h[1]-47,13,13,'#3d4034')
+        A((T.g(gren),3,.5)); A((T.g(limb(120,92,*e,25,19,uni)+limb(*e,*h,18,13,uni)+C(h[0],h[1],7,skin)),8,0))
+        tip=T(h)
+    if not os.environ.get('NOBUILD'): build(name,W,322,LY,dust=.3,out=1.5)      # NOBUILD=1: only men.json
+    MEN[name]={'tip':[round(tip[0]/W,4),round(tip[1]/322,4)],'chest':[round(T((128,118))[0]/W,4),round(T((128,118))[1]/322,4)]}
+def make_men():
+    for k_,d_ in(('cn',cn),('gx',gx),('sc',sc),('jp',jp)):
+        for p_ in POSES: man(f'{k_}_{p_}',k_,p_,**d_)
+    # the old pictures, 360 x 322 drawn three times as large: muzzle and chest, as soldier() draws them
+    for k_,d_ in(('cn',cn),('gx',gx),('sc',sc),('jp',jp)):
+        L=d_['rifle_len']
+        MEN[k_+'_rifle']={'tip':[round((126+L)/360,4),round(82/322,4)],'chest':[round(128/360,4),round(118/322,4)]}
+        MEN[k_+'_kneel']={'tip':[round((126+L)/360,4),round(118/322,4)],'chest':[round(128/360,4),round(154/322,4)]}
+    for k_ in('cn','gx'): MEN[k_+'_march']={'tip':[round(156/360,4),round(96/322,4)],'chest':[round(128/360,4),round(118/322,4)]}
+    open(OUT+'men.json','w').write('{\n'+',\n'.join(f' "{k_}": {json.dumps(v_)}' for k_,v_ in sorted(MEN.items()))+'\n}\n')
+import sys
+if sys.argv[1:2]==['men']:          # only the new poses: python3 tools/make_units.py men [kit] [pose]
+    if len(sys.argv)>2:
+        POSES={p_:v_ for p_,v_ in POSES.items() if len(sys.argv)<4 or p_==sys.argv[3]}
+        d_={'cn':cn,'gx':gx,'sc':sc,'jp':jp}[sys.argv[2]]
+        for p_ in POSES: man(f'{sys.argv[2]}_{p_}',sys.argv[2],p_,**d_)
+    else: make_men()
+    sys.exit()
 for s_,d_ in(('gx',gx),('sc',sc)):
     soldier(s_+'_rifle',pose='stand',**d_); soldier(s_+'_kneel',pose='kneel',**d_)
 for s_,d_ in(('cn',cn),('gx',gx)):
     soldier(s_+'_march',pose='stand',carry='slung',**d_)
-import sys
 if sys.argv[1:]==['looks']: sys.exit()
 for s_,d_ in(('cn',cn),('jp',jp)):
     soldier(s_+'_rifle',pose='stand',**d_); soldier(s_+'_kneel',pose='kneel',**d_); soldier(s_+'_crew',pose='prone_crew',**d_)
@@ -186,3 +369,4 @@ def hq(name,dmg):
 import os
 hq('hq',0); hq('hq_hit',1)
 build('sandbags',176,60,[(''.join(f'<ellipse cx="{20+i*27}" cy="46" rx="16" ry="9" fill="#7f7354"/>' for i in range(6)),8,0),(''.join(f'<ellipse cx="{33+i*27}" cy="32" rx="16" ry="9" fill="#887b5a"/>' for i in range(5)),8,0),(''.join(f'<ellipse cx="{47+i*27}" cy="18" rx="15" ry="8.5" fill="#8d8060"/>' for i in range(4)),8,0)]); os.replace(OUT+'sandbags.png','assets/sandbags.png')
+make_men()

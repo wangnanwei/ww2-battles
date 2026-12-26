@@ -46,8 +46,8 @@ func _run() -> void:
 	_expect(s.units._look(st.unit("c133")) == "sichuan", "川军是川军")
 	_expect(s.units._look(st.unit("c55")) == "", "其他部队是中央军的样子")
 	_expect(s.units._kit(st.unit("c517")) == "gx", "桂军用桂军的画")
-	_expect("sc_rifle" in _art("c133"), "川军用川军的画")
-	_expect("cn_rifle" in _art("c55"), "中央军不变")
+	_expect("sc_" in _art("c133") and not "cn_" in _art("c133"), "川军用川军的画")
+	_expect("cn_" in _art("c55") and not "gx_" in _art("c55"), "中央军不变")
 	var ids := {}
 	for u in st.side_units("CN"):
 		var k: String = s.units._look(u)

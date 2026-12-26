@@ -16,6 +16,7 @@
 | `assets/music/`（背景音乐） | 本项目自己作曲，由 `tools/make_music.py` 生成；乐器音色来自 FluidR3 GM（Frank Wen） | 乐曲为本项目自制；音色库为 MIT 授权，可以商用 |
 | `battles/shanghai_1937/region.json`（开场动画的海岸线） | Natural Earth 1:10m，<https://www.naturalearthdata.com/>；黄浦江上游手工简化 | 公有领域 |
 | `assets/units/gx_*`、`sc_*`、`*_march`（桂军、川军、行军的兵） | 本项目自己画，由 `tools/make_units.py` 生成 | 本项目自制 |
+| `assets/units/*_ready`、`_crouch`、`_prone`、`_mg`、`_advance*`、`_officer`、`_throw`、`_walk*`（各军的端枪、趴着、机枪手、冲锋、军官、扔手榴弹、迈步的兵）和 `men.json`（枪口位置） | 本项目自己画，由 `tools/make_units.py men` 生成 | 本项目自制 |
 | `assets/pictures/`（关键日子的剪影插图） | 本项目自己画，由 `tools/make_pictures.py` 生成 | 本项目自制 |
 | `assets/memorial/`（将领与英烈纪念画面的剪影：钢盔步枪和菊花、残旗和沙袋，没有人像） | 本项目自己画，由 `tools/make_memorial.py` 生成 | 本项目自制 |
 | `assets/ambience/`（风、虫鸣、水声、远处炮声） | 本项目用代码合成，由 `tools/make_ambience.py` 生成 | 本项目自制 |

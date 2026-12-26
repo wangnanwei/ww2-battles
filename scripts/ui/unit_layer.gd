@@ -35,6 +35,7 @@ func setup(p_state: BattleState, p_font: Font) -> void:
 		_ships.append(_ship(s))
 		add_child(_ships[-1])
 	refresh()
+	_start_idle()
 
 
 ## Where the feet of a counter stand inside its cell.
@@ -54,12 +55,13 @@ func _make(u: BattleUnit) -> Piece:
 	match u.kind:
 		"infantry":
 			p.show_plate = false          # no base: the men stand on the ground itself
+			p.move_child(p._flag_node, -1)          # the flag over the men, so that it is never hidden among them
 			p.flag_at = Vector2(0, -42 / SCALE)         # in the middle of the cell, among the groups
 			p.pole = 100
 		"column":          # a division on the march: a file of men, rifles on the shoulder
 			var k := "gx" if look == "south" else "cn"
 			for i in [3, 2, 1, 0]:        # the last man first, so that the leading ones stand in front
-				p.add_art("units/%s_march" % k, 104, 66 - i * 40, -12 + (i % 2) * 14)
+				p.add_art("units/%s_march" % k, 104, 66 - i * 40, -12 + (i % 2) * 14).set_meta("rest", "march")
 		"tank":
 			p.add_gun("units/cn_tank_gun", 3, 0.63, Vector2(6, 8), Vector2(28, -65), 0.0)
 			p.add_art("units/cn_tank", 100, 0, 10)
@@ -74,9 +76,13 @@ func _make(u: BattleUnit) -> Piece:
 	return p
 
 
-## The men of a unit: how many and with what cover. Drawn again only when one of these changes.
+## The men of a unit: how many, with what cover, by day or night. Drawn again only when one of these changes.
 func _men_key(u: BattleUnit) -> String:
-	return "%d|%s" % [u.strength, not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN"]
+	return "%d|%s|%s" % [u.strength, not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN", _night()]
+
+
+func _night() -> bool:
+	return state.phase != BattleState.Phase.DEPLOY and state.is_night()
 
 
 func _kit(u: BattleUnit) -> String:
@@ -85,11 +91,55 @@ func _kit(u: BattleUnit) -> String:
 	return {"south": "gx", "sichuan": "sc"}.get(_look(u), "cn")
 
 
-## Close up: three men for each point of strength, in groups of three or four spread over the cell, kneeling and standing;
-## behind sandbags where the unit has works (the Japanese always have some cover).
+## How the men of a company stand, by day in the open, at night, and behind cover (weights of the poses).
+const STANCES := {
+	"day": {"rifle": 0.15, "ready": 0.11, "kneel": 0.28, "crouch": 0.14, "prone": 0.32},
+	"night": {"rifle": 0.03, "ready": 0.07, "kneel": 0.2, "crouch": 0.2, "prone": 0.5},
+	"cover": {"rifle": 0.06, "ready": 0.04, "kneel": 0.36, "crouch": 0.16, "prone": 0.38},
+	"cover_night": {"kneel": 0.3, "crouch": 0.2, "prone": 0.5},
+}
+const WIDE := {"prone": 480.0, "mg": 480.0, "advance": 400.0, "advance2": 400.0}       ## pictures wider than 360 (of 322 high)
+const AIM := {"ready": "rifle", "crouch": "kneel"}       ## a man at rest raises his rifle to fire
+const LOW := ["prone", "mg", "kneel", "crouch"]          ## the poses that keep low behind sandbags
+
+
+func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
+	var x := r.randf()
+	for k: String in w:
+		x -= w[k]
+		if x <= 0.0:
+			return k
+	return w.keys()[-1]
+
+
+func _tex(kit: String, pose: String) -> Texture2D:
+	return load("res://assets/units/%s_%s.png" % [kit, pose])
+
+
+## Gives a man another picture, keeping his size on the map: the pictures are not all drawn at the same resolution.
+static func _dress(s: Sprite2D, t: Texture2D) -> void:
+	if s.texture == t:
+		return
+	var k := float(s.texture.get_height()) / t.get_height()
+	s.scale *= k
+	s.offset *= 1.0 / k
+	s.texture = t
+
+
+## The pose a man's picture shows: "cn_prone.png" -> "prone".
+static func pose_of(s: Sprite2D) -> String:
+	var f := s.texture.resource_path.get_file().get_basename()
+	return f.substr(f.find("_") + 1)
+
+
+## Close up: three men for each point of strength, in small teams spread over the cell. Each team is a short firing
+## line across the view (the enemy is to the side), men not in step: some lying, some kneeling, a few standing; a light
+## machine gun and its loader with the bigger companies, an officer by the flag. Men further back are a little smaller.
+## With works (the Japanese always have some cover) most keep low behind sandbags; at night in the open more lie down.
 func _groups(p: Piece, u: BattleUnit) -> void:
 	for c in p.art.get_children():
 		c.queue_free()
+	p.remove_meta("busy")
 	var R := state.map.radius / SCALE
 	var o := Vector2(0, -42 / SCALE)               # the middle of the cell, in the piece's own measure
 	var r := RandomNumberGenerator.new()
@@ -97,27 +147,69 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 	var men := clampi(u.strength * 3, 3, 30)
 	var groups := clampi(ceili(men / 3.5), 1, 9)
 	var cover := not state.fort_for(u.cell, u.side).is_empty() or u.side != "CN"
+	var stance: Dictionary = STANCES[("cover" if cover else "day" if not _night() else "night") + ("_night" if cover and _night() else "")]
 	var spots: Array[Vector2] = []
 	for g in groups:
 		var a := TAU * g / groups + r.randf_range(-0.3, 0.3) + 0.4
 		var far := (0.62 if g % 2 == 0 else 0.36) if groups > 2 else (0.5 if groups > 1 else 0.0)
-		spots.append(o + Vector2(cos(a) * R * far, sin(a) * R * far * 0.62 + R * 0.08))
-	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)       # the far ones first
+		spots.append(o + Vector2(cos(a) * R * far * r.randf_range(0.85, 1.1), sin(a) * R * far * 0.55 + R * 0.06))
 	var kit := _kit(u)
+	var put: Array[Dictionary] = []          # what to draw: picture, foot, height; sorted by depth at the end
+	var gun := men >= 12
+	var officer := men >= 6
+	var front := 0               # the team furthest forward gets the machine gun
+	for i in spots.size():
+		if spots[i].x > spots[front].x:
+			front = i
 	var left := men
+	if officer:
+		left -= 1
+		put.append({"pose": "officer", "at": o + Vector2(-R * r.randf_range(0.1, 0.16), R * r.randf_range(0.03, 0.07))})
 	for i in spots.size():
 		var q := spots[i]
 		var k := ceili(left / float(spots.size() - i))
 		left -= k
-		p.art.add_child(_ground(q + Vector2(0, R * 0.03), Vector2(R * 0.46, R * 0.19), u.side))
+		put.append({"ground": q + Vector2(R * 0.02, R * 0.04), "size": Vector2(R * 0.38, R * (0.1 + 0.035 * k))})
+		var step := R * r.randf_range(0.06, 0.08)          # between neighbours in the line, in depth
+		var lean := r.randf_range(-0.35, 0.35)             # the line is not straight across the view
 		for j in k:
-			var at := q + Vector2((j - (k - 1) * 0.5) * R * 0.24, r.randf_range(-1, 1) * R * 0.06)
-			p.add_art("units/%s_%s" % [kit, "rifle" if j % 3 == 0 else "kneel"], R * 0.68, at.x, at.y)
-		if cover:
-			p.add_art("sandbags", R * 0.22, q.x + R * 0.26, q.y + R * 0.08)
+			var d := (j - (k - 1) * 0.5)
+			var at := q + Vector2(d * step * lean * 2.2 + r.randf_range(-1, 1) * R * 0.07, d * step + r.randf_range(-1, 1) * R * 0.018)
+			var pose := _pick(r, stance)
+			if gun and i == front and j < 2:
+				pose = "mg" if j == 0 else "prone"
+				at = q + Vector2(R * (0.08 if j == 0 else -0.06), d * step * 0.8)
+			var half: float = R * 0.68 * WIDE.get(pose, 360.0) / 322.0 * 0.43        # half the length of the man, rifle and all
+			at.x = clampf(at.x + (R * 0.05 if pose in ["prone", "mg"] else 0.0), -R * 0.8 + half, R * 0.8 - half)       # all inside the cell
+			put.append({"pose": pose, "at": at})
+			if cover and pose in LOW:
+				var low := pose == "prone" or pose == "mg"
+				put.append({"bags": at + Vector2(R * (0.34 if low else 0.17), R * 0.012), "h": R * (0.1 if low else 0.17)})
+	put.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _depth(a) < _depth(b))
+	for d in put:
+		if d.has("ground"):
+			p.art.add_child(_ground(d["ground"], d["size"], u.side))
+		elif d.has("bags"):
+			var b := p.add_art("sandbags", d["h"], d["bags"].x, d["bags"].y)
+			b.self_modulate = Color(0.92, 0.9, 0.86)
+		else:
+			var at: Vector2 = d["at"]
+			var h := R * 0.68 * (1.0 + (at.y - o.y) / R * 0.1) * r.randf_range(0.97, 1.03)       # nearer, a little larger
+			var s := p.add_art("units/%s_%s" % [kit, d["pose"]], h, at.x, at.y)
+			s.set_meta("rest", d["pose"])
 
 
-## Far away: a crowd of men under a large flag, eight for each point of strength.
+func _depth(d: Dictionary) -> float:
+	if d.has("ground"):
+		return -INF
+	if d.has("bags"):
+		return d["bags"].y + 0.01
+	return d["at"].y
+
+
+## Far away: a crowd of men under a large flag, eight for each point of strength: men aiming, kneeling, stepping out
+## and running forward, all turned towards the enemy. A division on the march: men stepping along, rifles slung.
 func _crowd(c: Node2D, u: BattleUnit) -> void:
 	for n in c.get_children():
 		n.queue_free()
@@ -132,14 +224,21 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 		pts.append(o + Vector2(clampf(r.randfn(0, R * 0.5), -R * 1.0, R * 1.0), clampf(r.randfn(0, R * 0.26), -R * 0.52, R * 0.52) + R * 0.12))
 	pts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	var kit := _kit(u)
-	var flip := -1.0 if u.side != "CN" else 1.0
+	var column := u.kind == "column"
+	if column:
+		kit = "gx" if kit == "gx" else "cn"
+	var mix: Dictionary = {"march": 0.5, "walk1": 0.17, "walk2": 0.16, "walk3": 0.17} if column else \
+			{"rifle": 0.28, "kneel": 0.18, "ready": 0.14, "walk1": 0.1, "walk3": 0.1, "advance": 0.1, "advance2": 0.1}
+	var flip := _faces(u)
 	for q in pts:
-		var t: Texture2D = load("res://assets/units/%s_%s.png" % [kit if u.kind != "column" else ("gx" if kit == "gx" else "cn"), "march" if u.kind == "column" else "rifle"])
+		var pose := _pick(r, mix)
+		var t := _tex(kit, pose)
 		var sp := Sprite2D.new()
 		sp.texture = t
-		var k := R * 1.1 / t.get_height()
+		var k := R * 1.1 / t.get_height() * (1.0 + (q.y - o.y) / R * 0.08)
 		sp.scale = Vector2(k * flip, k)
 		sp.position = q - Vector2(0, R * 0.55)
+		sp.set_meta("rest", pose)
 		c.add_child(sp)
 	var flag := Node2D.new()             # a large flag in the middle: what the eye finds first from far away
 	var tex: Texture2D = FLAGS[u.side]
@@ -150,6 +249,33 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 		var w := R * 1.05
 		flag.draw_texture_rect(tex, Rect2(top + Vector2(0 if flip > 0 else -w, 0), Vector2(w, w * tex.get_height() / tex.get_width())), false))
 	c.add_child(flag)
+
+
+## Which way the men of a unit look: towards the nearest enemy on the map (+1 right, -1 left).
+func _faces(u: BattleUnit) -> float:
+	var me := state.map.center(u.cell)
+	var best := INF
+	var dir := 1.0 if u.side == "CN" else -1.0
+	for v in state.units:
+		if v.side != u.side and v.on_map() and v.strength > 0:
+			var d := state.map.center(v.cell) - me
+			if d.length_squared() < best and absf(d.x) > 1.0:
+				best = d.length_squared()
+				dir = signf(d.x)
+	return dir
+
+
+## Turns a counter's men towards the nearest enemy, close up and far away.
+func _turn(p: Piece, u: BattleUnit) -> void:
+	var dir := _faces(u)
+	if dir == p.facing:
+		return
+	p.facing = dir
+	p.art.scale.x = dir
+	if _crowds.has(u.id):
+		for n in _crowds[u.id].get_children():
+			if n is Sprite2D and not n.has_meta("down"):
+				n.scale.x = absf(n.scale.x) * dir
 
 
 ## A soft shadow under a group, tinted blue for the Chinese and red for the Japanese, so the sides tell apart.
@@ -228,6 +354,8 @@ func refresh() -> void:
 					_groups(p, u)
 				if _crowds.has(u.id):
 					_crowd(_crowds[u.id], u)
+			if u.kind == "infantry" and not p.has_meta("busy"):
+				_turn(p, u)
 	_show_models()
 
 
@@ -283,15 +411,77 @@ func is_vehicle(p: Piece) -> bool:
 func walk(id: String, path: Array[Vector2i], each_step: Callable) -> Tween:
 	var p := _pieces[id]
 	var t := create_tween()
+	var gait := _gait(id, path)
+	p.set_meta("busy", true)
 	for i in range(1, path.size()):
 		t.tween_property(p, "position", spot(path[i]), STEP_TIME).set_trans(Tween.TRANS_SINE)
-		t.parallel().tween_method(func(_v: float) -> void: _rest_flags(); each_step.call(), 0.0, 1.0, STEP_TIME)
+		t.parallel().tween_method(func(v: float) -> void:
+			_rest_flags()
+			_step(id, gait, (i - 1 + v) * STEP_TIME)
+			each_step.call(), 0.0, 1.0, STEP_TIME)
+	t.tween_callback(settle.bind(id))
 	return t
+
+
+## How the men of a unit move: stepping out ("walk"), or running bent low with the rifle forward ("advance") when the
+## enemy is close to where they come from or go to.
+func _gait(id: String, path: Array[Vector2i]) -> String:
+	var u := state.unit(id)
+	for v in state.units:
+		if v.side != u.side and v.on_map() and v.strength > 0:
+			for c in [path[0], path[-1]]:
+				if state.map.distance(c, v.cell) <= 2:
+					return "advance"
+	return "walk"
+
+
+const WALK := ["walk1", "walk2", "walk3", "walk2"]       ## a simple step cycle
+const FRAME := 0.12                                       ## seconds a step picture is shown
+
+
+## The men of a moving unit step: each man on his own foot, not all in step. `time`: seconds since the start.
+func _step(id: String, gait: String, time: float) -> void:
+	var u := state.unit(id)
+	var kit := _kit(u)
+	if u.kind == "column":
+		kit = "gx" if kit == "gx" else "cn"
+	var close := models_on or not _crowds.has(id)
+	var from: Node = _pieces[id].art if close else _crowds[id]
+	var i := 0
+	for s in from.get_children():
+		if not s is Sprite2D or not s.has_meta("rest") or s.has_meta("down"):
+			continue
+		i += 1
+		var f := int(time / FRAME + (i * 7) % 5 * 0.45)
+		var pose: String = ("advance" if f % 2 == 0 else "advance2") if gait == "advance" else WALK[f % 4]
+		_dress(s, _tex(kit, pose))
+
+
+## Back to how the men stood before they moved or fired.
+func settle(id: String) -> void:
+	var u := state.unit(id)
+	var p := _pieces[id]
+	p.remove_meta("busy")
+	var kit := _kit(u)
+	if u.kind == "column":
+		kit = "gx" if kit == "gx" else "cn"
+	for from: Node in ([p.art, _crowds[id]] if _crowds.has(id) else [p.art]):
+		for s in from.get_children():
+			if s is Sprite2D and s.has_meta("rest") and not s.has_meta("down"):
+				_dress(s, _tex(kit, s.get_meta("rest")))
 
 
 # ---- the men in a fight: who fires, who falls, who runs (used by ActionShow) ----
 
-const TIP_X := {"cn": 935.0, "gx": 935.0, "sc": 905.0, "jp": 1013.0}    ## where the rifle ends in each picture, in its pixels
+static var _info: Dictionary = {}       ## picture -> where its muzzle and its chest are (tools/make_units.py)
+
+
+static func _where(s: Sprite2D, what: String, fallback: Vector2) -> Vector2:
+	if _info.is_empty():
+		_info = JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/men.json"))
+	var d: Dictionary = _info.get(s.texture.resource_path.get_file().get_basename(), {})
+	var n: Array = d.get(what, [fallback.x, fallback.y])
+	return Vector2(n[0], n[1]) * s.texture.get_size() - s.texture.get_size() * 0.5 + s.offset
 
 
 ## The men now drawn for a unit: the small groups close up, the crowd far away. Men already falling are left out.
@@ -310,15 +500,12 @@ func men(id: String) -> Array[Sprite2D]:
 
 ## The end of a man's rifle, in the layer's measure.
 func tip(s: Sprite2D) -> Vector2:
-	var f := s.texture.resource_path.get_file()
-	var x: float = TIP_X.get(f.get_slice("_", 0), 935.0)
-	var o := Vector2(x, 350.0 if "kneel" in f else 245.0) - s.texture.get_size() * 0.5 + s.offset
-	return to_local(s.to_global(o))
+	return to_local(s.to_global(_where(s, "tip", Vector2(0.86, 0.26))))
 
 
 ## Where a man's chest is, in the layer's measure: what the other side aims at.
 func chest(s: Sprite2D) -> Vector2:
-	return to_local(s.to_global(Vector2(0, -s.texture.get_height() * 0.12) + s.offset))
+	return to_local(s.to_global(_where(s, "chest", Vector2(0.5, 0.38))))
 
 
 ## The kick of a rifle on the man who fired it.
@@ -388,10 +575,14 @@ func _fall(s: Sprite2D, r: RandomNumberGenerator, delay: float) -> void:
 	s.offset.y = -h * 0.5                  # turn about the feet
 	s.position.y += h * 0.5 * s.scale.y
 	var way := (-1.0 if r.randf() < 0.7 else 1.0)
+	var over := r.randf_range(1.25, 1.52)
+	if pose_of(s) in ["prone", "mg"]:          # a man already lying only slumps, his head going down
+		way = 1.0
+		over = r.randf_range(0.08, 0.13)
 	var t := s.create_tween()
 	t.tween_interval(delay)
-	t.tween_property(s, "rotation", way * 0.22, 0.09).set_trans(Tween.TRANS_SINE)
-	t.tween_property(s, "rotation", way * r.randf_range(1.25, 1.52), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(s, "rotation", way * minf(0.22, over * 0.5), 0.09).set_trans(Tween.TRANS_SINE)
+	t.tween_property(s, "rotation", way * over, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(s, "position:y", s.position.y + h * s.scale.y * 0.04, 0.32)
 	t.tween_property(s, "self_modulate", Color(0.42, 0.4, 0.37), 0.35)
 	t.tween_interval(0.3)
@@ -409,11 +600,16 @@ func scatter(id: String, away: Vector2) -> float:
 	var R := state.map.radius / SCALE
 	var crowd := not models_on and _crowds.has(id)
 	var local := Vector2(away.x * (1.0 if crowd else p.art.scale.x), away.y)
+	var kit := _kit(state.unit(id))
+	if state.unit(id).kind == "column":
+		kit = "gx" if kit == "gx" else "cn"
 	for s in men(id):
 		if r.randf() < 0.35:
 			_fall(s, r, r.randf_range(0.0, 0.35))
 			continue
 		s.set_meta("down", true)
+		if s.has_meta("rest"):
+			_dress(s, _tex(kit, "advance" if r.randf() < 0.5 else "advance2"))
 		s.scale.x = absf(s.scale.x) * (signf(local.x) if absf(local.x) > 0.2 else signf(s.scale.x))
 		var to := s.position + local * R * r.randf_range(0.7, 1.4) + Vector2(0, r.randf_range(-0.25, 0.25) * R)
 		var t := s.create_tween()
@@ -445,6 +641,7 @@ func stand_up(id: String) -> void:
 	p._flag_node.rotation = 0.0
 	p._flag_node.position = Vector2.ZERO
 	p.modulate.a = 1.0
+	p.remove_meta("busy")
 
 
 ## A unit falling back: the men turn their backs, hurry and straggle, and close up again at the end.
@@ -462,3 +659,111 @@ func hurry(id: String, secs: float) -> void:
 			t.tween_property(s, "position:y", home.y - R * 0.035, hop * 0.5).set_trans(Tween.TRANS_SINE)
 			t.tween_property(s, "position:y", home.y, hop * 0.5).set_trans(Tween.TRANS_SINE)
 		t.tween_property(s, "position", home, secs * 0.2)
+
+
+# ---- the men at rest and under fire: poses change now and then (docs/改动记录.md, "兵活起来") ----
+
+## A unit opens fire: the men standing or kneeling at rest raise their rifles; now and then one throws a grenade.
+## The unit is busy (nobody shuffles about) until `settle()`.
+func aim(id: String) -> void:
+	var p := _pieces[id]
+	p.set_meta("busy", true)
+	var u := state.unit(id)
+	var kit := _kit(u)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(id) + u.strength * 31 + state.turn
+	var standing: Array[Sprite2D] = []
+	for s in men(id):
+		if not s.has_meta("rest"):
+			continue
+		var rest: String = s.get_meta("rest")
+		if AIM.has(rest):
+			_dress(s, _tex(kit, AIM[rest]))
+		elif rest.begins_with("walk") or rest.begins_with("advance") or rest == "ready":
+			_dress(s, _tex(kit, "rifle"))          # the crowd far away
+		if pose_of(s) == "rifle":
+			standing.append(s)
+	if models_on and standing.size() > 0 and men(id).size() >= 6 and r.randf() < 0.6:
+		var s := standing[r.randi() % standing.size()]
+		_dress(s, _tex(kit, "throw"))
+		var t := s.create_tween()
+		t.tween_interval(r.randf_range(0.5, 0.8))
+		t.tween_callback(func() -> void:
+			if not s.has_meta("down") and p.has_meta("busy"):
+				_dress(s, _tex(kit, "rifle")))
+
+
+## The men who can fire: not the one throwing, nor an officer who has only a sword.
+func shooters(id: String) -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = []
+	var jp := _kit(state.unit(id)) == "jp"
+	for s in men(id):
+		var pose := pose_of(s)
+		if pose != "throw" and not (pose == "officer" and jp) and not pose.begins_with("walk"):
+			out.append(s)
+	return out if not out.is_empty() else men(id)
+
+
+## The machine gunner of a unit, if it has one in view.
+func gunner(id: String) -> Sprite2D:
+	for s in men(id):
+		if pose_of(s) == "mg":
+			return s
+	return null
+
+
+## After a fight: the men lower their rifles a moment later, unless they have gone.
+func at_ease(id: String, after := 1.0) -> void:
+	var t := create_tween()
+	t.tween_interval(after)
+	t.tween_callback(func() -> void:
+		if state.unit(id).strength > 0 and _pieces[id].has_meta("busy"):
+			settle(id))
+
+
+var _idle_timer: Timer
+var _idle_rng := RandomNumberGenerator.new()
+
+
+## Men at rest are not statues: every half second or so a few men somewhere in view shift on their feet, or raise their
+## rifle for a while and lower it again. One shared timer, a handful of short tweens: nothing is done in every frame.
+func _start_idle() -> void:
+	_idle_rng.seed = 1937
+	_idle_timer = Timer.new()
+	_idle_timer.wait_time = 0.45
+	_idle_timer.autostart = true
+	_idle_timer.timeout.connect(_idle)
+	add_child(_idle_timer)
+
+
+func _idle() -> void:
+	if not models_on or not is_visible_in_tree():
+		return
+	var near: Array[String] = []
+	for u in state.units:
+		if u.kind == "infantry" and u.on_map() and u.strength > 0 and _view.has_point(_pieces[u.id].position) \
+				and not _pieces[u.id].has_meta("busy") and _pieces[u.id].visible:
+			near.append(u.id)
+	if near.is_empty():
+		return
+	for n in mini(3, near.size()):
+		var id := near[_idle_rng.randi() % near.size()]
+		var list := men(id)
+		if list.is_empty():
+			continue
+		var s := list[_idle_rng.randi() % list.size()]
+		var rest: String = s.get_meta("rest", "")
+		var kit := _kit(state.unit(id))
+		if AIM.has(rest) and _idle_rng.randf() < 0.45:          # raises his rifle, watches, lowers it
+			_dress(s, _tex(kit, AIM[rest]))
+			var t := s.create_tween()
+			t.tween_interval(_idle_rng.randf_range(1.2, 3.0))
+			t.tween_callback(func() -> void:
+				if not s.has_meta("down") and not _pieces[id].has_meta("busy"):
+					_dress(s, _tex(kit, rest)))
+		elif rest != "" and rest != "mg":          # shifts a little on his feet, or edges along the ground
+			var w := s.texture.get_width() * _idle_rng.randf_range(0.012, 0.03) * (1.0 if _idle_rng.randf() < 0.5 else -1.0)
+			var t := s.create_tween()
+			t.tween_property(s, "offset:x", w, _idle_rng.randf_range(0.35, 0.6)).set_trans(Tween.TRANS_SINE)
+			t.tween_interval(_idle_rng.randf_range(0.6, 2.0))
+			t.tween_property(s, "offset:x", 0.0, _idle_rng.randf_range(0.4, 0.7)).set_trans(Tween.TRANS_SINE)
