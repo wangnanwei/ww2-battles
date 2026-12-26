@@ -144,6 +144,7 @@ func show_division(c: Solo) -> void:
 	var next := c.next_battle()
 	var v := _sheet(1760, "%s的淞沪会战" % c.info["name"] if next != "" else "%s打完了淞沪会战" % c.info["name"])
 	v.add_child(_rich("[color=#c9a24a]%s　%s[/color]　%s" % ["德械师" if c.info["german"] else "中央军", c.info["chief"], c.info["text"]], 17, 1700))
+	v.add_child(_heads(c.info))
 	var rows: Array = [["[color=#c9a24a]战役[/color]", "[color=#c9a24a]你的%s[/color]" % c.info["name"], "[color=#c9a24a]1937年的%s[/color]" % c.info["name"]]]
 	for b in c.order:
 		rows.append(["[font_size=20]%d　%s[/font_size]\n[color=#8f866f]%s[/color]" % [c.number(b), Session.about(b)["name"], DATES.get(b, "")], _yours(c, b), _real(c, b)])
@@ -182,6 +183,31 @@ func show_division(c: Solo) -> void:
 		_right(Look.main(_button(foot, "solo_next", "看第%d场的历史经过" % c.number(next), func() -> void: start(c, next))), 340)
 	_right(_button(foot, "solo_other", "换一个师", func() -> void: show_choice()), 180)
 	_right(_button(foot, "back", "返回", func() -> void: back.emit()), 160)
+
+
+## The division's commanders in the four battles, each with his head (示意像, or the player's photo) and the days.
+func _heads(f: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	row.name = "Heads"
+	for e: Array in Portraits.of_division(f["units"]):
+		var who: Dictionary = e[0]
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var pic := TextureRect.new()
+		pic.texture = Portraits.texture(who["id"])
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(88, 110)
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		h.add_child(pic)
+		var lines: Array = []
+		for q: Dictionary in e[1]:
+			lines.append("%s %s（%s）%s" % [Session.about(q["battle"])["name"], q["post"], Portraits.days(q), "【推定】" if q.get("tag", "") == "推定" else ""])
+		h.add_child(_rich("[font_size=21]%s[/font_size]　[color=#8f866f]%s[/color]\n[font_size=14]%s[/font_size]\n[font_size=12][color=#c9a24a]%s[/color]　[color=#8f866f]来源：%s[/color][/font_size]" % [
+				who["name"], who["life"], "\n".join(lines), Portraits.caption(who["id"]), who["src"]], 15, 470))
+		row.add_child(h)
+	return row
 
 
 ## The battle, or its film when the division was not in it.

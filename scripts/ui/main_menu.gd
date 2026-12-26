@@ -517,7 +517,7 @@ func _history_page() -> Control:
 ## The commanders and the fallen of the four battles, a column for each battle and one for those beyond the maps.
 func _heroes_page() -> Control:
 	var a := _sheet(Vector2(1700, 0), "将领与英烈")
-	var why := Look.text(Label.new(), "淞沪会战中阵亡、殉国或负伤的中国将领和军官，以及几处著名的坚守。只收有出处的话；没有出处的，宁可不写。点名字，看他们的事迹。在战役里，这些人所在的部队被打光时，也会出现这一页。", 18, Look.DIM)
+	var why := Look.text(Label.new(), "淞沪会战中阵亡、殉国或负伤的中国将领和军官，以及几处著名的坚守。只收有出处的话；没有出处的，宁可不写。点名字，看他们的事迹。在战役里，这些人所在的部队被打光时，也会出现这一页。名字旁边的头像是用代码画的示意像，不是照片，也不是本人的相貌。", 18, Look.DIM)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = 1600
 	a[1].add_child(why)
@@ -544,15 +544,31 @@ func _heroes_page() -> Control:
 				var sb: StyleBoxFlat = b.get_theme_stylebox(k).duplicate()
 				sb.content_margin_left = 16
 				b.add_theme_stylebox_override(k, sb)
+			var who := Portraits.of_hero(h["id"])         # his head beside his name (示意像, or the player's photo)
+			if not who.is_empty():
+				b.icon = Portraits.badge(who["id"])
+				b.expand_icon = true
+				b.add_theme_constant_override("icon_max_width", 52)
 			b.pressed.connect(func() -> void: _remember(h))
 			_buttons["hero_" + h["id"]] = b
 			v.add_child(b)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 16)
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	a[1].add_child(foot)
+	var all := Look.button("各部队的将领（%d位，示意像）" % Portraits.all().size(), 46, 19)
+	all.custom_minimum_size.x = 360
+	all.pressed.connect(func() -> void:
+		var c := CommanderPage.new()
+		c.back.connect(func() -> void: _open(_heroes_page()))
+		_open(c))
+	_buttons["commanders"] = all
+	foot.add_child(all)
 	var back := Look.button("返回", 46, 19)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_END
 	back.custom_minimum_size.x = 180
 	back.pressed.connect(_close)
 	_buttons["back"] = back
-	a[1].add_child(back)
+	foot.add_child(back)
 	return a[0]
 
 

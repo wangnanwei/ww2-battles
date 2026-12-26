@@ -54,6 +54,7 @@ var choice: ChoiceCard           ## a battlefield choice waiting for an answer, 
 var choice_wait := false         ## one is due and waits until the other cards are closed
 var chronicle := Chronicle.new()   ## each unit turn by turn, for the review after the battle: scripts/core/chronicle.gd
 var review: Review               ## the review after the battle, while it is open: scripts/ui/review.gd
+var heads := PortraitBadges.new()   ## the commanders' heads beside their divisions: scripts/ui/portrait_badges.gd
 
 
 func _ready() -> void:
@@ -115,6 +116,8 @@ func _ready() -> void:
 	over.layer = units
 	over.vets = _vets()
 	ui.add_child(over)
+	heads.setup(state, cam, units, over, font)
+	ui.add_child(heads)
 	hud.layer = 3
 	hud.setup(state, font, settings)
 	add_child(hud)
@@ -1068,6 +1071,8 @@ func _unit_text(u: BattleUnit) -> String:
 	else:
 		t += "　移动 %d" % state.full_move(u)
 	t += _army_text(u)
+	if u.side == BattleState.PLAYER:          # who led it on this day: scripts/ui/portraits.gd
+		t += Portraits.unit_text(state.battle, u.id, u.name, state.date())
 	if u.tired:
 		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)
