@@ -46,12 +46,15 @@ var _mourned: Dictionary = {}    ## people already remembered in this game, each
 var memorial: Memorial           ## the page in memory of them, while it is open
 var friend: FriendAI             ## single-division mode: moves the other Chinese units; null when the player commands all
 var _friends := false            ## the friends are acting
+var choice: ChoiceCard           ## a battlefield choice waiting for an answer, scripts/ui/choice_card.gd
+var choice_wait := false         ## one is due and waits until the other cards are closed
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("1d1a16"))
 	state = BattleState.load_battle(Session.folder(), 0, Session.course)
 	state.level = Session.level as BattleState.Level
+	state.choices.ask = true          # the player answers the battlefield choices on a card
 	if Session.solo != "" and Session.slot == "":        # single-division mode: battles/solo.json, scripts/ui/solo_play.gd
 		camp = Solo.read(Session.solo)
 		if camp:
@@ -556,6 +559,7 @@ func _on_button(what: String) -> void:
 			_show_day([])
 			if not over.massing.is_empty():
 				hud.toast(_scout_line(), 4.0)
+			ChoiceCard.offer(self)
 		"next":
 			_next()
 		"undo":
@@ -746,6 +750,7 @@ func _end_turn() -> void:
 	said.append_array(won)
 	if not said.is_empty():
 		hud.toast("\n".join(said), 5.0 if said.size() > 1 or not won.is_empty() else 2.6)
+	ChoiceCard.offer(self)
 	stepped.emit("enemy_done")
 
 
@@ -922,6 +927,7 @@ func _load(slot: String, none: String) -> void:
 		select(null)
 		_refresh()
 		hud.toast("已读取：" + ("战前部署" if state.phase == BattleState.Phase.DEPLOY else state.date_text()))
+		ChoiceCard.offer(self)
 	else:
 		hud.toast("这个存档读不出来：来自旧版本，或者已经损坏")
 
@@ -975,6 +981,9 @@ func _unit_text(u: BattleUnit) -> String:
 	if state is FieldState and state.phase != BattleState.Phase.DEPLOY:
 		t += _field_text(u)
 	t += _fort_text(u.cell)
+	var chose := state.choices.unit_note(state, u)
+	if chose != "":
+		t += "\n[color=#c9a24a]%s[/color]" % chose
 	if u.side == BattleState.PLAYER and state.in_ship_range(u.cell):
 		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
 	t += "\n[font_size=15][color=#8f866f]%s【%s】[/color][/font_size]" % [u.note, u.tag]

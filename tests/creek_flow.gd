@@ -85,6 +85,7 @@ func _run() -> void:
 			await _shot("h_pause")
 		if b.hud.card_open() and b._result == null:
 			b._on_button("card_ok")
+		await ChoiceAnswer.answer(b)
 		await process_frame
 	if b._result == null:
 		b._show_result()
