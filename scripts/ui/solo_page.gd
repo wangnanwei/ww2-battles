@@ -152,6 +152,9 @@ func show_division(c: Solo) -> void:
 		for i in 3:
 			t += "[cell expand=%d padding=0,6,20,6]%s[/cell]" % [[3, 6, 9][i], row[i]]
 	v.add_child(_rich(t + "[/table]", 16, 1700))
+	var reviews := Review.links(c, func(to: Control, id: String, s: String, what: Callable) -> Button: return _button(to, id, s, what, 40, 17))
+	if reviews.get_child_count() > 0:
+		v.add_child(reviews)
 	if next == "":
 		v.add_child(_rich(_summary(c), 18, 1700))
 	var note := "兵力怎么往下带是【玩法】：保住得比历史上多，下一场兵力就多。部队的史实来自各场的部队资料。"

@@ -64,7 +64,7 @@ func _init(p_state: BattleState, p_camp: Campaign = null) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
-	var keys := [["look", "看看战场"], ["again", "再打一次"], ["menu", "回主菜单"]]
+	var keys := [["look", "看看战场"], ["review", "战后复盘"], ["again", "再打一次"], ["menu", "回主菜单"]]
 	if state.texts.has("last"):
 		keys.insert(2, ["last", "接着看：四行仓库"])
 	if state.texts.has("ending"):

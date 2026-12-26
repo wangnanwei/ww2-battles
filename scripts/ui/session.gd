@@ -19,6 +19,7 @@ static var page := ""               ## page that the main menu opens with
 static var campaign := false         ## the new battle is part of the four battles played one after another
 static var teach := false            ## lead the player through the first turns of the new battle
 static var watch := false            ## show the battle as it went in 1937, from replay.json, instead of playing it
+static var review := ""              ## open the review of a finished battle kept in this saved game (Session.slot too)
 static var solo := ""                ## the player commands only this division (a key of battles/solo.json); "" for all
 
 
