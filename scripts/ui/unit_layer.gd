@@ -109,12 +109,12 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 		var q := spots[i]
 		var k := ceili(left / float(spots.size() - i))
 		left -= k
-		p.art.add_child(_ground(q + Vector2(0, R * 0.03), Vector2(R * 0.36, R * 0.15), u.side))
+		p.art.add_child(_ground(q + Vector2(0, R * 0.03), Vector2(R * 0.46, R * 0.19), u.side))
 		for j in k:
-			var at := q + Vector2((j - (k - 1) * 0.5) * R * 0.19, r.randf_range(-1, 1) * R * 0.05)
-			p.add_art("units/%s_%s" % [kit, "rifle" if j % 3 == 0 else "kneel"], R * 0.5, at.x, at.y)
+			var at := q + Vector2((j - (k - 1) * 0.5) * R * 0.24, r.randf_range(-1, 1) * R * 0.06)
+			p.add_art("units/%s_%s" % [kit, "rifle" if j % 3 == 0 else "kneel"], R * 0.68, at.x, at.y)
 		if cover:
-			p.add_art("sandbags", R * 0.17, q.x + R * 0.2, q.y + R * 0.06)
+			p.add_art("sandbags", R * 0.22, q.x + R * 0.26, q.y + R * 0.08)
 
 
 ## Far away: a crowd of men under a large flag, eight for each point of strength.
@@ -137,9 +137,9 @@ func _crowd(c: Node2D, u: BattleUnit) -> void:
 		var t: Texture2D = load("res://assets/units/%s_%s.png" % [kit if u.kind != "column" else ("gx" if kit == "gx" else "cn"), "march" if u.kind == "column" else "rifle"])
 		var sp := Sprite2D.new()
 		sp.texture = t
-		var k := R * 0.85 / t.get_height()
+		var k := R * 1.1 / t.get_height()
 		sp.scale = Vector2(k * flip, k)
-		sp.position = q - Vector2(0, R * 0.42)
+		sp.position = q - Vector2(0, R * 0.55)
 		c.add_child(sp)
 	var flag := Node2D.new()             # a large flag in the middle: what the eye finds first from far away
 	var tex: Texture2D = FLAGS[u.side]
