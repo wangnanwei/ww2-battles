@@ -13,6 +13,8 @@ var _tiles: Dictionary[Vector2i, Sprite2D] = {}
 var _wanted: Array[Vector2i] = []
 var _pending: Dictionary[Vector2i, bool] = {}
 var _sharp := Node2D.new()
+var art: MapArt                  ## houses, trees and the rest that stand on the ground (scripts/ui/map_art.gd); null if the map has none
+var with_art := false            ## set before setup where the camera comes close (the battle); the menus show the half-size picture only
 
 
 func setup(p_folder: String, p_size: Vector2) -> void:
@@ -24,6 +26,18 @@ func setup(p_folder: String, p_size: Vector2) -> void:
 			s.scale = Vector2(2, 2)
 			add_child(s)
 	add_child(_sharp)
+	var a := MapArt.new()
+	if with_art and a.setup(p_folder):
+		art = a
+		art.visible = false          # until a close view asks for it (show_view): the half-size picture has them painted in
+		add_child(art)
+
+
+## Takes the houses and trees off the ground so that they can lie above what is drawn over the ground (the water).
+func take_art() -> MapArt:
+	if art and art.get_parent() == self:
+		remove_child(art)
+	return art
 
 
 func _path(tag: String, t: Vector2i) -> String:
@@ -42,6 +56,8 @@ func _sprite(tex: Texture2D, at: Vector2) -> Sprite2D:
 ## Call when the view changes. `view` is the visible part of the map.
 func show_view(view: Rect2, zoom: float) -> void:
 	_sharp.visible = zoom >= SHARP_FROM
+	if art:                 # from far away the half-size picture has them painted in
+		art.visible = _sharp.visible
 	_wanted.clear()
 	if not _sharp.visible:
 		return

@@ -25,4 +25,6 @@
 | `assets/music/*_drums.ogg`（激战时的鼓点） | 本项目用代码合成，由 `tools/make_drums.py` 生成 | 本项目自制 |
 | `assets/audio/volley.wav`、`mg_burst.wav`、`crump.wav`、`rumble.wav`、`debris.wav`（齐射、机枪连发、近处重爆、远处回声、落土落石） | 本项目用代码合成，由 `tools/make_feel_audio.py` 生成（只用 numpy） | 本项目自制 |
 | `battles/*/map/` 四场战场画面的江南水乡样子（河岸、芦苇、柳树、水的深浅，白墙黑瓦的房子），`map/water.png`（水面位置）、`map/houses.json`（每座房子的位置） | 在上面各场已画好的画面上加画，由 `tools/map_land/land.py` 生成；废墟、水面波光、雨在游戏里用代码画（`scripts/ui/ruins.gd`、`scripts/water.gdshader`、`scripts/rain.gdshader`） | 本项目自制 |
+| `battles/*/map/` 四场战场画面的第二版（2026-12-26）：按季节画的一条条田（稻、棉、豆、菜、翻耕地、稻茬、麦苗）、田埂、田间小路、打谷场、池塘、芦苇；`map/objects.bin`（房子、院子、庙、树、竹林、柳树、桑园、坟、草垛、船各在哪里）、`map/houses.json`、`map/water.png` | 由 `tools/map_art/paint.py` 生成：河、路、铁路、村镇的位置取自上面各场已画好的画面（提交 `6dab4bb`）和 `tools/map_land/land.py` 找出的房子（提交 `fe0f5d0`），田和地面全部用代码重画 | 本项目自制 |
+| `assets/map_art/atlas.png`、`atlas.json`（白墙黑瓦的房子、红瓦房、两层楼和店面、里弄的成排房子、厂房、庙、院子、各种树、竹子、柳树、柏树、桑树、坟、草垛、乌篷船；营地的帐篷、沙袋、步枪架、弹药箱、锅） | 本项目自己画，由 `tools/map_art/atlas.py` 用代码生成；营地在游戏里由 `scripts/ui/camps.gd` 画（战壕、散兵坑、炊烟、旗杆用代码画） | 本项目自制 |
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |
