@@ -154,6 +154,8 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 		var far := (0.62 if g % 2 == 0 else 0.36) if groups > 2 else (0.5 if groups > 1 else 0.0)
 		spots.append(o + Vector2(cos(a) * R * far * r.randf_range(0.85, 1.1), sin(a) * R * far * 0.55 + R * 0.06))
 	var kit := _kit(u)
+	var luck := RandomNumberGenerator.new()          # apart from `r`, so that the men stand where they always stood
+	luck.seed = hash(u.id) + 13
 	var put: Array[Dictionary] = []          # what to draw: picture, foot, height; sorted by depth at the end
 	var gun := men >= 12
 	var officer := men >= 6
@@ -198,6 +200,8 @@ func _groups(p: Piece, u: BattleUnit) -> void:
 			var h := R * 0.68 * (1.0 + (at.y - o.y) / R * 0.1) * r.randf_range(0.97, 1.03)       # nearer, a little larger
 			var s := p.add_art("units/%s_%s" % [kit, d["pose"]], h, at.x, at.y)
 			s.set_meta("rest", d["pose"])
+			s.set_meta("luck", luck.randf())          # who among them is wounded or worn out first (_moods)
+	_moods(p, u)
 
 
 func _depth(d: Dictionary) -> float:
@@ -413,6 +417,8 @@ func walk(id: String, path: Array[Vector2i], each_step: Callable) -> Tween:
 	var t := create_tween()
 	var gait := _gait(id, path)
 	p.set_meta("busy", true)
+	if gait == "advance":
+		_act(id, "shout")
 	for i in range(1, path.size()):
 		t.tween_property(p, "position", spot(path[i]), STEP_TIME).set_trans(Tween.TRANS_SINE)
 		t.parallel().tween_method(func(v: float) -> void:
@@ -469,6 +475,7 @@ func settle(id: String) -> void:
 		for s in from.get_children():
 			if s is Sprite2D and s.has_meta("rest") and not s.has_meta("down"):
 				_dress(s, _tex(kit, s.get_meta("rest")))
+	_act(id, "")
 
 
 # ---- the men in a fight: who fires, who falls, who runs (used by ActionShow) ----
@@ -539,6 +546,8 @@ func thin(id: String) -> void:
 			list[k] = list[i]
 			list[i] = s
 			_fall(s, r, i * 0.035 + r.randf_range(0.0, 0.12))
+		_fought[id] = state.turn
+		_moods(p, u)
 	var old: String = _drawn[id]
 	var key := _men_key(u)
 	if old.get_slice("|", 1) != key.get_slice("|", 1):
@@ -664,10 +673,13 @@ func hurry(id: String, secs: float) -> void:
 # ---- the men at rest and under fire: poses change now and then (docs/改动记录.md, "兵活起来") ----
 
 ## A unit opens fire: the men standing or kneeling at rest raise their rifles; now and then one throws a grenade.
-## The unit is busy (nobody shuffles about) until `settle()`.
-func aim(id: String) -> void:
+## The unit is busy (nobody shuffles about) until `settle()`. `shout`: they attack, and shout as they fire; otherwise
+## they hold and answer, tense.
+func aim(id: String, shout := false) -> void:
 	var p := _pieces[id]
 	p.set_meta("busy", true)
+	_fought[id] = state.turn
+	_act(id, "shout" if shout else "tense")
 	var u := state.unit(id)
 	var kit := _kit(u)
 	var r := RandomNumberGenerator.new()
@@ -686,6 +698,7 @@ func aim(id: String) -> void:
 	if models_on and standing.size() > 0 and men(id).size() >= 6 and r.randf() < 0.6:
 		var s := standing[r.randi() % standing.size()]
 		_dress(s, _tex(kit, "throw"))
+		_look_of(s, "shout")
 		var t := s.create_tween()
 		t.tween_interval(r.randf_range(0.5, 0.8))
 		t.tween_callback(func() -> void:
@@ -767,3 +780,102 @@ func _idle() -> void:
 			t.tween_property(s, "offset:x", w, _idle_rng.randf_range(0.35, 0.6)).set_trans(Tween.TRANS_SINE)
 			t.tween_interval(_idle_rng.randf_range(0.6, 2.0))
 			t.tween_property(s, "offset:x", 0.0, _idle_rng.randf_range(0.4, 0.7)).set_trans(Tween.TRANS_SINE)
+
+
+# ---- faces (docs/改动记录.md, "近景特写") ----
+# Every man's picture has a tense face painted in. Over it, the man himself draws another face when it fits: shouting
+# when his unit attacks or charges, wounded (a dressing round the jaw) more often as the unit loses men, worn out at
+# night after a day's fighting or when the unit is spent. The faces are parts of tools/make_units.py's pictures, kept
+# per army in assets/units/faces_<kit>.png; men.json says where each part goes on which picture.
+
+static var _atlas: Dictionary = {}       ## kit -> its sheet of faces
+var _fought: Dictionary[String, int] = {}          ## unit id -> the last turn it fired or lost men
+
+
+## The face a man shows now: "" or "tense" (the one painted in), "shout", "hurt" or "tired".
+static func face_of(s: Sprite2D) -> String:
+	var mood: String = s.get_meta("mood", "")
+	if mood == "hurt":
+		return mood            # a wounded man stays wounded, whatever he does
+	var act: String = s.get_meta("act", "")
+	return act if act != "" else mood
+
+
+## How many of a unit's men are wounded and how many worn out, by its losses, the night and whether it has fought.
+func _moods(p: Piece, u: BattleUnit) -> void:
+	var lost := 1.0 - float(u.strength) / maxf(1.0, float(u.full_strength))
+	var hurt := clampf(lost * 0.55, 0.0, 0.4)
+	var tired := clampf(lost * 0.3, 0.0, 0.25)
+	if _night():
+		var fought := state.turn - int(_fought.get(u.id, -99)) <= 2 or u.strength < u.full_strength or u.tired
+		tired = maxf(tired, 0.55 if fought else 0.2)
+	elif u.tired:
+		tired = maxf(tired, 0.35)
+	for s in p.art.get_children():
+		if s is Sprite2D and s.has_meta("luck") and not s.has_meta("down"):
+			var k: float = s.get_meta("luck")
+			_mood_of(s, "hurt" if k < hurt else "tired" if k > 1.0 - tired else "")
+
+
+func _mood_of(s: Sprite2D, mood: String) -> void:
+	if s.get_meta("mood", "-") == mood:
+		return
+	s.set_meta("mood", mood)
+	_wear(s)
+
+
+## What all the men of a unit do at this moment: "shout", "tense", or "" to go back to how each of them is.
+func _act(id: String, what: String) -> void:
+	if not models_on and what != "":
+		return
+	for s in _pieces[id].art.get_children():
+		if s is Sprite2D and s.has_meta("luck") and s.get_meta("act", "") != what:
+			_look_of(s, what)
+
+
+static func _look_of(s: Sprite2D, what: String) -> void:
+	s.set_meta("act", what)
+	_wear(s)
+
+
+## The man draws his face himself, right after his picture, so that it turns, darkens and fades with him.
+static func _wear(s: Sprite2D) -> void:
+	if not s.has_meta("face_on") and face_of(s) in ["shout", "hurt", "tired"]:
+		s.set_meta("face_on", true)
+		s.draw.connect(_paint_face.bind(s))
+	if s.has_meta("face_on"):
+		s.queue_redraw()
+
+
+## Shells or bullets come in: the men of a unit tense up for a while, the worn out ones too.
+func brace(id: String) -> void:
+	if not _pieces.has(id) or not models_on:
+		return
+	_act(id, "tense")
+	var t := create_tween()
+	t.tween_interval(2.5)
+	t.tween_callback(func() -> void:
+		if not _pieces[id].has_meta("busy"):
+			for s in _pieces[id].art.get_children():
+				if s is Sprite2D and s.get_meta("act", "") == "tense":
+					_look_of(s, "")
+	)
+
+
+static func _paint_face(s: Sprite2D) -> void:
+	var look := face_of(s)
+	if not look in ["shout", "hurt", "tired"] or s.texture == null:
+		return
+	var pic := s.texture.resource_path.get_file().get_basename()
+	if _info.is_empty():
+		_info = JSON.parse_string(FileAccess.get_file_as_string("res://assets/units/men.json"))
+	var d: Dictionary = (_info.get(pic, {}) as Dictionary).get("face", {})
+	if not d.has(look):
+		return
+	var kit := pic.get_slice("_", 0)
+	if not _atlas.has(kit):
+		_atlas[kit] = load("res://assets/units/faces_%s.png" % kit)
+	var q: Array = d[look]          # where on the man, how large, where in the sheet (tools/make_units.py)
+	var size := Vector2(q[2], q[3])
+	var corner := Vector2(q[0], q[1]) - s.texture.get_size() * 0.5 + s.offset
+	s.draw_texture_rect_region(_atlas[kit], Rect2(corner, size), Rect2(Vector2(q[4], q[5]), size))

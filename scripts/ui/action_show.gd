@@ -24,6 +24,22 @@ var _burnt := Node2D.new()     ## scorch marks of earlier actions
 var _waves := BlastLayer.new() ## the dust ring of a heavy burst, under the smoke
 var _hit_from: Dictionary[String, Vector2] = {}    ## unit id -> where the blow that last cost it men came from
 
+# Close-ups (docs/改动记录.md, "近景特写"): when shots are exchanged the view pushes in on the fight, time slows for a
+# moment while the men fall, and the view goes back to where the player had it. For the player's own attacks and
+# shelling, and in the enemy's turn only for the heaviest blows, two at most. A click, a key or a touch of the trackpad
+# ends it at once. Times are scaled with the speed setting like everything else here.
+const PUSH := 0.42             ## seconds to push in, and again to go back
+const SLOW := 0.4              ## how fast time runs while the men fall
+const HOLD := 0.55             ## for how long (real seconds)
+const ENEMY_CLOSE := 2         ## close-ups in one enemy turn
+const CLOSE_KINDS := ["attack", "guns", "ships", "battery", "air", "storm"]
+var _close := false            ## the view is pushed in, or on its way in or back
+var _home := Vector3.ZERO      ## where the player had the view: x, y, zoom
+var _close_tw: Tween
+var _close_turn := Vector2i(-1, 0)     ## an enemy turn, and how many close-ups it has had
+var _slowed := 0               ## > 0 while time runs slow; counts the slow-downs, so that an old one does not undo a new one
+var _slow_was := 1.0           ## Engine.time_scale before the slow moment
+
 
 func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_settings: GameSettings, font: Font, under: Node2D) -> void:
 	state = p_state
@@ -141,6 +157,9 @@ func play(e: Dictionary, follow := false) -> void:
 	Engine.time_scale = 2.5 if settings.speed == 1 else 1.0
 	if follow:
 		await _look((e["path"] as Array)[-1] if e["k"] == "move" else e["at"])
+	var close := wants_close(e, follow)
+	if close:
+		await _close_in(e)
 	if e.has("tactic"):
 		await _tactic(e)
 	match e["k"]:
@@ -179,9 +198,12 @@ func play(e: Dictionary, follow := false) -> void:
 		"build", "lay", "sweep":
 			fx.puff(layer.spot(e["at"]) / S, Vector2(0, -20), 10, 46, 0.9, Color(0.5, 0.45, 0.36, 0.6))
 			await _wait(0.35)
+	if close:
+		await _close_out()
 	_let_go()
 	layer.refresh()
 	_playing = false
+	_slowed = 0
 	Engine.time_scale = 1.0
 
 
@@ -315,7 +337,7 @@ func _fight(e: Dictionary) -> void:
 	var ub := state.unit(e["target"])
 	_face(a, b.position)
 	_face(b, a.position)
-	_fire(ua, a, b, 1.0)
+	_fire(ua, a, b, 1.0, true)
 	await _wait(0.35)
 	_fire(ub, b, a, 0.7)
 	await _wait(0.55)
@@ -331,6 +353,8 @@ func _fight(e: Dictionary) -> void:
 		if x[1] > 0:
 			_hit_from[u.id] = (x[2] as Piece).position
 			layer.thin(u.id)
+	if e["hit"] + e["back"] > 0:
+		_beat()
 	if e["fort"] > 0:
 		fx.explosion(b.position / S + Vector2(-20, -60), 34, Color(0.36, 0.33, 0.28), false)
 	for u: BattleUnit in [ua, ub]:
@@ -367,7 +391,7 @@ func _id(p: Piece) -> String:
 
 ## A unit opens fire. Infantry: the men themselves fire, one after another along the line, each with his flash, his smoke
 ## and the kick of the rifle; a machine gun in the bigger companies fires its bursts. `share`: how much of the unit fires.
-func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0) -> void:
+func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0, attack := false) -> void:
 	var to := foe.position / S
 	if u.is_vehicle():
 		var m := p.muzzle() / S
@@ -390,7 +414,7 @@ func _fire(u: BattleUnit, p: Piece, foe: Piece, share := 1.0) -> void:
 				p.kick(0, 4, 1)
 				await _wait(0.085)
 		return
-	layer.aim(u.id)             # the men at rest raise their rifles (unit_layer.gd); they lower them after the fight
+	layer.aim(u.id, attack)     # the men at rest raise their rifles (unit_layer.gd); they lower them after the fight
 	var men := layer.shooters(u.id)
 	var marks := _marks(foe)
 	var armor := layer.is_vehicle(foe)
@@ -545,9 +569,12 @@ func _bombs(e: Dictionary) -> void:
 
 ## Men lost to shells or bombs fall; the unit will remember that it was hit from there.
 func _thin_target(e: Dictionary, from: Vector2) -> void:
+	if e.get("target", "") != "":
+		layer.brace(e["target"])
 	if e.get("target", "") != "" and e["hit"] > 0 and not e["dead"]:
 		_hit_from[e["target"]] = from
 		layer.thin(e["target"])
+		_beat()
 
 
 func _paint_flight(n: Node2D) -> void:
@@ -644,3 +671,105 @@ func _tactic(e: Dictionary) -> void:
 			fx.sound("ping", -12, 0.8)
 			losses.show_at(p.position, "死守")
 			await _wait(0.8)
+
+
+# ---- close-ups ----
+
+## Whether event `e` is shown close up. `follow`: it is not the player's own (the enemy's turn, the friends' turn).
+func wants_close(e: Dictionary, follow: bool) -> bool:
+	if not settings.closeups or off() or not e.get("k", "") in CLOSE_KINDS or get_parent().get("replay") != null:
+		return false
+	if not follow:
+		return true            # the player's own attack or shelling
+	if not (e.get("dead", false) or e.get("lost", false) or int(e.get("hit", 0)) >= 3):
+		return false
+	if _close_turn.x != state.turn:
+		_close_turn = Vector2i(state.turn, 0)
+	if _close_turn.y >= ENEMY_CLOSE:
+		return false
+	_close_turn.y += 1
+	return true
+
+
+## Pushes the view in on the fight: both sides in view, the men large. Never further out than the player had it.
+func _close_in(e: Dictionary) -> void:
+	var at := layer.spot(e["at"]) if e.has("at") and e["at"] is Vector2i else Vector2.ZERO
+	var span := Vector2.ZERO
+	if e.has("target") and e.get("id", "") != "" and e["target"] != "" and e["k"] in ["attack", "storm"]:
+		var a := layer.piece(e["id"]).position
+		var b := layer.piece(e["target"]).position
+		at = (a + b) * 0.5
+		span = (a - b).abs()
+	at.y -= 70.0               # the men stand above the point of their feet
+	_home = Vector3(cam.position.x, cam.position.y, cam.zoom.x)
+	var room := cam.get_viewport_rect().size - Vector2(cam.panel, 0)
+	var z0 := cam.zoom.x
+	var z := minf(maxf(z0 * 2.0, 1.1), 1.35)
+	z = minf(z, minf(room.x / (span.x + 760.0), room.y / (span.y + 560.0)))         # both sides in view
+	z = minf(maxf(z, z0 * 1.12), cam.limits().y)
+	_close = true
+	cam._stop()
+	var from := cam.position
+	var to := at + Vector2(cam.panel * 0.5 / z, 0)
+	_close_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_close_tw.tween_method(func(t: float) -> void: cam.set_view(from.lerp(to, t), lerpf(z0, z, t)), 0.0, 1.0, PUSH)
+	await _wait(PUSH)
+
+
+## The view goes back to where the player had it.
+func _close_out() -> void:
+	if not _close:
+		return
+	var from := cam.position
+	var z0 := cam.zoom.x
+	var to := Vector2(_home.x, _home.y)
+	_close_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_close_tw.tween_method(func(t: float) -> void: cam.set_view(from.lerp(to, t), lerpf(z0, _home.z, t)), 0.0, 1.0, PUSH)
+	await _wait(PUSH)
+	if _close:
+		cam.set_view(to, _home.z)          # exactly where it was
+	_close = false
+
+
+## Men are falling: time runs slow for a moment, while the view is close.
+func _beat() -> void:
+	if not _close:
+		return
+	if _slowed == 0:
+		_slow_was = Engine.time_scale
+	_slowed += 1
+	var mine := _slowed
+	Engine.time_scale = _slow_was * SLOW
+	await get_tree().create_timer(HOLD, true, false, true).timeout
+	if _slowed == mine:
+		_back_in_time()
+
+
+## Time runs as before the slow moment, unless something else has set it since.
+func _back_in_time() -> void:
+	if _slowed > 0 and is_equal_approx(Engine.time_scale, _slow_was * SLOW):
+		Engine.time_scale = _slow_was
+	_slowed = 0
+
+
+## The player wants the view back now: no more pushing in, no slow time.
+func cut_close() -> void:
+	if not _close:
+		return
+	if _close_tw:
+		_close_tw.kill()
+	cam.set_view(Vector2(_home.x, _home.y), _home.z)
+	_close = false
+	_back_in_time()
+
+
+func is_close() -> bool:
+	return _close
+
+
+func _input(e: InputEvent) -> void:
+	if not _close:
+		return
+	if (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed and not e.echo) \
+			or e is InputEventMagnifyGesture or e is InputEventPanGesture or e is InputEventScreenTouch:
+		cut_close()

@@ -1,6 +1,6 @@
 """Unit artwork, version 2: realistic proportions, volumetric shading, weathering.
 Every part is a flat vector shape; the script turns each part into a rounded, lit surface."""
-import cairosvg, io, math, numpy as np, cv2
+import cairosvg, io, math, zlib, numpy as np, cv2
 from PIL import Image
 OUT='assets/units/'; S=4
 rng=np.random.default_rng(37)
@@ -17,8 +17,11 @@ def noise(h,w,scales=((90,.5),(28,.3),(7,.2))):
 def raster(body,w,h):
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">{body}</svg>'
     return np.asarray(Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode(),output_width=w*S,output_height=h*S))).convert('RGBA')).astype(np.float32)/255
-def build(name,w,h,layers,dust=0.0,out=3):
-    """layer = (svg, bevel radius, metal 0..1, options)"""
+def build(name,w,h,layers,dust=0.0,out=3,keep=False):
+    """layer = (svg, bevel radius, metal 0..1, options). The noise is drawn from a seed of the picture's name, so that
+    the same man drawn again with another face differs from the first only in the face (see make_faces).
+    keep: return the picture (RGBA, 8 bit) instead of saving it."""
+    global rng; rng=np.random.default_rng(zlib.crc32(name.encode()))
     H,W=h*S,w*S; col=np.zeros((H,W,3),np.float32); al=np.zeros((H,W),np.float32); L=np.array([-.45,-.72,.53]); L/=np.linalg.norm(L)
     for ly in layers:
         body,bev,metal=ly[:3]; o=ly[3] if len(ly)>3 else {}
@@ -42,9 +45,57 @@ def build(name,w,h,layers,dust=0.0,out=3):
         yy=np.linspace(0,1,H,dtype=np.float32)[:,None]; m=np.clip((yy-.45)*1.6+noise(H,W)*.35,0,1)*dust; col=col*(1-m[...,None])+np.array([.47,.41,.31],np.float32)*m[...,None]*(.55+.6*col.mean(2,keepdims=True))
     g=col.mean(2,keepdims=True); col=np.clip((g+(col-g)*.82-.02)*1.06,0,1); col*=(1+rng.standard_normal((H,W,1)).astype(np.float32)*.022)
     pm=np.dstack([np.clip(col,0,1)*al[...,None],al]); pm=cv2.resize(pm,(int(w*out),int(h*out)),interpolation=cv2.INTER_AREA); aa=pm[...,3:]
-    Image.fromarray((np.dstack([np.where(aa>1e-3,pm[...,:3]/np.maximum(aa,1e-3),0),aa]).clip(0,1)*255).astype(np.uint8),'RGBA').save(OUT+name+'.png')
+    pic=(np.dstack([np.where(aa>1e-3,pm[...,:3]/np.maximum(aa,1e-3),0),aa]).clip(0,1)*255).astype(np.uint8)
+    if keep: return pic
+    Image.fromarray(pic,'RGBA').save(OUT+name+'.png')
 
-def soldier(name,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,pose,head=None,sandals=False,straw=False,carry='aim',pack=True):
+# ---- faces (docs/改动记录.md, "近景特写") ----
+# A man's face in profile, looking right, in the same measure as the head of soldier() and man(). Up close the player
+# should read how the man is: 'tense' (holding, under fire; the face painted into every picture), 'shout' (attacking,
+# charging), 'hurt' (wounded: eye squeezed shut, teeth clenched, a field dressing round the jaw) and 'tired' (heavy
+# lids, slack mouth, grime and stubble). Always three layers, whatever the face: the skin, what lies on the skin (the
+# dressing), and the features. So the noise of build() is drawn the same way for every face, and the pictures of one
+# man differ only round the face.
+FACES=('tense','shout','hurt','tired')
+SKIN_PATH='M124 42 Q150 36 154 51 L158 59 L154 61 Q154 65 152 70 Q146 76 137 73 Q125 70 123 58z'
+def mix(a,b,t): return '#%02x%02x%02x'%tuple(int(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t) for i in(1,3,5))
+def poly(pts,f,op=1): return f'<path d="M{" L".join(f"{x:.2f} {y:.2f}" for x,y in pts)}z" fill="{f}" fill-opacity="{op}"/>'
+def face(expr,skin,head):
+    dark='#1e1510'; crease=mix(skin,'#24130b',.72); lip=mix(skin,'#3a1a10',.6)
+    brow=lambda x0,y0,x1,y1,w0,w1,c='#2a1d15': limb(x0,y0,x1,y1,w0,w1,c)        # thick at the back, thinner towards the nose
+    skin_path=SKIN_PATH; back=''; f=''
+    strap=head!='cap'
+    if expr=='tense':        # brows drawn down towards the nose, eyes narrowed, mouth shut tight
+        f+=brow(144.6,53.2,153.6,54.8,2.6,1.9)
+        f+=poly([(148.0,56.7),(150.6,55.6),(153.5,56.0),(150.8,57.5)],dark)+limb(147.8,55.2,153.2,54.9,.8,.6,crease)
+        f+=limb(155.0,60.6,151.8,64.2,.9,.6,crease)+limb(149.4,66.5,154.4,65.5,1.5,1.2,lip)+limb(149.0,67.0,150.1,66.4,.9,.9,lip)
+    elif expr=='shout':      # the jaw dropped, mouth wide open, brows hard down, eyes wide
+        skin_path='M124 42 Q150 36 154 51 L158 59 L154 61 Q154.8 62.6 153.8 63.4 L149.4 65.6 L153.4 71 Q154 75 151 77 Q144 80.5 136 75.5 Q125 70 123 58z'
+        f+=poly([(153.8,63.4),(149.4,65.6),(153.4,71.0),(155.6,70.2),(156.2,64.4)],'#2b1410')
+        f+=poly([(153.7,63.7),(150.3,65.3),(150.9,66.1),(155.0,64.5)],'#d3c8b3')+poly([(152.6,70.6),(151.0,69.4),(152.0,69.0),(154.8,70.0)],'#c5baa4')
+        f+=brow(144.2,52.4,153.8,55.6,3.0,2.2,'#241811')+limb(153.8,52.4,154.4,54.8,.9,.7,crease)
+        f+=poly([(147.6,57.0),(150.2,55.1),(153.8,55.8),(151.4,58.4)],'#d9ceb8')+C(152.3,56.5,1.25,dark)+limb(147.4,56.9,153.8,55.5,.9,.8,dark)
+        f+=limb(155.3,60.4,150.8,64.8,1.2,.8,crease)+limb(149.0,59.0,152.8,59.5,.8,.6,crease)
+    elif expr=='hurt':       # pale, a field dressing wound over the head and one eye, teeth clenched
+        skin=mix(skin,'#bcae9c',.38); crease=mix(skin,'#24130b',.65)
+        f+=poly([(149.2,64.9),(154.6,64.4),(154.7,67.2),(149.4,67.4)],'#d5cab6')+limb(149.2,64.9,154.6,64.4,.9,.9,'#3a2018')+limb(149.4,67.4,154.7,67.2,.9,.9,'#3a2018')+limb(149.3,66.1,154.6,65.8,.6,.6,'#6a4a3a')
+        f+=limb(155.2,60.4,151.4,64.0,1.0,.7,crease)+limb(148.4,61.0,145.0,63.2,.8,.5,crease)
+        band='#ddd5c3'; fold='#a39a85'
+        f+=poly([(133.0,61.5),(136.4,55.0),(146.0,51.4),(157.0,49.6),(157.6,56.4),(147.6,59.4),(138.6,63.6)],band)
+        f+=limb(137.4,60.6,146.6,56.0,.9,.7,fold)+limb(146.0,53.4,155.8,51.8,.9,.7,fold)
+    elif expr=='tired':      # heavy lids, dark under the eyes, mouth slack, grime and stubble
+        f+=brow(144.6,54.0,153.6,53.4,2.2,1.6,'#2e2118')
+        f+=f'<ellipse cx="150.6" cy="58.8" rx="3.6" ry="1.7" fill="#3a2418" fill-opacity=".55"/>'
+        f+=poly([(148.4,57.2),(153.3,56.8),(151.2,58.2)],dark)+C(151.6,57.4,.8,dark)+limb(147.8,56.7,153.8,56.2,2.0,1.6,mix(skin,'#3a2216',.35))
+        f+=poly([(150.4,66.0),(154.4,65.3),(154.6,67.2),(150.6,67.0)],'#3a2018')+limb(150.6,67.6,154.4,67.8,1.0,.8,lip)
+        f+=limb(154.8,61.0,152.0,64.6,.9,.6,crease)
+        r_=np.random.default_rng(11)
+        dots=''.join(C(r_.uniform(136,156),r_.uniform(61,76),r_.uniform(.22,.36),'#3e2f25') for _ in range(110))
+        f+=f'<clipPath id="fc"><path d="{skin_path}"/></clipPath><g clip-path="url(#fc)" opacity=".5">{dots}<ellipse cx="146" cy="69" rx="7" ry="4.5" fill="#4a3a2c" fill-opacity=".4"/><ellipse cx="140" cy="60" rx="4" ry="6" fill="#4a3a2c" fill-opacity=".3"/></g>'
+    if strap: f+=P('M126 56 L142 72 L139.5 74 L123 59z','#33271a')
+    return [(P(skin_path,skin),9,0),(back,2.5,0),(f,.8,0,dict(shadow=False))]
+
+def soldier(name,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,pose,head=None,sandals=False,straw=False,carry='aim',pack=True,expr='tense',keep=False):
     """head: 'm35' (German helmet), 'jp' or 'cap' (soft cloth cap with a short peak); sandals: straw sandals on bare feet;
     straw: a straw hat hung on the back; carry 'slung': rifle on the shoulder, arm swinging (marching)."""
     head=head or ('m35' if m35 else 'jp')
@@ -77,8 +128,7 @@ def soldier(name,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,pose,head=None,sanda
     A((P(f'M95 {147+dy} L147 {146+dy} L148 {155+dy} L95 {157+dy}z','#33271a')+R(128,141+dy,13,15,'#46351f',2)+R(113,142+dy,13,15,'#46351f',2)+limb(*T(104,82),*T(140,146),4.4,4.4,'#33271a')+R(143,147+dy,5,7,'#7d7050',1),3,.25))
     A((R(88,160+dy,24,27,uni2,4)+R(88,160+dy,24,10,shade(.8),3),5,0)); A((C(106,181+dy,10,'#4a4836')+R(103,168+dy,6,6,'#2f2c20',1),6,.2))
     A((limb(*T(125,78),*T(134,62),21,19,skin),7,0)); A((P(f'M108 {76+dy} Q124 {68+dy} 140 {74+dy} L142 {81+dy} Q124 {77+dy} 108 {84+dy}z',shade(.88)),4,0))
-    A((P(f'M124 {42+dy} Q150 {36+dy} 154 {51+dy} L158 {59+dy} L154 {61+dy} Q154 {65+dy} 152 {70+dy} Q146 {76+dy} 137 {73+dy} Q125 {70+dy} 123 {58+dy}z',skin),9,0))
-    A((P(f'M148 {53+dy} l5 -.6 l0 2 l-5 .8z','#2a1d15')+P(f'M126 {56+dy} L142 {72+dy} L139.5 {74+dy} L123 {59+dy}z','#33271a')+P(f'M150 {66.5+dy} l4 -.4 l0 1.2 l-4 .6z','#6d4733'),.8,0,dict(shadow=False)))
+    for ly in face(expr,skin,head): A((f'<g transform="translate(0,{dy})">{ly[0]}</g>',)+ly[1:])
     if head=='cap':     # soft cloth cap with a short peak
         A((P(f'M120 {54+dy} Q118 {38+dy} 124 {32+dy} L152 {30+dy} Q157 {36+dy} 157 {48+dy} L168 {51+dy} Q160 {55+dy} 150 {54+dy} Q136 {56+dy} 120 {54+dy}z',helm),10,.1)); A((limb(*T(121,52),*T(156,50),3,3,shade(.7))+C(149,41+dy,2.4,'#8a7a4a'),1,.3,dict(shadow=False)))
     elif head=='m35': A((P(f'M117 {62+dy} Q109 {30+dy} 134 {25+dy} Q157 {26+dy} 159 {45+dy} L166 {50+dy} L147 {50+dy} Q138 {52+dy} 135 {63+dy} Q126 {66+dy} 117 {62+dy}z',helm),13,.4)); A((C(131,43+dy,1.6,'#2c302b')+limb(*T(118,60),*T(134,61),1.3,1.3,'#2c302b'),.8,.4,dict(shadow=False)))
@@ -94,7 +144,7 @@ def soldier(name,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,pose,head=None,sanda
         A((P(f'M{x0+34} {yl(x0+34)-3.6} L{m} {yl(m)-2.2} L{m} {yl(m)+1.4} L{x0+34} {yl(x0+34)+.8}z','#2a2b2c')+R(m-8,yl(m)-6,2.4,5,'#2a2b2c')+limb(x0+42,yl(x0+42)-2,x0+45,yl(x0+42)+8,3,4,'#3a3b3c')+limb(x0+36,yl(x0+36)+9,x0+44,yl(x0+36)+9,2,2,'#2a2b2c'),1.8,1))
         A((P(f'M200 {yl(204)+1} q10 -5 16 1 q3 8 -4 11 q-10 2 -14 -4z',skin),4,0))
         A((limb(*T(120,92),*T(136,130),25,19,uni)+limb(*T(136,130),*T(158,107),18,13,uni),8,0)); A((fold(126,112+dy,16,20,shade(.58))+fold(134,132+dy,15,-30,shade(.58))+fold(116,98+dy,14,60,shade(.62)),1.5,0,dict(shadow=False))); A((P(f'M154 {yl(158)+3} q8 -5 13 0 q2 8 -4 11 q-8 2 -11 -4z',skin),4,0))
-    build(name,360,322,LY,dust=.3)
+    return build(name,360,322,LY,dust=.3,keep=keep)
 cn=dict(uni='#74796b',uni2='#6a6448',helm='#4d554e',wrap='#62665a',shoe='#2a2521',skin='#b08562',m35=True,rifle_len=186)
 jp=dict(uni='#8b7f55',uni2='#77704e',helm='#605a3b',wrap='#958b6e',shoe='#2f2720',skin='#b48b66',m35=False,rifle_len=212)
 # ---- the armies' own looks (docs/改动记录.md, "各军的样子"): Guangxi troops in earth-yellow with a soft cap and a straw
@@ -163,7 +213,7 @@ POSES={
  'walk2':  dict(w=360,hip=(114,172),lean=2,legs=((118,238),(114,299),0,(136,236),(114,286),24),arms='slung',nh=(122,168)),
  'walk3':  dict(w=360,hip=(114,176),lean=2,legs=((146,238),(154,303),-6,(96,240),(60,300),16),arms='slung',nh=(146,160)),
 }
-def man(name,k,pose,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,head=None,sandals=False,straw=False):
+def man(name,k,pose,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,head=None,sandals=False,straw=False,expr='tense',keep=False):
     q=POSES[pose]; W=q['w']; hip=q['hip']; head=head or ('m35' if m35 else 'jp'); jp_=k=='jp'
     shade=lambda f:'#%02x%02x%02x'%tuple(min(255,int(int(uni[i:i+2],16)*f)) for i in(1,3,5)); dk=shade(.7); LY=[]; A=LY.append
     T=mv(hip[0]-114,hip[1]-176)+turn(q['lean'],114,176)          # the body
@@ -228,8 +278,7 @@ def man(name,k,pose,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,head=None,sandals
     if arms=='point': A((T.g(R(86,158,26,30,'#5a4630',3)+R(86,158,26,8,'#4a3a28',3)),4,.1))     # map case
     else: A((T.g(R(88,160,24,27,uni2,4)+R(88,160,24,10,shade(.8),3)),5,0)); A((T.g(C(106,181,10,'#4a4836')+R(103,168,6,6,'#2f2c20',1)),6,.2))
     A((Hd.g(limb(125,78,134,62,21,19,skin)),7,0)); A((T.g(P('M108 76 Q124 68 140 74 L142 81 Q124 77 108 84z',shade(.88))),4,0))
-    A((Hd.g(P('M124 42 Q150 36 154 51 L158 59 L154 61 Q154 65 152 70 Q146 76 137 73 Q125 70 123 58z',skin)),9,0))
-    A((Hd.g(P('M148 53 l5 -.6 l0 2 l-5 .8z','#2a1d15')+P('M126 56 L142 72 L139.5 74 L123 59z','#33271a')+P('M150 66.5 l4 -.4 l0 1.2 l-4 .6z','#6d4733')),.8,0,dict(shadow=False)))
+    for ly in face(expr,skin,head): A((Hd.g(ly[0]),)+ly[1:])
     if head=='cap':
         A((Hd.g(P('M120 54 Q118 38 124 32 L152 30 Q157 36 157 48 L168 51 Q160 55 150 54 Q136 56 120 54z',helm)),10,.1)); A((Hd.g(limb(121,52,156,50,3,3,shade(.7))+C(149,41,2.4,'#8a7a4a')),1,.3,dict(shadow=False)))
     elif head=='m35': A((Hd.g(P('M117 62 Q109 30 134 25 Q157 26 159 45 L166 50 L147 50 Q138 52 135 63 Q126 66 117 62z',helm)),13,.4)); A((Hd.g(C(131,43,1.6,'#2c302b')+limb(118,60,134,61,1.3,1.3,'#2c302b')),.8,.4,dict(shadow=False)))
@@ -265,8 +314,8 @@ def man(name,k,pose,uni,uni2,helm,wrap,shoe,skin,m35,rifle_len,head=None,sandals
         else: gren=limb(h[0],h[1],h[0]-6,h[1]-30,5,5,'#6b4a2c')+limb(h[0]-6,h[1]-30,h[0]-9,h[1]-47,13,13,'#3d4034')
         A((T.g(gren),3,.5)); A((T.g(limb(120,92,*e,25,19,uni)+limb(*e,*h,18,13,uni)+C(h[0],h[1],7,skin)),8,0))
         tip=T(h)
-    if not os.environ.get('NOBUILD'): build(name,W,322,LY,dust=.3,out=1.5)      # NOBUILD=1: only men.json
     MEN[name]={'tip':[round(tip[0]/W,4),round(tip[1]/322,4)],'chest':[round(T((128,118))[0]/W,4),round(T((128,118))[1]/322,4)]}
+    if not os.environ.get('NOBUILD'): return build(name,W,322,LY,dust=.3,out=1.5,keep=keep)      # NOBUILD=1: only men.json
 def make_men():
     for k_,d_ in(('cn',cn),('gx',gx),('sc',sc),('jp',jp)):
         for p_ in POSES: man(f'{k_}_{p_}',k_,p_,**d_)
@@ -277,6 +326,66 @@ def make_men():
         MEN[k_+'_kneel']={'tip':[round((126+L)/360,4),round(118/322,4)],'chest':[round(128/360,4),round(154/322,4)]}
     for k_ in('cn','gx'): MEN[k_+'_march']={'tip':[round(156/360,4),round(96/322,4)],'chest':[round(128/360,4),round(118/322,4)]}
     open(OUT+'men.json','w').write('{\n'+',\n'.join(f' "{k_}": {json.dumps(v_)}' for k_,v_ in sorted(MEN.items()))+'\n}\n')
+# ---- the faces (docs/改动记录.md, "近景特写"): every man's picture is drawn once with each face. The picture with the
+# tense face is the one saved; of the others only the part round the face that differs is kept, packed for each army
+# into assets/units/faces_<kit>.png. men.json says for each picture and face where that part goes on the man and where it
+# lies in the sheet: "face": {"shout": [x, y, width, height, x in the sheet, y in the sheet], ...}. The game draws the
+# part over the man when he shouts, is wounded or worn out.
+# python3 tools/make_units.py faces            all the men, with every face (about an hour on four cores)
+# python3 tools/make_units.py faces hurt       only the wounded faces drawn anew; the men's pictures as they are, the
+#                                              other faces taken from the sheets as they are
+KITS={'cn':cn,'gx':gx,'sc':sc,'jp':jp}
+def _face_pictures():
+    out=[(k_,p_,'man') for k_ in KITS for p_ in POSES]
+    out+=[(k_,p_,'old') for k_ in KITS for p_ in ('rifle','kneel')]+[(k_,'march','old') for k_ in ('cn','gx')]
+    return out
+def _draw(kit,pose,kind,expr):
+    d_=KITS[kit]; n_=f'{kit}_{pose}'
+    if kind=='man': return man(n_,kit,pose,expr=expr,keep=True,**d_)
+    return soldier(n_,pose='kneel' if pose=='kneel' else 'stand',carry='slung' if pose=='march' else 'aim',expr=expr,keep=True,**d_)
+def _face_job(a):
+    kit,pose,kind,which=a
+    if which==FACES[1:]:
+        base=_draw(kit,pose,kind,'tense'); Image.fromarray(base,'RGBA').save(OUT+f'{kit}_{pose}.png')
+    else: base=np.asarray(Image.open(OUT+f'{kit}_{pose}.png').convert('RGBA'))
+    parts={}
+    for e in which:          # only what changed; the rest of the box is left clear, so the man shows through
+        v=_draw(kit,pose,kind,e); m=np.any(v!=base,axis=2); ys,xs=np.nonzero(m)
+        x0,y0=max(xs.min()-2,0),max(ys.min()-2,0); x1,y1=min(xs.max()+3,base.shape[1]),min(ys.max()+3,base.shape[0])
+        c=v[y0:y1,x0:x1].copy(); c[...,3]=np.where(m[y0:y1,x0:x1],c[...,3],0); parts[e]=((int(x0),int(y0)),c)
+    return f'{kit}_{pose}',parts
+def make_faces(which=FACES[1:]):
+    from multiprocessing import Pool
+    which=tuple(which)
+    old={}           # the faces not drawn anew, from the sheets as they are
+    if which!=FACES[1:]:
+        before=json.load(open(OUT+'men.json'))
+        for kit in KITS:
+            sheet=np.asarray(Image.open(OUT+f'faces_{kit}.png').convert('RGBA'))
+            for name,v_ in before.items():
+                if name.startswith(kit+'_') and 'face' in v_:
+                    for e,(x,y,w_,h_,cx,cy) in v_['face'].items():
+                        if e not in which: old.setdefault(name,{})[e]=((x,y),sheet[cy:cy+h_,cx:cx+w_].copy())
+    os.environ['NOBUILD']='1'; make_men(); del os.environ['NOBUILD']          # muzzles and chests for men.json
+    with Pool(min(4,os.cpu_count() or 1)) as pool: res=pool.map(_face_job,[p_+(which,) for p_ in _face_pictures()])
+    if which==FACES[1:]:
+        for k_ in('cn','jp'): soldier(k_+'_crew',pose='prone_crew',**KITS[k_])      # the gun crews: the new tense face only
+    res=[(name,{**old.get(name,{}),**parts}) for name,parts in res]
+    PAD=8; W_=1024
+    for kit in KITS:
+        x=y=row=PAD; place=[]
+        for name,parts in res:
+            if not name.startswith(kit+'_'): continue
+            for e in FACES[1:]:
+                h_,w_=parts[e][1].shape[:2]
+                if x+w_+PAD>W_: x=PAD; y+=row+PAD; row=0
+                place.append((name,e,x,y)); x+=w_+PAD; row=max(row,h_)
+        sheet=np.zeros((y+row+PAD,W_,4),np.uint8)
+        for (name,e,x,y) in place:
+            (at,c)=dict(res)[name][e]; sheet[y:y+c.shape[0],x:x+c.shape[1]]=c
+            MEN[name].setdefault('face',{})[e]=[at[0],at[1],c.shape[1],c.shape[0],x,y]
+        Image.fromarray(sheet,'RGBA').save(OUT+f'faces_{kit}.png')
+    open(OUT+'men.json','w').write('{\n'+',\n'.join(f' "{k_}": {json.dumps(v_)}' for k_,v_ in sorted(MEN.items()))+'\n}\n')
 import sys
 if sys.argv[1:2]==['men']:          # only the new poses: python3 tools/make_units.py men [kit] [pose]
     if len(sys.argv)>2:
@@ -285,6 +394,8 @@ if sys.argv[1:2]==['men']:          # only the new poses: python3 tools/make_uni
         for p_ in POSES: man(f'{sys.argv[2]}_{p_}',sys.argv[2],p_,**d_)
     else: make_men()
     sys.exit()
+if sys.argv[1:2]==['faces']:        # the men with their faces: python3 tools/make_units.py faces [shout hurt tired]
+    make_faces(sys.argv[2:] or FACES[1:]); sys.exit()
 for s_,d_ in(('gx',gx),('sc',sc)):
     soldier(s_+'_rifle',pose='stand',**d_); soldier(s_+'_kneel',pose='kneel',**d_)
 for s_,d_ in(('cn',cn),('gx',gx)):
@@ -369,4 +480,4 @@ def hq(name,dmg):
 import os
 hq('hq',0); hq('hq_hit',1)
 build('sandbags',176,60,[(''.join(f'<ellipse cx="{20+i*27}" cy="46" rx="16" ry="9" fill="#7f7354"/>' for i in range(6)),8,0),(''.join(f'<ellipse cx="{33+i*27}" cy="32" rx="16" ry="9" fill="#887b5a"/>' for i in range(5)),8,0),(''.join(f'<ellipse cx="{47+i*27}" cy="18" rx="15" ry="8.5" fill="#8d8060"/>' for i in range(4)),8,0)]); os.replace(OUT+'sandbags.png','assets/sandbags.png')
-make_men()
+make_faces()

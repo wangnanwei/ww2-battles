@@ -6,8 +6,10 @@ signal view_changed
 signal clicked(at: Vector2)
 signal ordered(at: Vector2)    ## right click without dragging, or Ctrl and the left button: move or attack there
 
-const MAX_ZOOM := 0.8          ## a cell is then as large as in the approved sample
-const MAX_STRETCH := 1.5       ## one picture pixel never covers more screen pixels than this
+const MAX_ZOOM := 1.6          ## twice the size of a cell in the approved sample (0.8): close enough to see faces
+const MAX_STRETCH := 3.0       ## one picture pixel never covers more screen pixels than this. It was 1.5 for the sake
+                               ## of the map ground; the player wanted to come twice as close (2026-12-26), so the
+                               ## ground may now be a little soft at the closest zoom, while men and flags stay sharp
 
 var map_size := Vector2.ZERO
 var panel := 0.0               ## width of the side panel, in screen units

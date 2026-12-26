@@ -194,7 +194,7 @@ func _run() -> void:
 	var e := _fight(cn, foe, 1, 1)
 	s.show_.play(e)
 	Engine.time_scale = SLOW
-	await _game(0.4)
+	await _game(0.4 + (ActionShow.PUSH if s.show_.is_close() else 0.0))        # the view pushes in first (close_flow.gd)
 	var p := _poses(cn.id)
 	_check(not p.has("ready") and not p.has("crouch"), "开火时站着跪着的人都举枪瞄准（%s）" % p)
 	await _shot("men_cn_firing")
