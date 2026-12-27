@@ -227,13 +227,19 @@ func show_near(focus: Vector2, dist: float) -> void:
 ## kept by the engine), with smaller copies of itself, so that it stays smooth when seen at a slant.
 func _load_tile(t: Vector2i, path: String) -> void:
 	var img: Image = null
-	var bytes := FileAccess.get_file_as_bytes(path)
+	var bytes := FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	if not bytes.is_empty():
 		img = Image.new()
 		if img.load_webp_from_buffer(bytes) != OK:
 			img = null
-		else:
-			img.generate_mipmaps()
+	else:               # the exported game has only the imported picture, not the file itself
+		var tex := ResourceLoader.load(path, "Texture2D", ResourceLoader.CACHE_MODE_IGNORE) as Texture2D
+		if tex:
+			img = tex.get_image()
+			if img and img.is_compressed():
+				img.decompress()
+	if img:
+		img.generate_mipmaps()
 	_lock.lock()
 	_done[t] = img
 	_lock.unlock()
