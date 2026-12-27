@@ -54,7 +54,7 @@ static func apply(s: GameSettings) -> void:
 	var f := AudioServer.get_bus_index("Fx")
 	AudioServer.set_bus_mute(f, not s.sound)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambient"), not s.sound)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index("Voices"), not (s.sound and s.shouts))
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Voices"), not (BattleVoices.enabled and s.sound and s.shouts))
 	_set_duck()
 	var m := AudioServer.get_bus_index("Music")
 	AudioServer.set_bus_mute(m, s.music == 0)

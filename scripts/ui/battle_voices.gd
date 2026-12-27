@@ -34,8 +34,13 @@ func _now() -> float:
 	return clock if clock >= 0.0 else Time.get_ticks_msec() / 1000.0
 
 
+## Off in the game since 2026-12-27: the player found the made voices unbearable. The clips and this code stay, so that
+## real recordings can take their place later; tests turn it on to keep the machinery checked.
+static var enabled := false
+
+
 func on() -> bool:
-	return settings == null or (settings.sound and settings.shouts)
+	return enabled and (settings == null or (settings.sound and settings.shouts))
 
 
 ## A fight: the side that attacks shouts its charge (Chinese infantry often to a bugle), the side attacked shouts to hold.

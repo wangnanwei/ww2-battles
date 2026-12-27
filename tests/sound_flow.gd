@@ -79,6 +79,8 @@ func _until(f: Callable, most: float) -> bool:
 
 
 func _run() -> void:
+	_check(not BattleVoices.enabled, "游戏里先不放士兵喊声、军号和撤退的乱声")
+	BattleVoices.enabled = true          # the machinery is kept and checked, for real recordings later
 	DirAccess.remove_absolute("user://settings.cfg")
 	var shots := OS.get_environment("SHOTS")
 	_words()
@@ -274,7 +276,7 @@ func _battle(shots: String) -> void:
 	for c in box.find_children("*", "", true, false):
 		if c is Label or c is Button:
 			texts.append(c.text)
-	_check("历史解说" in texts and "士兵喊声、军号" in texts, "设置里有历史解说和士兵喊声")
+	_check("历史解说" in texts and not "士兵喊声、军号" in texts, "设置里有历史解说，没有士兵喊声（先不做）")
 	var vp := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	_check(vp.encloses(box.get_global_rect()), "设置窗口在屏幕里放得下")
 	if shots != "":
