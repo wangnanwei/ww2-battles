@@ -26,6 +26,9 @@ var camps: Camps3D
 var troops: Troops3D
 var marks: Marks3D
 var fx: Fx3D
+var shell: Shell3D                   ## shells and bombs: earth thrown up, the shock ring, the smoke column (shell_3d.gd)
+var craters: Craters3D               ## the holes they leave, kept with the battle's record (craters_3d.gd)
+var collapse: Collapse3D             ## houses blown down (collapse_3d.gd)
 var cam := Camera3D.new()
 var sun := DirectionalLight3D.new()
 var env := WorldEnvironment.new()
@@ -51,6 +54,21 @@ var _sky := ProceduralSkyMaterial.new()
 var frame_ms := 0.0                  ## the last frame, for the tests
 var _fires: Array[OmniLight3D] = []  ## the glow of the nearest fires at night
 var _burn_t := 0.0
+var _live: Dictionary = {}           ## cells whose shelling or fight is being shown: their holes and houses wait for the shells
+var _record := 0                     ## the battle's record of shelling and fighting as last shown (a hash)
+var _record_t := 0.0
+
+# The push-in on a fight (docs/改动记录.md, "罗店3D：交战时镜头推近"): the same moments as the 2D map's close-ups
+# (ActionShow: the player's own attacks, and in the enemy's turn the heaviest blows, two at most; the setting
+# "交战时镜头推近"; never in the history film), but the 3D camera swings down to a low angle beside the two units, both in
+# view, and goes back exactly to the player's view. ActionShow decides when, slows time while the men fall, and cuts it
+# short on any key or click; this view only moves its own camera. The 2D map's camera is not moved.
+const PUSH_IN := 0.6                 ## seconds to swing in (game time: faster at the faster animation speed)
+const PUSH_OUT := 0.5
+const LOW := 22.0                    ## degrees above the ground, close in
+var closing := false                 ## pushed in, or on the way in or back
+var _home3: Array = []               ## the player's view: focus, dist, yaw, pitch
+var _close_tw: Tween
 
 
 ## Called by the battle screen when it opens. Only the Luodian battle has a 3D sample; the replay keeps to 2D.
@@ -119,8 +137,22 @@ func _build() -> void:
 	fx.shake.connect(func(a: float) -> void:
 		if screen.settings.shake:
 			_shake = maxf(_shake, a))
+	shell = Shell3D.new()
+	shell.fx = fx
+	shell.ground = ground
+	add_child(shell)
 	footing = Footing3D.new()
 	footing.setup(ground, st.map, props.feet)
+	props.ruins = screen.ruins
+	craters = Craters3D.new()
+	add_child(craters)
+	craters.setup(st, ground, footing)
+	collapse = Collapse3D.new()
+	collapse.fx = fx
+	collapse.shell = shell
+	collapse.ground = ground
+	add_child(collapse)
+	screen.show_.lens = self
 	camps = Camps3D.new()
 	add_child(camps)
 	camps.night = _night()
@@ -157,7 +189,7 @@ func _build() -> void:
 	screen.show_.started.connect(_on_event)
 	screen.stepped.connect(func(_what: String) -> void:
 		if on:
-			props.refresh())         # houses burnt or wrecked by what just happened
+			_catch_up())             # houses burnt or wrecked by what was done with the animations off (never while a turn plays)
 	screen.cam.view_changed.connect(_from_2d)
 	built = true
 	print("3D沙盘搭建用了 %d 毫秒：房子%d，树和竹%d，桑树%d，桥%d" % [Time.get_ticks_msec() - t0, props.house_count,
@@ -190,7 +222,7 @@ func turn(to_3d: bool, refresh := true) -> void:
 		camps.night = _night()
 		camps.refresh(true)
 		troops.sync(true)
-		props.refresh()
+		_catch_up(true)
 		_look_key = []
 		_light()
 		screen.hud.toast("3D样板：同一局游戏，换成立体沙盘看。规则不变，随时可以切回2D。", 3.5)
@@ -215,7 +247,7 @@ func reset_view() -> void:
 
 ## The 2D camera moved (the panel's list of places, the enemy's turn, a close-up): look at the same place.
 func _from_2d(force := false) -> void:
-	if not built or (not on and not force) or _pushing:
+	if not built or (not on and not force) or _pushing or closing:
 		return
 	var c2 := screen.cam
 	var z := c2.zoom.x
@@ -248,7 +280,7 @@ func _place() -> void:
 	var size := screen.map.size
 	focus = focus.clamp(Vector2.ZERO, size)
 	dist = clampf(dist, NEAR, FAR)
-	pitch = clampf(pitch, 28.0, 82.0)
+	pitch = clampf(pitch, (LOW - 6.0) if closing else 28.0, 82.0)
 	var p := deg_to_rad(pitch)
 	var dir := Vector3(sin(yaw) * cos(p), sin(p), cos(yaw) * cos(p))
 	var f3 := ground.point(focus)
@@ -266,7 +298,8 @@ func _place() -> void:
 	ground.show_near(focus, dist)
 	troops.set_far(clampf(dist / 1000.0, 1.0, 6.0))
 	_env.fog_density = _fog() * clampf(2600.0 / dist, 0.35, 1.0)
-	_push_due = Time.get_ticks_msec() + 350
+	if not closing:
+		_push_due = Time.get_ticks_msec() + 350
 
 
 ## The point of the map under a point of the screen (the ground is followed, not a flat plane); INF if none.
@@ -406,6 +439,10 @@ func _process(dt: float) -> void:
 	troops.sync()
 	troops.declutter(cam, screen.over.selected)
 	troops.lod(cam)
+	_record_t += dt
+	if _record_t > 0.25:
+		_record_t = 0.0
+		_catch_up()
 	_burn(dt)
 	_light()
 	if screen._asked_cell != HexMap.NONE:       # the forecast stays beside its target
@@ -479,8 +516,9 @@ func _light() -> void:
 	_look_key = key
 	var night := _night()
 	fx.night = night
+	shell.night = night
 	ground.set_weather(rain, screen.settings.motion)
-	props.refresh()
+	_catch_up()
 	var top := Color(0.36, 0.52, 0.72)
 	var horizon := Color(0.76, 0.78, 0.74)
 	var light := Color(1.0, 0.95, 0.86)
@@ -544,6 +582,18 @@ func _fight(e: Dictionary) -> void:
 	var st := screen.state
 	var ua := st.unit(a)
 	var ub := st.unit(b)
+	var c: Vector2i = e["at"]
+	var hits := props.stages_planned(c, 1) if e["k"] == "attack" else []      # the record notes the fight after it is shown
+	if not hits.is_empty():
+		_live[c] = true
+		var k := 0
+		for hc: Array in hits:          # grenades and close fighting bring the houses down as the men fall
+			var xf: Transform3D = props.house(hc[0])[0]
+			var t := 0.8 + 0.18 * k
+			shell.burst(Vector2(xf.origin.x, xf.origin.z), "grenade", t)
+			get_tree().create_timer(t).timeout.connect(_hit_house.bind(hc, 1, k < 6))
+			k += 1
+		get_tree().create_timer(0.8 + 0.18 * k + 0.3).timeout.connect(func() -> void: _live.erase(c))
 	get_tree().create_timer(0.95).timeout.connect(func() -> void:
 		if not on:
 			return
@@ -576,16 +626,186 @@ func _volley(from: String, at: String, share: float, delay: float) -> void:
 			fx.shot(g["muzzle"], to, g["burst"], start + k * (0.07 if g["burst"] else 0.3))
 
 
+## Houses and holes as the battle's record has them, without anything falling (the view opens, a turn begins, a game is
+## read, an action was shown with the animations off). Cells being shown are left to their shells. Only when the
+## record has changed, unless `now`; never while an action or the enemy's turn is being played (unless `now`): the
+## rules have already changed the record then, and the shells are still to land on screen.
+func _catch_up(now := false) -> void:
+	if not built or (screen._busy and not now):
+		return
+	var st := screen.state
+	var rec := hash([st.shelled, screen.traces.fought, st.turn, st.phase])
+	if not now and rec == _record:
+		return
+	_record = rec
+	if not screen._busy and _live.is_empty():
+		props.forget_ahead()          # every fight shown is in the record now (or a saved game was read)
+	props.refresh(_live)
+	craters.refresh()
+
+
+## Shells or bombs on a cell: each lands with earth thrown up and leaves its hole; houses the shelling wrecks are
+## blown down as shells land on them, burnt roofs catch fire. The holes and the houses follow the battle's record (the
+## same as the 2D map's craters and ruins), so the picture after a saved game is read is the same.
 func _shells(e: Dictionary) -> void:
 	var st := screen.state
 	var c: Vector2i = e["at"]
+	var kind: String = e["k"]
 	var mid := st.map.center(c)
-	var n := 6 if e["k"] == "air" else 5
-	for i in n:
-		var p := mid + Vector2(fx.rng.randf_range(-110, 110), fx.rng.randf_range(-90, 90))
-		fx.blast(ground.point(p), 30.0 if e["k"] != "air" else 38.0, 0.25 + i * 0.22)
+	var air := kind == "air"
+	_live[c] = true
+	var news := craters.hold(c)
+	var hits := props.stages_planned(c)
+	var r := fx.rng
+	var t0 := 0.5 if air else 0.35
+	var gap := 0.11 if air else 0.21
+	var way := Vector2(-0.5, 0.86)
+	if air:
+		shell.planes(mid, way, 3.2)
+	var shots: Array = []          # [point, hole number or -1, house change or []]
+	for j in news:
+		var h := craters.hole(c, j)
+		shots.append([h[0] if h[1] > 0.0 else mid + Vector2(r.randf_range(-90, 90), r.randf_range(-70, 70)), j, []])
+	var houses := 0
+	for hc: Array in hits:
+		if houses < 7:
+			var xf: Transform3D = props.house(hc[0])[0]
+			shots.insert(mini(shots.size(), 1 + houses * 2), [Vector2(xf.origin.x, xf.origin.z), -1, hc])
+		else:
+			shots.append([Vector2.INF, -1, hc])           # the rest of a town falling in: no shell of their own
+		houses += 1
+	var n := 6 if air else 5
+	while shots.size() < n:        # shells that fall where others fell before, or in the open
+		var old: int = news[0] if not news.is_empty() else Craters3D.holes_for(st.shelled.get(c, 0))
+		var p: Vector2 = craters.hole(c, r.randi() % old)[0] if old > 0 else mid + Vector2(r.randf_range(-100, 100), r.randf_range(-80, 80))
+		shots.append([p + Vector2(r.randf_range(-12, 12), r.randf_range(-12, 12)), -1, []])
+	var t := t0
+	for sh: Array in shots:
+		var p: Vector2 = sh[0]
+		if p != Vector2.INF:
+			if air:
+				shell.bomb(p, way, t)
+			else:
+				shell.burst(p, "house" if not (sh[2] as Array).is_empty() and (sh[2] as Array)[2] == 2 else kind, t)
+		var hole_no: int = sh[1]
+		var change: Array = sh[2]
+		get_tree().create_timer(t + (0.0 if p != Vector2.INF else 0.05)).timeout.connect(func() -> void:
+			if hole_no >= 0:
+				craters.reveal(c, hole_no)
+			if not change.is_empty():
+				_hit_house(change, 0, p != Vector2.INF))
+		t += gap if p != Vector2.INF else 0.06
+	get_tree().create_timer(t + 0.3).timeout.connect(func() -> void:
+		craters.let_go(c)
+		_live.erase(c))
 	if e.get("target", "") != "":
 		var u := st.unit(e["target"])
-		get_tree().create_timer(1.4).timeout.connect(func() -> void:
+		get_tree().create_timer(t + 0.2).timeout.connect(func() -> void:
 			if on and u:
 				fx.loss(ground.point(mid, 90.0 * troops.far), int(e["hit"]), u.side, screen.font, "被消灭" if e.get("dead", false) else ""))
+
+
+## A house of the cell being shown is hit: [house, stage before, stage after]. Wrecked: it is blown down; burnt: its roof
+## catches fire. `extra`: the fight's own damage, not yet in the record.
+func _hit_house(change: Array, extra: int, whole := true) -> void:
+	var i: int = change[0]
+	var to: int = change[2]
+	if props.stage(i) >= to:
+		return
+	var h := props.house(i)
+	var xf: Transform3D = h[0]
+	var look: Array = Props3D.LOOKS.get(h[1], Props3D.LOOKS["house_tile"])
+	props.apply(i, to, extra > 0)
+	if to == 2 and not whole:          # one of many in a town falling at once: only its dust
+		props.show_rubble(i)
+		fx.dust(xf.origin)
+	elif to == 2:
+		var burning: bool = change[1] == 1 or hash(i) % 3 == 0
+		collapse.play(xf, look[0], look[1], look[2], burning, props.show_rubble.bind(i))
+	else:
+		collapse.burn_roof(xf, look[1])
+
+
+# ---- the push-in on a fight (ActionShow decides when; see the constants above)
+
+func lens_on() -> bool:
+	return on and built
+
+
+## Swings the camera in on the fight of event `e`; returns how long it takes.
+func close_in(e: Dictionary) -> float:
+	_home3 = [focus, dist, yaw, pitch]
+	closing = true
+	_push_due = 0
+	_swing(_aim(e), PUSH_IN)
+	return PUSH_IN
+
+
+func close_out() -> float:
+	_swing(_home3, PUSH_OUT)
+	return PUSH_OUT
+
+
+## Back where the player had it, exactly.
+func close_done() -> void:
+	if _close_tw:
+		_close_tw.kill()
+	if not _home3.is_empty():
+		focus = _home3[0]
+		dist = _home3[1]
+		yaw = _home3[2]
+		pitch = _home3[3]
+	closing = false
+	_place()
+
+
+func close_cut() -> void:
+	close_done()
+
+
+## Where to look from, close in: beside the two units with both in view, low, the attacker a little nearer the camera;
+## for shells, low over the cell that is hit. Never further out than the player had it.
+func _aim(e: Dictionary) -> Array:
+	var st := screen.state
+	var at := st.map.center(e["at"]) if e.get("at") is Vector2i else focus
+	var to_yaw := yaw + 0.35
+	var to_dist := minf(dist, 470.0)
+	var to_pitch := LOW + 4.0
+	if e["k"] in ["attack", "storm"] and troops.squad(e["id"]) and troops.squad(e["target"]):
+		var a3 := troops.middle(e["id"])
+		var b3 := troops.middle(e["target"])
+		var a := Vector2(a3.x, a3.z)
+		var b := Vector2(b3.x, b3.z)
+		at = (a + b) * 0.5
+		var d := (b - a)
+		var span := d.length()
+		var n := d.orthogonal().normalized() if span > 1.0 else Vector2(sin(yaw), cos(yaw))
+		if n.dot(Vector2(sin(yaw), cos(yaw))) < 0.0:
+			n = -n
+		if span > 1.0:
+			var lean := 0.28                     # a little behind the attacker's shoulder
+			n = (n * cos(lean) - d.normalized() * sin(lean)).normalized()
+		to_yaw = atan2(n.x, n.y)
+		at = a.lerp(b, 0.44) - n * 50.0          # the attacker's men fully in, less empty ground in front
+		to_dist = clampf(span * 0.7 + 180.0, 240.0, 600.0)
+		to_dist = minf(to_dist, maxf(dist, 260.0))
+		to_pitch = LOW
+	elif e.get("target", "") != "" and troops.squad(e["target"]):
+		var t3 := troops.middle(e["target"])
+		at = Vector2(t3.x, t3.z)
+	to_yaw = yaw + wrapf(to_yaw - yaw, -PI, PI)
+	return [at, to_dist, to_yaw, to_pitch]
+
+
+func _swing(to: Array, secs: float) -> void:
+	if _close_tw:
+		_close_tw.kill()
+	var from := [focus, dist, yaw, pitch]
+	var ty: float = yaw + wrapf(float(to[2]) - yaw, -PI, PI)
+	_close_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_close_tw.tween_method(func(k: float) -> void:
+		focus = (from[0] as Vector2).lerp(to[0], k)
+		dist = lerpf(from[1], to[1], k)
+		yaw = lerpf(from[2], ty, k)
+		pitch = lerpf(from[3], to[3], k)
+		_place(), 0.0, 1.0, secs)

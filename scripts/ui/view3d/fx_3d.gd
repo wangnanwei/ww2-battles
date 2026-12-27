@@ -5,7 +5,7 @@ extends Node3D
 
 signal shake(amount: float)
 
-const MOST := 700              ## smoke puffs at one time
+const MOST := 1400             ## smoke puffs at one time
 
 var cam: Camera3D
 var _puffs: Array[Dictionary] = []      ## {at, vel, size, grow, life, age, col}
@@ -80,10 +80,13 @@ func _cards(tex: Texture2D, add: bool) -> MultiMeshInstance3D:
 	return n
 
 
-func puff(at: Vector3, vel: Vector3, size: float, grow: float, life: float, col: Color, drag := 1.6) -> void:
+## A puff of smoke, dust or thrown earth. `acc` pulls it all the time (gravity for earth flung up, the wind for smoke);
+## `wait` seconds pass before it shows.
+## `solid`: it stays thick most of its life (earth thrown up) instead of thinning out from the start.
+func puff(at: Vector3, vel: Vector3, size: float, grow: float, life: float, col: Color, drag := 1.6, acc := Vector3.ZERO, wait := 0.0, solid := false) -> void:
 	if _puffs.size() >= MOST:
 		_puffs.pop_front()
-	_puffs.append({"at": at, "vel": vel, "size": size, "grow": grow, "life": life, "age": 0.0, "col": col, "drag": drag})
+	_puffs.append({"at": at, "vel": vel, "size": size, "grow": grow, "life": life, "age": -wait, "col": col, "drag": drag, "acc": acc, "solid": solid})
 
 
 func flash(at: Vector3, size: float, life: float, col: Color) -> void:
@@ -168,9 +171,14 @@ func _process(dt: float) -> void:
 	# smoke and dust
 	var keep: Array[Dictionary] = []
 	for p in _puffs:
+		if p["age"] < 0.0:
+			p["age"] = minf(0.0, p["age"] + dt)
+			keep.append(p)
+			continue
 		p["age"] += dt
 		if p["age"] < p["life"]:
 			p["at"] += p["vel"] * dt
+			p["vel"] += (p["acc"] as Vector3) * dt
 			p["vel"] *= 1.0 - minf(1.0, dt * float(p["drag"]))
 			keep.append(p)
 	_puffs = keep
@@ -178,11 +186,11 @@ func _process(dt: float) -> void:
 	mm.visible_instance_count = _puffs.size()
 	for i in _puffs.size():
 		var p := _puffs[i]
-		var k: float = p["age"] / p["life"]
-		var s: float = p["size"] + p["grow"] * k
+		var k: float = maxf(0.0, p["age"]) / p["life"]
+		var s: float = p["size"] + p["grow"] * k if p["age"] > 0.0 else 0.0
 		mm.set_instance_transform(i, Transform3D(face.scaled(Vector3(s, s, s)), p["at"]))
 		var c: Color = p["col"]
-		c.a *= (1.0 - k) * minf(1.0, p["age"] * 10.0)
+		c.a *= (1.0 - k * k if p["solid"] else 1.0 - k) * minf(1.0, p["age"] * 10.0)
 		if night:
 			c = Color(c.r * 0.45, c.g * 0.5, c.b * 0.62, c.a)
 		mm.set_instance_color(i, c)

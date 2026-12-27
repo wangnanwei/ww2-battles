@@ -42,6 +42,10 @@ var _close_tw: Tween
 var _close_turn := Vector2i(-1, 0)     ## an enemy turn, and how many close-ups it has had
 var _slowed := 0               ## > 0 while time runs slow; counts the slow-downs, so that an old one does not undo a new one
 var _slow_was := 1.0           ## Engine.time_scale before the slow moment
+## The 3D sample while it is shown (scripts/ui/view3d/view_3d.gd): it pushes its own camera in and back, and the 2D map's
+## camera stays where it is. Asked through lens_on(), close_in(e) and close_out() (seconds each takes) and close_cut().
+var lens: Object
+var _lensed := false
 
 
 func setup(p_state: BattleState, p_layer: UnitLayer, p_cam: MapCamera, p_settings: GameSettings, font: Font, under: Node2D) -> void:
@@ -163,10 +167,10 @@ func play(e: Dictionary, follow := false) -> void:
 	Engine.time_scale = 2.5 if settings.speed == 1 else 1.0
 	if follow:
 		await _look((e["path"] as Array)[-1] if e["k"] == "move" else e["at"])
-	started.emit(e, follow)
 	var close := wants_close(e, follow)
 	if close:
 		await _close_in(e)
+	started.emit(e, follow)        # after the push-in: the 3D sample starts the fight when its camera is there
 	if e.has("tactic"):
 		await _tactic(e)
 	match e["k"]:
@@ -706,6 +710,11 @@ func wants_close(e: Dictionary, follow: bool) -> bool:
 
 ## Pushes the view in on the fight: both sides in view, the men large. Never further out than the player had it.
 func _close_in(e: Dictionary) -> void:
+	if lens and lens.call("lens_on"):
+		_close = true
+		_lensed = true
+		await _wait(lens.call("close_in", e))
+		return
 	var at := layer.spot(e["at"]) if e.has("at") and e["at"] is Vector2i else Vector2.ZERO
 	var span := Vector2.ZERO
 	if e.has("target") and e.get("id", "") != "" and e["target"] != "" and e["k"] in ["attack", "storm"]:
@@ -732,6 +741,13 @@ func _close_in(e: Dictionary) -> void:
 ## The view goes back to where the player had it.
 func _close_out() -> void:
 	if not _close:
+		return
+	if _lensed:
+		await _wait(lens.call("close_out"))
+		if _close and _lensed:
+			lens.call("close_done")
+		_close = false
+		_lensed = false
 		return
 	var from := cam.position
 	var z0 := cam.zoom.x
@@ -768,6 +784,12 @@ func _back_in_time() -> void:
 ## The player wants the view back now: no more pushing in, no slow time.
 func cut_close() -> void:
 	if not _close:
+		return
+	if _lensed:
+		lens.call("close_cut")
+		_close = false
+		_lensed = false
+		_back_in_time()
 		return
 	if _close_tw:
 		_close_tw.kill()

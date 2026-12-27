@@ -278,17 +278,119 @@ func _mulberry_low() -> void:
 	_spire(Vector3(0, 0.1, 0), 0.5, 0.7, 4, Color("5d7a36"))
 
 
-## The rubble of a wrecked house: broken wall stubs, a heap of tiles and bricks, a charred beam.
+## The rubble of a wrecked house, 1 by 1 (the house's own size): a heap of broken tiles, brick and plaster, the stubs
+## of the white walls broken off at different heights (the gable ends standing highest, as on the 2D map), charred
+## beams fallen across, slabs of the roof lying on the heap, a burnt patch round it. Two shapes, so that a row of wrecked
+## houses does not look the same, and a hall whose black iron frame still stands.
 func _rubble() -> void:
+	_wreck(77, false)
+
+
+func _rubble_b() -> void:
+	_wreck(91, false)
+
+
+func _rubble_hall() -> void:
+	_wreck(53, true)
+
+
+const PLASTER := Color(0.86, 0.84, 0.78)
+const SOOT := Color(0.12, 0.1, 0.085)
+
+
+func _wreck(seed_: int, hall: bool) -> void:
 	var r := RandomNumberGenerator.new()
-	r.seed = 77
-	blob(Vector3(0, -0.05, 0), Vector3(0.55, 0.22, 0.5), Color("6e655a"), 0.35, 5)
-	block(Vector3(-0.45, 0.18, 0.1), Vector3(0.08, 0.36, 0.8), Color("bdb6a8"))
-	block(Vector3(0.2, 0.12, 0.47), Vector3(0.6, 0.24, 0.08), Color("b3ac9f"))
-	block(Vector3(0.38, 0.32, -0.42), Vector3(0.08, 0.6, 0.22), Color("a9a296"))
-	block(Vector3(0.0, 0.22, 0.0), Vector3(0.9, 0.06, 0.06), Color("2b2420"), Basis(Vector3.UP, 0.6) * Basis(Vector3.FORWARD, 0.3))
-	for i in 6:
-		block(Vector3(r.randf_range(-0.4, 0.4), 0.12, r.randf_range(-0.35, 0.35)), Vector3(0.14, 0.08, 0.1), Color("4a4644"), Basis(Vector3.UP, r.randf() * 3.0))
+	r.seed = seed_
+	# the burnt ground the house stood on, a little larger than the house
+	var ring := 14
+	var off := r.randf() * TAU
+	for i in ring:
+		var a0 := off + TAU * i / ring
+		var a1 := off + TAU * (i + 1) / ring
+		var k0 := r.randf_range(0.62, 0.78)
+		var k1 := k0 if i < ring - 1 else 0.7
+		tri(Vector3(0, 0.05, 0), Vector3(cos(a1) * k1, 0.05, sin(a1) * k1), Vector3(cos(a0) * k0, 0.05, sin(a0) * k0), Color(0.2, 0.17, 0.14))
+	# the heap
+	blob(Vector3(r.randf_range(-0.1, 0.1), -0.1, 0), Vector3(0.58, 0.36, 0.52), Color(0.42, 0.39, 0.36), 0.38, seed_)
+	blob(Vector3(r.randf_range(0.05, 0.25), -0.04, r.randf_range(-0.2, 0.2)), Vector3(0.32, 0.26, 0.3), Color(0.62, 0.6, 0.55), 0.35, seed_ + 1)
+	blob(Vector3(r.randf_range(-0.35, -0.15), -0.06, r.randf_range(-0.15, 0.2)), Vector3(0.26, 0.2, 0.28), Color(0.36, 0.3, 0.27), 0.35, seed_ + 2)
+	if hall:
+		# the iron frame of a hall stands black: posts and a few bent trusses
+		for u in 5:
+			var x := -0.42 + u * 0.21
+			for z: float in [-0.48, 0.48]:
+				var h := r.randf_range(0.35, 0.95)
+				block(Vector3(x, h * 0.5, z), Vector3(0.035, h, 0.035), SOOT)
+			if r.randf() < 0.6:
+				block(Vector3(x, r.randf_range(0.7, 0.9), 0), Vector3(0.03, 0.03, 0.95), SOOT, Basis(Vector3.RIGHT, r.randf_range(-0.25, 0.25)))
+	else:
+		# the white walls: each wall broken into pieces of different heights, the gables highest
+		for e: float in [-0.5, 0.5]:
+			var top := r.randf_range(0.5, 0.78) if e < 0.0 else r.randf_range(0.25, 0.5)
+			var z := -0.5
+			while z < 0.5:
+				var w := minf(r.randf_range(0.14, 0.34), 0.5 - z)
+				var h := top * r.randf_range(0.25, 1.0) if r.randf() > 0.2 else 0.0
+				if h > 0.04:
+					var col := PLASTER.darkened(r.randf_range(0.0, 0.12))
+					block(Vector3(e, h * 0.5 - 0.05, z + w * 0.5), Vector3(0.07, h + 0.1, w), col)
+					block(Vector3(e, h + 0.012, z + w * 0.5), Vector3(0.075, 0.03, w * 0.9), col.lerp(SOOT, 0.55))      # the broken edge, sooty
+				z += w
+		for e: float in [-0.5, 0.5]:
+			var x := -0.5
+			while x < 0.5:
+				var w := minf(r.randf_range(0.12, 0.3), 0.5 - x)
+				if r.randf() < 0.55:
+					var h := r.randf_range(0.08, 0.36)
+					block(Vector3(x + w * 0.5, h * 0.5 - 0.05, e), Vector3(w, h + 0.1, 0.06), PLASTER.darkened(r.randf_range(0.02, 0.15)))
+				x += w
+	# charred beams fallen across the heap, leaning on it and on the walls
+	for i in r.randi_range(3, 5):
+		var at := Vector3(r.randf_range(-0.3, 0.3), r.randf_range(0.18, 0.34), r.randf_range(-0.25, 0.25))
+		var b := Basis(Vector3.UP, r.randf_range(-0.9, 0.9)) * Basis(Vector3.BACK, r.randf_range(-0.55, 0.55))
+		block(at, Vector3(r.randf_range(0.55, 1.0), 0.045, 0.05), SOOT.lerp(Color(0.3, 0.22, 0.15), r.randf() * 0.4), b)
+	# slabs of the fallen roof, still with their dark tiles
+	for i in r.randi_range(4, 7):
+		var at := Vector3(r.randf_range(-0.42, 0.42), r.randf_range(0.1, 0.26), r.randf_range(-0.4, 0.4))
+		var b := Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(-0.6, 0.6))
+		block(at, Vector3(r.randf_range(0.14, 0.3), 0.03, r.randf_range(0.1, 0.22)), Color(0.24, 0.25, 0.27).darkened(r.randf() * 0.3), b)
+	# bricks and bits of plaster spilling over the edges
+	for i in 16:
+		var a := r.randf() * TAU
+		var d := r.randf_range(0.25, 0.72)
+		var col: Color = [PLASTER, Color(0.5, 0.36, 0.28), Color(0.3, 0.3, 0.32), Color(0.56, 0.53, 0.48)][r.randi() % 4]
+		block(Vector3(cos(a) * d, 0.06, sin(a) * d), Vector3(r.randf_range(0.04, 0.09), 0.05, r.randf_range(0.03, 0.07)), col, Basis(Vector3.UP, r.randf() * TAU))
+
+
+## A bomb, nose along -z, 1 long.
+func _bomb() -> void:
+	var keep := xf
+	xf = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0, 4.5))
+	cylinder(Vector3.ZERO, 0.9, 1.6, 2.2, 8, Color(0.2, 0.21, 0.19))
+	cylinder(Vector3(0, 2.2, 0), 1.6, 1.6, 4.0, 8, Color(0.26, 0.27, 0.24), false)
+	cylinder(Vector3(0, 6.2, 0), 1.6, 0.0, 2.8, 8, Color(0.22, 0.23, 0.21))
+	for i in 4:
+		block(Vector3(0, 0.6, 0), Vector3(3.6 if i % 2 == 0 else 0.25, 1.4, 3.6 if i % 2 == 1 else 0.25), Color(0.18, 0.19, 0.17))
+	xf = keep
+
+
+## A twin-engined bomber seen from below and from the side, nose along -z: the size of the sandbox, not of life.
+func _plane() -> void:
+	var body := Color(0.34, 0.36, 0.31)
+	var under := Color(0.5, 0.52, 0.48)
+	block(Vector3(0, 0, 0), Vector3(5.6, 5.4, 44.0), body)                  # fuselage
+	block(Vector3(0, 0.6, -24.0), Vector3(4.2, 4.0, 5.0), body.darkened(0.1))   # nose
+	block(Vector3(0, 2.6, -15.0), Vector3(3.4, 2.0, 7.0), Color(0.45, 0.55, 0.6))      # the glazed cockpit
+	block(Vector3(0, 0.4, -4.0), Vector3(82.0, 1.4, 11.0), body, Basis(Vector3.FORWARD, 0.0))     # wings
+	block(Vector3(0, -0.4, -4.0), Vector3(80.0, 0.3, 10.4), under)
+	for x: float in [-15.0, 15.0]:                                          # engines
+		block(Vector3(x, 0.2, -9.5), Vector3(5.0, 5.0, 12.0), body.darkened(0.15))
+		block(Vector3(x, 0.2, -15.8), Vector3(7.5, 7.5, 0.6), Color(0.15, 0.15, 0.15, 1.0))     # the propeller's blur
+	block(Vector3(0, 1.0, 21.0), Vector3(26.0, 1.0, 6.0), body)             # tail plane
+	block(Vector3(0, 5.0, 21.0), Vector3(1.0, 9.0, 6.0), body)              # fin
+	for x: float in [-30.0, 30.0]:                                          # red discs on the wings
+		cylinder(Vector3(x, 1.15, -4.0), 3.6, 3.6, 0.15, 10, Color(0.62, 0.12, 0.1))
+		cylinder(Vector3(x, -0.62, -4.0), 3.6, 3.6, 0.15, 10, Color(0.62, 0.12, 0.1))
 
 
 ## A broadleaf tree, 1 high; trunk and two clumps of leaves.

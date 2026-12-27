@@ -4,7 +4,10 @@ extends Node3D
 ## haystacks and boats that the 2D map draws (map/objects.bin and map/houses.json, made by tools/map_art/paint.py), as
 ## small 3D models (scripts/ui/view3d/meshes_3d.gd), and stone bridges where the roads cross the creeks.
 ## Thousands of each, so each kind is drawn by the graphics card in one go for each square of the map
-## (MultiMeshInstance3D). Houses burn and fall in as the 2D map's houses do (scripts/ui/ruins.gd). Only a picture.
+## (MultiMeshInstance3D). Houses burn and fall in as the 2D map's houses do: the same rule (scripts/ui/ruins.gd) from the
+## same record of the battle, so 2D and 3D agree and a saved game shows the same ruins. While a shelling or a fight is
+## shown, the houses it wrecks are blown down when the shells land (collapse_3d.gd); afterwards they stay ruined.
+## Only a picture.
 
 const CHUNK := 2048.0          ## squares of the map, so that what is behind the camera is skipped
 const DETAIL := 3800.0         ## beyond this distance from the camera a square draws its models with fewer faces
@@ -12,6 +15,9 @@ const DETAIL := 3800.0         ## beyond this distance from the camera a square 
 const LOW := ["house_tile", "house_red", "house_hall", "house_shop", "house_temple", "tree", "willow", "bamboo", "cypress", "mulberry"]
 const HOUSE_HIGH := 15.0       ## a house's walls and roof, map pixels (its footprint comes from the map)
 const BURNT := Color(0.42, 0.39, 0.37)
+## each model's roof colour, eaves and rise of the roof (as meshes_3d.gd builds it): for the house blown down
+const LOOKS := {"house_tile": [Color("3d3f42"), 0.62, 0.42], "house_red": [Color("7a4a36"), 0.62, 0.42], "house_hall": [Color("3a3b3d"), 0.75, 0.38],
+		"house_shop": [Color("38393b"), 0.95, 0.40], "house_temple": [Color("33363a"), 0.72, 0.36]}
 ## sprite name -> 3D model, how high it is for its footprint, and from how far away it is still drawn (0: always)
 const KINDS := {
 	"tree": ["tree", 1.25, 0.0], "willow": ["willow", 1.15, 0.0], "bamboo": ["bamboo", 1.45, 0.0],
@@ -20,11 +26,15 @@ const KINDS := {
 }
 
 var ground: Ground3D
-var art: MapArt                     ## the 2D map's houses, whose state (whole, burnt, wrecked) the 3D houses follow
+var art: MapArt                     ## the 2D map's houses (used only when there is no `ruins`)
+var ruins: Ruins                    ## the 2D map's rule for which houses are burnt (1) or wrecked (2), and its record
 var house_count := 0
 var _houses: Array = []             ## each house: [MultiMesh, its place there, transform, colour]
 var _stage := PackedByteArray()
-var _rubble: Dictionary[Vector2i, MultiMeshInstance3D] = {}
+var _model := PackedStringArray()
+var _ahead: Dictionary[int, int] = {}       ## houses shown hit before the battle's record has caught up (a fight is noted after it is shown)
+var _rubble_wait: Dictionary[int, bool] = {}     ## wrecked houses still falling: their rubble shows when the dust hides the change
+var _rubble: Dictionary[Vector2i, Array] = {}     ## square -> its rubble, one MultiMeshInstance3D for each shape
 var _house_chunk := PackedInt32Array()     ## each house's square, packed
 var _counts: Dictionary[String, int] = {}
 var feet: Array = []                ## where nothing else may stand: [middle, half size, turn] of each house (with its eaves) and bridge
@@ -45,6 +55,7 @@ func setup(p_ground: Ground3D, folder: String) -> void:
 	house_count = houses.size()
 	_houses.resize(house_count)
 	_stage.resize(house_count)
+	_model.resize(house_count)
 	_house_chunk.resize(house_count)
 	for i in house_count:
 		var h: Array = houses[i]
@@ -62,6 +73,7 @@ func setup(p_ground: Ground3D, folder: String) -> void:
 		elif sprite == "temple":
 			model = "house_temple"
 			tall = 1.9
+		_model[i] = model
 		var at := Vector2(h[0], h[1])
 		var length := float(h[2])
 		var depth := float(h[3])
@@ -214,44 +226,123 @@ func count(kind: String) -> int:
 	return _counts.get(kind, 0)
 
 
-## Houses that the fighting burnt or wrecked, as the 2D map has them now (scripts/ui/ruins.gd keeps that).
-func refresh() -> void:
-	if art == null:
-		return
+## The stage of every house in cell `c` by the 2D map's rule (scripts/ui/ruins.gd), with `extra` more damage (a fight
+## being shown, not yet in the record): [[house, stage], ...].
+func stages_in(c: Vector2i, extra := 0) -> Array:
+	var out := []
+	var hs: PackedInt32Array = ruins._houses.get(c, PackedInt32Array())
+	if hs.is_empty():
+		return out
+	var s := Ruins.shares(ruins.damage(c) + extra)
+	for i in range(0, hs.size(), Ruins.N):
+		out.append([hs[i + 6], ruins._stage(hs, i, s)])
+	return out
+
+
+## Houses that the fighting burnt or wrecked, as the battle's record has them now; no falling, they are just shown so
+## (the view opens, a turn begins, a saved game is read). `keep`: cells being shown that are left as they are.
+func refresh(keep: Dictionary = {}) -> void:
 	var changed := {}
-	for i in house_count:
-		var s := art.stage_of(i)
-		if s == _stage[i] or _houses[i] == null:
-			continue
-		_stage[i] = s
-		var h: Array = _houses[i]
-		for mm: MultiMesh in h[0]:
-			if s == 2:
-				mm.set_instance_transform(h[1], Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), (h[2] as Transform3D).origin))
-			else:
-				mm.set_instance_transform(h[1], h[2])
-				mm.set_instance_color(h[1], (h[3] as Color) * (BURNT if s == 1 else Color.WHITE))
-		changed[_house_chunk[i]] = true
+	if ruins:
+		for c: Vector2i in ruins._houses:
+			if keep.has(c):
+				continue
+			for hs: Array in stages_in(c):
+				var i: int = hs[0]
+				var s: int = maxi(hs[1], _ahead.get(i, 0))
+				if _ahead.has(i) and hs[1] >= _ahead[i]:
+					_ahead.erase(i)
+				if _rubble_wait.has(i):
+					continue
+				if _set_stage(i, s):
+					changed[_house_chunk[i]] = true
+	elif art:
+		for i in house_count:
+			if _set_stage(i, art.stage_of(i)):
+				changed[_house_chunk[i]] = true
 	for k: int in changed:
 		_rubble_of(Vector2i(k / 1000, k % 1000))
 
 
+## What was shown ahead of the record is forgotten: the record has caught up (or a saved game was read).
+func forget_ahead() -> void:
+	_ahead.clear()
+
+
+## Cell `c` is hit while it is shown: the houses whose stage goes up, [[house, before, after], ...]. Nothing changes
+## yet: each is changed by apply() when its shell lands.
+func stages_planned(c: Vector2i, extra := 0) -> Array:
+	var out := []
+	for hs: Array in stages_in(c, extra):
+		var i: int = hs[0]
+		if _houses[i] != null and hs[1] > _stage[i] and not _rubble_wait.has(i):
+			out.append([i, _stage[i], hs[1]])
+	return out
+
+
+## House `i` is hit now: burnt (1) or wrecked (2). A wrecked house is taken away and its rubble waits for show_rubble()
+## (the falling is played by collapse_3d.gd). `ahead`: the record will only have it after the fight is shown.
+func apply(i: int, s: int, ahead: bool) -> void:
+	if ahead:
+		_ahead[i] = s
+	if s == 2:
+		_rubble_wait[i] = true
+	if _set_stage(i, s) and s == 2:
+		_rubble_of(Vector2i(_house_chunk[i] / 1000, _house_chunk[i] % 1000))
+
+
+## The rubble of a house that has finished falling.
+func show_rubble(i: int) -> void:
+	if _rubble_wait.erase(i):
+		_rubble_of(Vector2i(_house_chunk[i] / 1000, _house_chunk[i] % 1000))
+
+
+func stage(i: int) -> int:
+	return _stage[i]
+
+
+## House `i` as it stands: [transform, model].
+func house(i: int) -> Array:
+	return [_houses[i][2], _model[i]]
+
+
+func _set_stage(i: int, s: int) -> bool:
+	if s == _stage[i] or _houses[i] == null:
+		return false
+	_stage[i] = s
+	var h: Array = _houses[i]
+	for mm: MultiMesh in h[0]:
+		if s == 2:
+			mm.set_instance_transform(h[1], Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), (h[2] as Transform3D).origin))
+		else:
+			mm.set_instance_transform(h[1], h[2])
+			mm.set_instance_color(h[1], (h[3] as Color) * (BURNT if s == 1 else Color.WHITE))
+	return true
+
+
 func _rubble_of(ch: Vector2i) -> void:
-	var list: Array[Transform3D] = []
+	var lists := {"rubble": [] as Array[Transform3D], "rubble_b": [] as Array[Transform3D], "rubble_hall": [] as Array[Transform3D]}
 	for i in house_count:
-		if _stage[i] == 2 and _house_chunk[i] == ch.x * 1000 + ch.y:
+		if _stage[i] == 2 and _house_chunk[i] == ch.x * 1000 + ch.y and not _rubble_wait.has(i):
 			var xf: Transform3D = _houses[i][2]
-			list.append(Transform3D(xf.basis * Basis.from_scale(Vector3(1.1, 0.5, 1.1)), xf.origin))
+			var kind := "rubble_hall" if _model[i] == "house_hall" else ("rubble" if hash(i) % 2 == 0 else "rubble_b")
+			lists[kind].append(Transform3D(xf.basis * Basis.from_scale(Vector3(1.04, 1.0, 1.04)), xf.origin))
 	if _rubble.has(ch):
-		_rubble[ch].queue_free()
+		for n: Node in _rubble[ch]:
+			n.queue_free()
 		_rubble.erase(ch)
-	if list.is_empty():
-		return
-	var mm := _multimesh(Meshes3D.thing("rubble"), list.size())
-	for m in list.size():
-		mm.set_instance_transform(m, list[m])
-		mm.set_instance_color(m, Color.WHITE)
-	_rubble[ch] = _add(mm, 0.0, true)
+	var made: Array = []
+	for kind: String in lists:
+		var list: Array[Transform3D] = lists[kind]
+		if list.is_empty():
+			continue
+		var mm := _multimesh(Meshes3D.thing(kind), list.size())
+		for m in list.size():
+			mm.set_instance_transform(m, list[m])
+			mm.set_instance_color(m, Color.WHITE)
+		made.append(_add(mm, 0.0, true))
+	if not made.is_empty():
+		_rubble[ch] = made
 
 
 func wrecked() -> int:
