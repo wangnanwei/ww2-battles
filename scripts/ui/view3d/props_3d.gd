@@ -27,6 +27,7 @@ var _stage := PackedByteArray()
 var _rubble: Dictionary[Vector2i, MultiMeshInstance3D] = {}
 var _house_chunk := PackedInt32Array()     ## each house's square, packed
 var _counts: Dictionary[String, int] = {}
+var feet: Array = []                ## where nothing else may stand: [middle, half size, turn] of each house (with its eaves) and bridge
 
 
 func setup(p_ground: Ground3D, folder: String) -> void:
@@ -68,6 +69,8 @@ func setup(p_ground: Ground3D, folder: String) -> void:
 			length = maxf(length, 46.0)
 			depth = maxf(depth, 40.0)
 		var high := HOUSE_HIGH * tall * clampf(depth / 19.0, 0.85, 1.25)
+		var eaves := Vector2(1.14, 1.3 if model == "house_shop" else 1.16)       # the roof and a shop's awning reach past the walls
+		feet.append([at, Vector2(length, depth) * 0.5 * eaves + Vector2(0.5, 0.5), float(h[4]) / 1000.0])
 		var b := Basis(Vector3.UP, -float(h[4]) / 1000.0) * Basis.from_scale(Vector3(length, high, depth))
 		var xf := Transform3D(b, ground.point(at, -0.5))
 		var r := hash(i) % 1000 / 1000.0
@@ -285,6 +288,7 @@ func _bridges(folder: String) -> void:
 						var span := len_ + 22.0
 						var y := maxf(ground.height_at(p0 - dir * 11.0), ground.height_at(p + dir * 11.0))
 						list.append(Transform3D(Basis(Vector3.UP, -dir.angle()) * Basis.from_scale(Vector3(span, 9.0, 16.0)), Vector3(mid.x, y - 2.0, mid.y)))
+						feet.append([mid, Vector2(span * 0.5 + 1.0, 10.0), dir.angle()])
 					run = -1
 	_counts["bridge"] = list.size()
 	if list.is_empty():

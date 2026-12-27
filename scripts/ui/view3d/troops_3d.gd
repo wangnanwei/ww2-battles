@@ -15,11 +15,16 @@ const LIE := 2.25              ## seconds he lies there before the model sinks a
 const RAISE := 0.28            ## seconds to bring the rifle up to the shoulder before the first shot
 const NEAR_LOD := 900.0        ## closer than this (times `far`), the men with faces and all their gear
 const FLAG_HIGH := 62.0
+const BODY := 3.6              ## map pixels round a man's feet that must be free ground (no house, bridge or water)
+const APART := 6.0             ## a man moved to free ground keeps at least this far from the others
+const CLOSE := 3.5             ## nearer than this to another man, he is moved too
+const COVER := ["kneel", "crouch", "aim"]      ## what a man by a wall in a town does
 
 var state: BattleState
 var layer: UnitLayer
 var over: MapOverlay
 var ground: Ground3D
+var footing: Footing3D         ## where a man may stand: not in a house, on a bridge, in the water or in a camp's tent
 var fx: Fx3D
 var font: Font
 var far := 1.0                 ## how much larger the men, flags and plates are drawn when the camera is far away
@@ -44,6 +49,7 @@ class Man:
 	var first := 0.0           ## seconds from then to his first shot
 	var shots := 1
 	var gap := 0.3
+	var up := Vector3.UP       ## a man lying down lies along the slope of the ground
 
 
 class Squad:
@@ -55,6 +61,7 @@ class Squad:
 	var flag := Node3D.new()
 	var cloth: MeshInstance3D
 	var label := Label3D.new()
+	var flag_at := Vector3.ZERO     ## the flag pole, on free ground near the middle
 	var key := ""              ## what the men were laid out for: cell, strength, night, cover
 	var shown := 0             ## men standing
 	var walking := false
@@ -153,7 +160,7 @@ func sync(snap := false) -> void:
 		var cell := u.cell if u.on_map() else s.cell
 		if not snap and not s.gone and cell != s.cell and s.cell != HexMap.NONE and waiting.call():
 			continue          # it will be shown walking there, or put there when the turn has been played
-		var key := "%s|%s|%s" % [cell, _night(), _cover(u)]
+		var key := "%s|%s|%s|%d" % [cell, _night(), _cover(u), footing.stamp(cell) if footing else 0]
 		if s.gone or key != s.key or n > s.shown or snap:
 			s.gone = false
 			s.root.visible = true
@@ -228,6 +235,8 @@ func _lay_out(s: Squad, u: BattleUnit, n: int) -> void:
 	var R := state.map.radius * 0.62
 	var arms := layer.teams(u, n)
 	var groups := clampi(ceili(n / 5.0), 1, 9)
+	var town := state.map.terrain_key(s.cell) == "T"
+	var taken: Array[Vector2] = []
 	var spots: Array[Vector2] = []
 	for g in groups:
 		var a := TAU * g / groups + r.randf_range(-0.35, 0.35)
@@ -257,21 +266,64 @@ func _lay_out(s: Squad, u: BattleUnit, n: int) -> void:
 			m.gun = Men3D.GUN_OF.get(m.pose, "rifle")
 			if m.gun == "rifle" and r.randf() < (0.7 if u.side != "CN" else 0.35):
 				m.gun = "bayonet"
-			# keep out of the water
-			for tries in 6:
-				if not ground.is_water(state.map.center(s.cell) + p):
-					break
-				p *= 0.7
-			m.at = Vector3(p.x, 0, p.y)
 			m.yaw = face + r.randf_range(-0.3, 0.3)
 			m.roll = 1.0 if r.randf() < 0.5 else -1.0
 			m.bob = r.randf() * TAU
+			if footing:
+				p = _footing(s, m, p, town, taken)
+			m.at = Vector3(p.x, 0, p.y)
 			s.men.append(m)
 		left -= k
 	s.shown = s.men.size()
+	s.flag_at = Vector3.ZERO
+	if footing:
+		var mid := state.map.center(s.cell)
+		var fp := footing.nearest(mid, [Vector2.ZERO], 2.5, s.cell, 8.0, taken, 4.0) - mid
+		s.flag_at = Vector3(fp.x, 0, fp.y)
 	_ground_heights(s)
 	_bags(s, cover, fwd)
 	s.dirty = true
+
+
+## The points of a man's body that must be on free ground, from his feet: a man lying down from his head to his boots.
+static func _body(pose: String, yaw: float) -> Array:
+	var f := Vector2(-sin(yaw), -cos(yaw))
+	if pose in ["prone", "mg"]:
+		return [Vector2.ZERO, f * 6.0, -f * 8.0, -f * 15.0]
+	if pose in ["hmg", "mortar"]:
+		return [Vector2.ZERO, f * 6.0, -f * 5.0]
+	return [Vector2.ZERO]
+
+
+## A man's place moved off houses, bridges, water and a camp's tents, to the nearest free ground of his cell, keeping
+## clear of the men already placed; in a town, a man near a wall goes up to it and takes cover there. `p` is from the
+## middle of the cell; so is the answer. Only fixed rules: the same unit in the same place always stands the same way.
+func _footing(s: Squad, m: Man, p: Vector2, town: bool, taken: Array[Vector2]) -> Vector2:
+	var mid := state.map.center(s.cell)
+	var at := mid + p
+	var pts := _body(m.pose, m.yaw)
+	if town and not m.team:
+		var w := footing.wall(at)
+		if w != Vector2.ZERO:
+			var hug := at - w + w.normalized() * (BODY + 1.2)
+			if footing.free_all(hug, pts, BODY, s.cell) and _apart(hug, taken, APART) and state.map.cell_at(hug) == s.cell:
+				at = hug
+				if m.pose in ["stand", "aim", "prone"]:
+					m.pose = COVER[(hash(s.id) + taken.size()) % COVER.size()]
+					pts = _body(m.pose, m.yaw)
+	var ok := footing.free_all(at, pts, BODY, s.cell) and _apart(at, taken, CLOSE) and state.map.cell_at(at) == s.cell \
+			and state.map.cell_at(at + (at - mid).normalized() * 6.0) == s.cell
+	if not ok:
+		at = footing.nearest(at, pts, BODY, s.cell, 6.0, taken, APART)
+	taken.append(at)
+	return at - mid
+
+
+static func _apart(p: Vector2, taken: Array[Vector2], d: float) -> bool:
+	for t in taken:
+		if t.distance_squared_to(p) < d * d:
+			return false
+	return true
 
 
 func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
@@ -286,7 +338,20 @@ func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
 func _ground_heights(s: Squad) -> void:
 	var o := s.root.position
 	for m in s.men:
-		m.at.y = ground.height_at(Vector2(o.x + m.at.x, o.z + m.at.z)) - o.y
+		var p := Vector2(o.x + m.at.x, o.z + m.at.z)
+		m.at.y = ground.height_at(p) - o.y
+		m.up = _slope(p, m.yaw)
+	s.flag_at.y = ground.height_at(Vector2(o.x + s.flag_at.x, o.z + s.flag_at.z)) - o.y
+
+
+## Which way is up for a man lying at `p` facing `yaw`: across the slope of the ground under his length.
+func _slope(p: Vector2, yaw: float) -> Vector3:
+	var f := Vector2(-sin(yaw), -cos(yaw))
+	var sd := Vector2(-f.y, f.x)
+	var along := (ground.height_at(p + f * 6.0) - ground.height_at(p - f * 14.0)) / 20.0
+	var across := (ground.height_at(p + sd * 5.0) - ground.height_at(p - sd * 5.0)) / 10.0
+	var n := Vector3(-(f.x * along + sd.x * across), 1.0, -(f.y * along + sd.y * across)).normalized()
+	return n if n.y > 0.8 else Vector3.UP
 
 
 ## Sandbags in front of the men who keep low, where the unit has works or holds its ground.
@@ -302,6 +367,8 @@ func _bags(s: Squad, cover: bool, fwd: Vector2) -> void:
 			var p := Vector2(m.at.x, m.at.z) + fwd * (17.0 if m.pose in ["prone", "mg", "hmg"] else 9.0) * FIG
 			var b := Basis(Vector3.UP, _yaw_of(fwd) + PI * 0.5) * Basis.from_scale(Vector3(14, 7, 6) * FIG)
 			var o := s.root.position
+			if footing and not footing.open_at(Vector2(o.x + p.x, o.z + p.y), 6.0, s.cell):
+				continue
 			list.append(Transform3D(b, Vector3(p.x, ground.height_at(Vector2(o.x + p.x, o.z + p.y)) - o.y, p.y)))
 	if list.is_empty():
 		return
@@ -470,6 +537,8 @@ func middle(id: String) -> Vector3:
 
 func _man_xf(s: Squad, m: Man) -> Transform3D:
 	var b := Basis(Vector3.UP, m.yaw).scaled(Vector3.ONE * FIG * far * (0.95 + 0.09 * m.seed))
+	if m.up != Vector3.UP and not s.walking and (m.down or m.pose in ["prone", "mg"]):
+		b = Basis(Quaternion(Vector3.UP, m.up)) * b          # lying along the slope, not into it or over it
 	var p := m.at
 	if s.walking and not m.down:
 		p.y = ground.height_at(Vector2(s.root.position.x + m.at.x, s.root.position.z + m.at.z)) - s.root.position.y
@@ -570,8 +639,8 @@ func _draw_men(s: Squad) -> void:
 			mm2.set_instance_color(i, c)
 			mm2.set_instance_custom_data(i, _moment(m))
 	s.flag.scale = Vector3.ONE * far
-	s.label.position = Vector3(0, (FLAG_HIGH + 16.0) * far, 0)
-	s.flag.position = Vector3(0, 0, 0)
+	s.flag.position = s.flag_at
+	s.label.position = s.flag_at + Vector3(0, (FLAG_HIGH + 16.0) * far, 0)
 
 
 ## What the shader needs to play a man: the first row of his pose, looping or a row of a clip, and how long a loop is.

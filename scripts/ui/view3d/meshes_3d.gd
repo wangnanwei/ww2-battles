@@ -394,3 +394,113 @@ func _tent() -> void:
 func _pole() -> void:
 	cylinder(Vector3.ZERO, 0.012, 0.01, 1.0, 5, Color("4a3a2a"))
 	blob(Vector3(0, 1.0, 0), Vector3(0.02, 0.02, 0.02), Color("c9a24a"), 0.0, 0)
+
+
+# ---- the camps (scripts/ui/view3d/camps_3d.gd): each 1 across (the instance scales it), at the size of the men
+
+## Japanese straw rice-bag sandbags: fatter, rounder, straw yellow, tied with rope, in a short wall 1 long.
+func _ricebags() -> void:
+	var c := Color("c2a866")
+	for row in 2:
+		for i in 4:
+			var x := -0.38 + i * 0.25 + (0.12 if row == 1 else 0.0)
+			if row == 1 and i == 3:
+				continue
+			blob(Vector3(x, 0.11 + row * 0.19, 0), Vector3(0.13, 0.1, 0.13), c.darkened(0.07 * ((i + row) % 3)), 0.12, 40 + i + row * 7)
+			for e in [-0.07, 0.07]:
+				block(Vector3(x + e, 0.11 + row * 0.19, 0), Vector3(0.018, 0.19, 0.25), Color("6e5a32"))
+
+
+## One loose sandbag.
+func _bag() -> void:
+	blob(Vector3(0, 0.3, 0), Vector3(0.5, 0.3, 0.32), Color("9a8a62"), 0.15, 3)
+
+
+## A ridge tent: two sloping sheets, closed ends with a dark door flap, the poles' tips, guy lines pegged out.
+func _tent_of(c: Color) -> void:
+	quad(Vector3(-0.5, 0, -0.42), Vector3(-0.52, 0.56, 0), Vector3(0.52, 0.56, 0), Vector3(0.5, 0, -0.42), c.darkened(0.18))
+	quad(Vector3(0.5, 0, 0.42), Vector3(0.52, 0.56, 0), Vector3(-0.52, 0.56, 0), Vector3(-0.5, 0, 0.42), c)
+	tri(Vector3(-0.5, 0, 0.42), Vector3(-0.5, 0.56, 0), Vector3(-0.5, 0, -0.42), c.darkened(0.28))
+	tri(Vector3(0.5, 0, -0.42), Vector3(0.5, 0.56, 0), Vector3(0.5, 0, 0.42), c.darkened(0.06))
+	tri(Vector3(0.505, 0, -0.16), Vector3(0.505, 0.4, 0), Vector3(0.505, 0, 0.16), Color("2a2418"))        # the door, open
+	block(Vector3(0, 0.565, 0), Vector3(1.06, 0.03, 0.04), c.darkened(0.35))           # the ridge seam
+	for x in [-0.53, 0.53]:
+		cylinder(Vector3(x, 0.5, 0), 0.012, 0.006, 0.12, 4, Color("4a3a2a"))           # pole tips
+		for z in [-1.0, 1.0]:
+			var a := Vector3(x, 0.55, 0)
+			var b := Vector3(x * 1.45, 0.0, z * 0.25)
+			block((a + b) * 0.5, Vector3(0.006, 0.006, a.distance_to(b)), Color("cfc6a8"), Basis.looking_at(b - a))
+			block(b, Vector3(0.02, 0.05, 0.02), Color("5a4630"))
+
+
+func _tent_cn() -> void:
+	_tent_of(Color("6f6e4e"))
+
+
+func _tent_jp() -> void:
+	_tent_of(Color("b49f6a"))
+
+
+## A wooden ammunition box with rope handles and a stencilled band.
+func _crate() -> void:
+	box(Vector3(-0.5, 0, -0.32), Vector3(0.5, 0.42, 0.32), Color("6d5434"), Color("7d6440"))
+	block(Vector3(0, 0.425, 0), Vector3(1.0, 0.012, 0.08), Color("4a3a24"))
+	block(Vector3(-0.3, 0.2, 0), Vector3(0.05, 0.43, 0.66), Color("4a3a24"))
+	block(Vector3(0.3, 0.2, 0), Vector3(0.05, 0.43, 0.66), Color("4a3a24"))
+	block(Vector3(0, 0.22, -0.325), Vector3(0.32, 0.1, 0.01), Color("c8c0a0"))
+	for x in [-0.52, 0.52]:
+		block(Vector3(x, 0.28, 0), Vector3(0.02, 0.05, 0.22), Color("a8946a"))
+
+
+## Rifles stacked in a tripod, muzzles together, 1 high.
+func _rifles() -> void:
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.3
+		var foot := Vector3(cos(a) * 0.28, 0, sin(a) * 0.28)
+		var top := Vector3(0, 0.95, 0)
+		var d := top - foot
+		var b := Basis.looking_at(d.normalized(), Vector3.UP if absf(d.normalized().y) < 0.99 else Vector3.BACK)
+		block(foot + d * 0.18, Vector3(0.07, 0.11, 0.36), WOOD, b)          # the stock
+		block(foot + d * 0.55, Vector3(0.04, 0.05, 0.5), WOOD.darkened(0.15), b)
+		block(foot + d * 0.82, Vector3(0.025, 0.025, 0.32), STEEL, b)       # the barrel
+
+
+const WOOD := Color("6e4a2a")
+const STEEL := Color("33363a")
+
+
+## A blackened pot hung from a tripod of sticks.
+func _pot() -> void:
+	for i in 3:
+		var a := TAU * i / 3.0
+		var foot := Vector3(cos(a) * 0.45, 0, sin(a) * 0.45)
+		var top := Vector3(0, 1.0, 0)
+		block((foot + top) * 0.5, Vector3(0.035, 0.035, foot.distance_to(top)), Color("4a3524"), Basis.looking_at(top - foot, Vector3.BACK))
+	block(Vector3(0, 0.75, 0), Vector3(0.01, 0.5, 0.01), Color("222222"))
+	cylinder(Vector3(0, 0.28, 0), 0.2, 0.26, 0.24, 8, Color("2a2826"), true, Color("4a4a44"))
+
+
+## Logs pushed into the fire from three sides, their ends charred.
+func _logs() -> void:
+	for a in [0.3, 2.4, 4.3]:
+		var e := Vector3(cos(a), 0, sin(a))
+		block(e * 0.55 + Vector3(0, 0.08, 0), Vector3(0.6, 0.14, 0.14), Color("5a3c24"), Basis.looking_at(e, Vector3.UP).rotated(Vector3.UP, PI * 0.5))
+		block(e * 0.22 + Vector3(0, 0.08, 0), Vector3(0.18, 0.15, 0.15), Color("1c1410"), Basis.looking_at(e, Vector3.UP).rotated(Vector3.UP, PI * 0.5))
+	blob(Vector3(0, 0.04, 0), Vector3(0.32, 0.08, 0.32), Color("3a3430"), 0.2, 9)          # embers and ash
+
+
+## A foxhole: a ring of thrown-up earth, lit on top, around a dark pit; 1 across the pit.
+func _foxhole() -> void:
+	var spoil := Color("94805c")
+	for i in 9:
+		var a := TAU * i / 9.0
+		blob(Vector3(cos(a) * 0.62, 0.05, sin(a) * 0.62), Vector3(0.3, 0.2, 0.26), spoil.darkened(0.08 * (i % 3)), 0.25, 60 + i)
+	cylinder(Vector3(0, -0.05, 0), 0.52, 0.5, 0.12, 12, Color("2a2117"), true, Color("1f1912"))
+	cylinder(Vector3(0, 0.04, 0), 0.5, 0.36, 0.06, 12, Color("1a1510"), true, Color("120e0a"))
+
+
+## The flames of a cooking fire: three thin cones, drawn bright (an unshaded material in Camps3D).
+func _flame() -> void:
+	cylinder(Vector3(-0.15, 0, 0.05), 0.2, 0.0, 0.8, 6, Color(1.0, 0.45, 0.1))
+	cylinder(Vector3(0.12, 0, -0.06), 0.24, 0.0, 1.0, 6, Color(1.0, 0.62, 0.16))
+	cylinder(Vector3(0.0, 0, 0.08), 0.13, 0.0, 0.6, 6, Color(1.0, 0.88, 0.45))

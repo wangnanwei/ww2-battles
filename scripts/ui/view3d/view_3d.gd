@@ -21,6 +21,8 @@ var on := false
 var built := false
 var ground: Ground3D
 var props: Props3D
+var footing: Footing3D               ## where men and camps may stand: not in houses, on bridges or in the water
+var camps: Camps3D
 var troops: Troops3D
 var marks: Marks3D
 var fx: Fx3D
@@ -117,7 +119,15 @@ func _build() -> void:
 	fx.shake.connect(func(a: float) -> void:
 		if screen.settings.shake:
 			_shake = maxf(_shake, a))
+	footing = Footing3D.new()
+	footing.setup(ground, st.map, props.feet)
+	camps = Camps3D.new()
+	add_child(camps)
+	camps.night = _night()
+	camps.cam = cam
+	camps.setup(st.map, ground, footing, screen.camps)
 	troops = Troops3D.new()
+	troops.footing = footing
 	add_child(troops)
 	troops.waiting = func() -> bool: return screen._busy
 	troops.setup(st, screen.units, screen.over, ground, fx, screen.font)
@@ -177,6 +187,8 @@ func turn(to_3d: bool, refresh := true) -> void:
 	_help.visible = on
 	if on:
 		_from_2d(true)
+		camps.night = _night()
+		camps.refresh(true)
 		troops.sync(true)
 		props.refresh()
 		_look_key = []
@@ -388,6 +400,9 @@ func _process(dt: float) -> void:
 		_place()
 	if _push_due > 0 and Time.get_ticks_msec() > _push_due and _drag < 0:
 		_to_2d()
+	camps.night = _night()
+	camps.refresh()                 # before the men: they keep off the tents and the fire
+	camps.light(focus)
 	troops.sync()
 	troops.declutter(cam, screen.over.selected)
 	troops.lod(cam)
