@@ -1,15 +1,19 @@
 class_name Troops3D
 extends Node3D
-## The units of the 3D sample as groups of small soldier models (scripts/ui/view3d/meshes_3d.gd), each army in its own
+## The units of the 3D sample as groups of soldier models (scripts/ui/view3d/men_3d.gd), each army in its own
 ## uniform and headgear (the same kits as the 2D men, UnitLayer.KITS), as many men as the 2D map shows close up
 ## (UnitLayer.near_men), the weapon teams in front (UnitLayer.teams), a flag on a pole and a plate with the name and
-## strength. They walk along their path, fire at each other (Fx3D), and men fall when the unit loses strength.
+## strength. They walk along their path (legs and arms moving), raise their rifles and fire with recoil (Fx3D draws the
+## flashes and tracers), and men fall when the unit loses strength: knees giving way, backwards or forwards, then lying.
+## Every man's move is played by the shader (men3d.gdshader); here each man only gets his pose and his moment.
 ## Only a picture: everything it shows comes from BattleState; the numbers wait for the shots (MapOverlay.held).
 
-const FIG := 1.9               ## size of the men against Meshes3D.HEIGHT; larger than life, like sandbox figures
+const FIG := 1.9               ## size of the men against Men3D.HEIGHT; larger than life, like sandbox figures
 const STEP_TIME := UnitLayer.STEP_TIME
-const FALL := 0.45             ## seconds a man takes to fall
-const LIE := 2.6               ## seconds he lies there before the model is taken away
+const FALL := 0.8              ## seconds a man takes to fall (knees giving way, then down)
+const LIE := 2.25              ## seconds he lies there before the model sinks away (FALL + LIE as before the remake)
+const RAISE := 0.28            ## seconds to bring the rifle up to the shoulder before the first shot
+const NEAR_LOD := 900.0        ## closer than this (times `far`), the men with faces and all their gear
 const FLAG_HIGH := 62.0
 
 var state: BattleState
@@ -34,6 +38,12 @@ class Man:
 	var fall := 0.0            ## seconds since he was hit; below 0 while he waits a moment before falling
 	var roll := 1.0            ## which way he falls
 	var bob := 0.0
+	var gun := "rifle"         ## rifle, bayonet, lmg, hmg, mortar: which model he is
+	var seed := 0.0            ## his own moment in the loops, his height
+	var fire_at := -1.0        ## when his shots began (Troops3D clock), -1 not firing
+	var first := 0.0           ## seconds from then to his first shot
+	var shots := 1
+	var gap := 0.3
 
 
 class Squad:
@@ -52,6 +62,7 @@ class Squad:
 	var cell := HexMap.NONE
 	var dirty := true
 	var gone := false
+	var lod := 0
 
 
 func setup(p_state: BattleState, p_layer: UnitLayer, p_over: MapOverlay, p_ground: Ground3D, p_fx: Fx3D, p_font: Font) -> void:
@@ -234,6 +245,7 @@ func _lay_out(s: Squad, u: BattleUnit, n: int) -> void:
 		for j in k:
 			var m := Man.new()
 			m.kit = UnitLayer._variant(kit, dress)
+			m.seed = r.randf()
 			var off := side_ * (j - (k - 1) * 0.5) * r.randf_range(9.0, 13.0) + fwd * r.randf_range(-7.0, 7.0)
 			var p := q + off + Vector2(r.randf_range(-3, 3), r.randf_range(-3, 3))
 			if g < arms.size() and j < 2:
@@ -242,6 +254,9 @@ func _lay_out(s: Squad, u: BattleUnit, n: int) -> void:
 				p = q + side_ * (j * 13.0 - 6.0)
 			else:
 				m.pose = _pick(r, stance)
+			m.gun = Men3D.GUN_OF.get(m.pose, "rifle")
+			if m.gun == "rifle" and r.randf() < (0.7 if u.side != "CN" else 0.35):
+				m.gun = "bayonet"
 			# keep out of the water
 			for tries in 6:
 				if not ground.is_water(state.map.center(s.cell) + p):
@@ -264,7 +279,7 @@ func _pick(r: RandomNumberGenerator, w: Dictionary) -> String:
 	for k: String in w:
 		x -= w[k]
 		if x <= 0.0:
-			return {"rifle": "stand", "ready": "stand", "crouch": "kneel"}.get(k, k)
+			return {"rifle": "aim", "ready": "stand"}.get(k, k)
 	return "prone"
 
 
@@ -283,7 +298,7 @@ func _bags(s: Squad, cover: bool, fwd: Vector2) -> void:
 		return
 	var list: Array[Transform3D] = []
 	for m in s.men:
-		if m.pose in ["prone", "mg", "hmg", "kneel", "mortar"] and list.size() < 18:
+		if m.pose in ["prone", "mg", "hmg", "kneel", "crouch", "mortar"] and list.size() < 18:
 			var p := Vector2(m.at.x, m.at.z) + fwd * (17.0 if m.pose in ["prone", "mg", "hmg"] else 9.0) * FIG
 			var b := Basis(Vector3.UP, _yaw_of(fwd) + PI * 0.5) * Basis.from_scale(Vector3(14, 7, 6) * FIG)
 			var o := s.root.position
@@ -387,12 +402,51 @@ func shooters(id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if s == null or not s.root.visible:
 		return out
-	for m in s.men:
+	for i in s.men.size():
+		var m := s.men[i]
 		if m.down or m.pose == "walk":
 			continue
 		var xf := _man_xf(s, m)
-		out.append({"muzzle": s.root.global_transform * (xf * (Meshes3D.MUZZLE[m.pose] as Vector3)), "burst": m.pose in ["mg", "hmg"], "lob": m.pose == "mortar"})
+		out.append({"muzzle": s.root.global_transform * (xf * Men3D.muzzle(m.pose)), "burst": m.pose in ["mg", "hmg"], "lob": m.pose == "mortar", "man": i})
 	return out
+
+
+## Man `i` of a unit fires `shots` shots `gap` seconds apart, the first in `first` seconds: he raises his rifle just
+## before, each shot kicks it back, and he lowers it after.
+func fire(id: String, i: int, first: float, shots: int, gap: float) -> void:
+	var s: Squad = _squads.get(id)
+	if s == null or i < 0 or i >= s.men.size():
+		return
+	var m := s.men[i]
+	if m.down:
+		return
+	m.fire_at = _clock
+	m.first = maxf(first, 0.0)
+	m.shots = maxi(1, shots)
+	m.gap = maxf(gap, 0.03)
+	s.dirty = true
+
+
+## The row of the fire clip a firing man is at now, or -1 when he has finished (back to his loop).
+func _fire_row(m: Man) -> float:
+	var t := _clock - m.fire_at
+	var t0 := m.first
+	if t < t0 - RAISE:
+		return 0.0 if m.pose in ["stand", "crouch"] else float(Men3D.AIMED - Men3D.LOOP)
+	if t < t0:
+		return 5.0 * clampf((t - (t0 - RAISE)) / RAISE, 0.0, 1.0)
+	var kick := minf(0.2, m.gap * 0.9)
+	var k := mini(int((t - t0) / m.gap), m.shots - 1)
+	var dt := t - (t0 + k * m.gap)
+	var end := t0 + (m.shots - 1) * m.gap + kick + 0.5
+	if dt < kick:
+		return 5.0 + 4.0 * dt / kick
+	if t < end:
+		return 9.0
+	var p := (t - end) / 0.35
+	if p >= 1.0:
+		return -1.0
+	return 9.0 + 6.0 * p
 
 
 ## Points on the men of a unit for shots to land on.
@@ -403,7 +457,7 @@ func marks(id: String) -> Array[Vector3]:
 		return out
 	for m in s.men:
 		if not m.down:
-			out.append(s.root.global_position + m.at + Vector3(0, float(Meshes3D.CHEST[m.pose]) * FIG * far, 0))
+			out.append(s.root.global_position + m.at + Vector3(0, Men3D.chest(m.pose) * FIG * far, 0))
 	if out.is_empty():
 		out.append(s.root.global_position + Vector3(0, 6, 0))
 	return out
@@ -415,23 +469,22 @@ func middle(id: String) -> Vector3:
 
 
 func _man_xf(s: Squad, m: Man) -> Transform3D:
-	var b := Basis(Vector3.UP, m.yaw).scaled(Vector3.ONE * FIG * far)
+	var b := Basis(Vector3.UP, m.yaw).scaled(Vector3.ONE * FIG * far * (0.95 + 0.09 * m.seed))
 	var p := m.at
 	if s.walking and not m.down:
 		p.y = ground.height_at(Vector2(s.root.position.x + m.at.x, s.root.position.z + m.at.z)) - s.root.position.y
-		p.y += absf(sin(s.moving * 11.0 + m.bob)) * 1.3 * FIG
 	if m.down and m.fall > 0.0:
-		var k := clampf(m.fall / FALL, 0.0, 1.0)
-		k = k * k
-		var lying := m.pose in ["prone", "mg", "hmg"]
-		var tilt := Basis(Vector3.RIGHT, k * 1.45) if not lying else Basis(Vector3.FORWARD, k * 1.3 * m.roll)
-		b = Basis(Vector3.UP, m.yaw) * tilt * Basis.from_scale(Vector3.ONE * FIG * far)
 		var sink := clampf((m.fall - FALL - LIE) / 0.8, 0.0, 1.0)
 		p.y -= sink * 6.0 * FIG
 	return Transform3D(b, p)
 
 
+var _clock := 0.0               ## seconds of game time since the view opened: the moves are played by it
+
+
 func _process(dt: float) -> void:
+	_clock += dt
+	Men3D.material().set_shader_parameter("now", fmod(_clock, 3600.0))
 	var live: Array[Man] = []
 	for m in _hit:
 		m.fall += dt
@@ -448,7 +501,7 @@ func _process(dt: float) -> void:
 		if s.walking:
 			s.moving += dt
 			s.dirty = true
-		elif _has_hit(s):
+		elif _has_hit(s) or _firing(s):
 			s.dirty = true
 		if changed:
 			var keep: Array[Man] = []
@@ -464,6 +517,13 @@ func _process(dt: float) -> void:
 			_draw_men(s)
 
 
+func _firing(s: Squad) -> bool:
+	for m in s.men:
+		if m.fire_at >= 0.0:
+			return true
+	return false
+
+
 func _has_hit(s: Squad) -> bool:
 	for m in s.men:
 		if m.down and m.fall < 999.0:
@@ -475,7 +535,7 @@ func _draw_men(s: Squad) -> void:
 	s.dirty = false
 	var groups: Dictionary[String, Array] = {}
 	for m in s.men:
-		var k := m.kit + "/" + m.pose
+		var k := m.kit + "/" + m.gun
 		if not groups.has(k):
 			groups[k] = []
 		groups[k].append(m)
@@ -491,9 +551,10 @@ func _draw_men(s: Squad) -> void:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
-			mm.mesh = Meshes3D.man(k.get_slice("/", 0), k.get_slice("/", 1))
+			mm.use_custom_data = true
+			mm.mesh = Men3D.mesh(k.get_slice("/", 0), k.get_slice("/", 1), s.lod)
 			mmi.multimesh = mm
-			mmi.material_override = Meshes3D.painted()
+			mmi.material_override = Men3D.material()
 			s.root.add_child(mmi)
 			s.mms[k] = mmi
 		var mm2 := mmi.multimesh
@@ -505,10 +566,42 @@ func _draw_men(s: Squad) -> void:
 			var c := Color.WHITE.darkened(fposmod(m.bob, 1.0) * 0.12)
 			if m.down and m.fall > FALL:
 				c = c.darkened(0.25)
+			c.a = m.seed
 			mm2.set_instance_color(i, c)
+			mm2.set_instance_custom_data(i, _moment(m))
 	s.flag.scale = Vector3.ONE * far
 	s.label.position = Vector3(0, (FLAG_HIGH + 16.0) * far, 0)
 	s.flag.position = Vector3(0, 0, 0)
+
+
+## What the shader needs to play a man: the first row of his pose, looping or a row of a clip, and how long a loop is.
+func _moment(m: Man) -> Color:
+	var base := float(Men3D.base(m.pose))
+	var period: float = Men3D.PERIOD.get(m.pose, 3.0)
+	if m.down:
+		var at := Men3D.FALL_A if m.roll > 0.0 else Men3D.FALL_B
+		return Color(base, 1.0, at + (Men3D.FALL - 1) * clampf(m.fall / FALL, 0.0, 1.0), period)
+	if m.fire_at >= 0.0:
+		var row := _fire_row(m)
+		if row < 0.0:
+			m.fire_at = -1.0
+		else:
+			return Color(base, 1.0, Men3D.LOOP + row, period)
+	return Color(base, 0.0, 0.0, period)
+
+
+## The men near the camera get the model with faces and all their gear; those further away a simpler one.
+func lod(cam: Camera3D) -> void:
+	var at := cam.global_position
+	for id in _squads:
+		var s := _squads[id]
+		if not s.root.visible:
+			continue
+		var want := 0 if at.distance_to(s.root.global_position) < NEAR_LOD * far else 1
+		if want != s.lod:
+			s.lod = want
+			for k: String in s.mms:
+				s.mms[k].multimesh.mesh = Men3D.mesh(k.get_slice("/", 0), k.get_slice("/", 1), want)
 
 
 ## The camera's distance makes the men, flags and plates larger, so that from far away a unit is still a crowd under a flag.

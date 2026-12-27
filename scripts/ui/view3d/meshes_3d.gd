@@ -1,9 +1,9 @@
 class_name Meshes3D
 extends RefCounted
 ## The small models of the 3D sample (docs/改动记录.md, "罗店3D样板"), all made here from boxes, prisms and cones:
-## soldiers of each army, houses with white walls and dark tiled roofs, trees, bamboo, willows, graves, haystacks,
+## houses with white walls and dark tiled roofs, trees, bamboo, willows, graves, haystacks,
 ## boats, a temple, a stone bridge. Flat faces and colours in the vertices, like a painted sandbox model.
-## Units are map pixels; y is up; a model faces -z (the soldiers look and aim that way).
+## Units are map pixels; y is up. The soldiers are made in men_3d.gd.
 
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
@@ -149,7 +149,6 @@ static var _mats: Dictionary = {}
 ## Lets go of the models and materials made so far (when the battle screen closes); they are made again when needed.
 static func forget() -> void:
 	_mats.clear()
-	_men.clear()
 	_things.clear()
 
 
@@ -164,165 +163,6 @@ static func painted() -> StandardMaterial3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED      # each face lit from the side it is seen from, whichever way it was made
 		_mats["painted"] = m
 	return _mats["painted"]
-
-
-# ---- the soldiers
-
-## army kit (as UnitLayer.KITS names them) -> the colours and gear of its men; the same as tools/make_units.py draws.
-const KITS := {
-	"de": {"uni": "7e8279", "uni2": "70705e", "helm": "4d554e", "wrap": "6c7064", "head": "m35", "vest": true},
-	"cn": {"uni": "88854f", "uni2": "757046", "helm": "545b49", "wrap": "77745a", "head": "m35"},
-	"cnc": {"uni": "88854f", "uni2": "757046", "helm": "807d4b", "wrap": "77745a", "head": "cap"},
-	"db": {"uni": "6b6641", "uni2": "5f5a3d", "helm": "67623f", "wrap": "5e5a44", "head": "peaked"},
-	"xiang": {"uni": "6c7482", "uni2": "626a72", "helm": "646c7a", "wrap": "727680", "head": "cap", "straw": true},
-	"yue": {"uni": "958f62", "uni2": "857f58", "helm": "5c6047", "wrap": "8a8565", "head": "brodie"},
-	"gx": {"uni": "9a8449", "uni2": "86744a", "helm": "8b7746", "wrap": "8a7b56", "head": "cap", "straw": true},
-	"sc": {"uni": "55607a", "uni2": "545a66", "helm": "c8ad6a", "wrap": "666a72", "head": "douli", "sandals": true},
-	"scd": {"uni": "55607a", "uni2": "545a66", "helm": "c8ad6a", "wrap": "666a72", "head": "douli", "sandals": true, "dadao": true},
-	"bao": {"uni": "3f4552", "uni2": "3c404a", "helm": "3a3f4c", "wrap": "4a4e58", "head": "cap", "nopack": true},
-	"jp": {"uni": "8b7f55", "uni2": "77704e", "helm": "605a3b", "wrap": "958b6e", "head": "jp"},
-	"jpn": {"uni": "5d6a49", "uni2": "56603f", "helm": "525a3c", "wrap": "6b7458", "head": "jp", "collar": true},
-}
-const SKIN := Color("b08562")
-const WOOD := Color("6b4a2c")
-const STEEL := Color("3a3c3a")
-const POSES := ["stand", "kneel", "prone", "mg", "hmg", "mortar", "walk", "dead"]
-const HEIGHT := 14.0            ## a standing man, in map pixels: larger than life, like a sandbox figure
-
-## Where the muzzle of each pose is, for the flash and the tracer (the man stands at the origin and looks along -z).
-const MUZZLE := {"stand": Vector3(1.0, 9.6, -8.6), "walk": Vector3(1.0, 9.0, -7.0), "kneel": Vector3(1.0, 7.0, -8.4),
-		"prone": Vector3(0.6, 1.7, -14.5), "mg": Vector3(0.0, 2.0, -16.5), "hmg": Vector3(0.0, 3.2, -16.0),
-		"mortar": Vector3(0.0, 5.5, -3.5), "dead": Vector3(0, 1, 0)}
-const CHEST := {"stand": 8.5, "walk": 8.5, "kneel": 6.0, "prone": 1.6, "mg": 1.6, "hmg": 1.8, "mortar": 5.0, "dead": 1.0}
-
-static var _men: Dictionary = {}
-
-
-## The model of one man of `kit` in `pose`, made once.
-static func man(kit: String, pose: String) -> ArrayMesh:
-	var key := kit + "/" + pose
-	if not _men.has(key):
-		var b := Meshes3D.new()
-		b._soldier(KITS.get(kit, KITS["cn"]), pose)
-		_men[key] = b.commit(key)
-	return _men[key]
-
-
-func _soldier(k: Dictionary, pose: String) -> void:
-	var uni := Color(k["uni"])
-	var uni2 := Color(k["uni2"])
-	var helm := Color(k["helm"])
-	var wrap := Color(k["wrap"])
-	var shoe := Color("2a2521") if not k.get("sandals", false) else Color("a08a5a")
-	match pose:
-		"prone", "mg", "hmg", "dead":
-			# lying on the belly, head forward (-z); the dead lie on the back, turned (the instance turns them)
-			var keep := xf
-			xf = xf * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 1.6, 2.0))
-			_body(k, uni, uni2, helm, wrap, shoe, 0.0, false)
-			xf = keep
-			if pose == "mg":
-				block(Vector3(0, 2.0, -12.0), Vector3(1.1, 1.1, 9.0), STEEL)       # light machine gun on its bipod
-				block(Vector3(0, 3.0, -10.5), Vector3(0.9, 2.2, 1.2), STEEL)       # the magazine on top
-				block(Vector3(0, 1.0, -15.0), Vector3(2.6, 1.6, 0.4), STEEL)
-			elif pose == "hmg":
-				cylinder(Vector3(0, 0, -11.0), 2.2, 0.3, 2.6, 3, STEEL, false)     # tripod
-				var jacket := Basis(Vector3.RIGHT, -PI * 0.5)
-				var keep2 := xf
-				xf = xf * Transform3D(jacket, Vector3(0, 3.2, -10.0))
-				cylinder(Vector3.ZERO, 1.2, 1.2, 7.0, 6, STEEL.lightened(0.15))   # water jacket
-				xf = keep2
-				block(Vector3(0, 3.2, -7.5), Vector3(2.2, 2.2, 3.0), STEEL)
-				block(Vector3(1.8, 1.0, -6.0), Vector3(1.6, 1.4, 2.4), Color("4b4a3a"))   # ammunition box
-			elif pose != "dead":
-				_rifle(Vector3(0.6, 1.6, -4.0), Vector3(0, 0, -1), 10.5)
-		"mortar":
-			_body(k, uni, uni2, helm, wrap, shoe, 3.5, true)
-			cylinder(Vector3(0.0, 0.0, -3.2), 0.7, 0.6, 6.0, 6, STEEL)                  # grenade discharger, upright
-		_:
-			var low := 3.5 if pose == "kneel" else 0.0
-			_body(k, uni, uni2, helm, wrap, shoe, low, pose == "kneel", pose == "walk")
-			if pose == "walk":       # rifle on the shoulder, slung
-				_rifle(Vector3(1.6, 7.0, 1.2), Vector3(0, 1, 0.35).normalized(), 10.5)
-			else:                    # rifle held forward at the ready
-				_rifle(Vector3(1.0, 8.4 - low, -2.0), Vector3(0, 0.1, -1).normalized(), 10.5)
-
-
-## A man standing (or kneeling, `low` lower) at the origin, looking along -z.
-func _body(k: Dictionary, uni: Color, uni2: Color, helm: Color, wrap: Color, shoe: Color, low: float, kneel: bool, stride := false) -> void:
-	if kneel:
-		block(Vector3(-0.9, 0.6, 1.4), Vector3(1.5, 1.2, 4.2), wrap)          # left shin on the ground
-		block(Vector3(-0.9, 1.9, -0.2), Vector3(1.6, 1.6, 2.6), uni2)
-		block(Vector3(0.9, 1.4, -1.6), Vector3(1.5, 2.8, 1.5), wrap)          # right shin upright
-		block(Vector3(0.9, 3.0, -0.6), Vector3(1.6, 1.4, 3.0), uni2)          # right thigh forward
-		block(Vector3(0.9, 0.3, -2.0), Vector3(1.6, 0.6, 2.2), shoe)
-	else:
-		var s := 1.0 if stride else 0.0
-		for side in [-1.0, 1.0]:
-			var fw: float = side * s * 1.2
-			block(Vector3(side * 0.9, 1.6, fw), Vector3(1.5, 3.2, 1.5), wrap)          # puttees
-			block(Vector3(side * 0.9, 4.6, fw * 0.5), Vector3(1.6, 3.0, 1.7), uni2)
-			block(Vector3(side * 0.9, 0.3, fw - 0.4), Vector3(1.6, 0.6, 2.3), shoe)
-	var y0 := 6.0 - low
-	block(Vector3(0, y0 + 2.3, 0), Vector3(4.0, 4.6, 2.4), uni)                        # coat
-	block(Vector3(0, y0 + 0.5, 0), Vector3(4.2, 0.6, 2.6), Color("4a3a28"))           # belt
-	if k.get("vest", false):          # German-armed divisions: pouches on the chest, stick grenades in the belt
-		block(Vector3(0, y0 + 2.2, -1.35), Vector3(3.4, 1.6, 0.5), Color("8a8466"))
-		block(Vector3(1.6, y0 + 0.6, -1.4), Vector3(0.5, 2.6, 0.5), WOOD)
-		block(Vector3(-1.4, y0 + 0.6, -1.4), Vector3(0.5, 2.6, 0.5), WOOD)
-	if k.get("collar", false):        # naval landing forces: the white collar of the sailor's shirt
-		block(Vector3(0, y0 + 4.5, -0.6), Vector3(2.4, 0.6, 1.4), Color("e8e4d8"))
-	if not k.get("nopack", false):
-		block(Vector3(0, y0 + 2.6, 1.8), Vector3(3.0, 3.0, 1.4), uni2.darkened(0.1))      # pack
-	if k.get("straw", false):         # a straw hat carried on the back
-		cylinder(Vector3(0, y0 + 3.0, 2.7), 2.6, 2.4, 0.5, 8, Color("c2a466"))
-	if k.get("dadao", false):         # broadsword across the back
-		var keep := xf
-		xf = xf * Transform3D(Basis(Vector3.FORWARD, 0.6), Vector3(0, y0 + 3.5, 2.7))
-		block(Vector3(0, 0, 0), Vector3(0.5, 7.0, 0.4), Color("9aa0a4"))
-		block(Vector3(0, -3.8, 0), Vector3(0.6, 1.6, 0.6), Color("7a2a20"))
-		xf = keep
-	# arms reaching forward to the rifle
-	block(Vector3(1.9, y0 + 3.0, -1.0), Vector3(1.3, 1.3, 3.2), uni)
-	block(Vector3(-1.9, y0 + 2.8, -1.6), Vector3(1.3, 1.3, 3.6), uni)
-	block(Vector3(0.6, y0 + 2.4, -3.2), Vector3(1.0, 1.0, 1.0), SKIN)
-	# head and headgear
-	var hy := y0 + 4.6
-	block(Vector3(0, hy + 0.5, 0), Vector3(0.9, 1.0, 0.9), SKIN)                      # neck
-	block(Vector3(0, hy + 2.0, 0), Vector3(2.4, 2.4, 2.4), SKIN)
-	_headgear(str(k["head"]), Color(k["helm"]), hy + 2.0)
-
-
-func _headgear(kind: String, col: Color, hy: float) -> void:
-	match kind:
-		"m35":            # German helmet: a deep dome with a flared skirt
-			cylinder(Vector3(0, hy + 0.1, 0), 2.1, 1.9, 0.9, 8, col.darkened(0.1), false)
-			cylinder(Vector3(0, hy + 1.0, 0), 1.9, 1.2, 1.2, 8, col)
-			cylinder(Vector3(0, hy + 0.2, 0), 2.0, 2.0, 0.25, 8, col.darkened(0.2))
-		"jp":             # Japanese helmet: a rounder dome, a small star in front
-			cylinder(Vector3(0, hy + 0.4, 0), 1.75, 1.7, 0.8, 8, col, false)
-			cylinder(Vector3(0, hy + 1.2, 0), 1.7, 0.9, 1.0, 8, col)
-			block(Vector3(0, hy + 0.9, -1.75), Vector3(0.5, 0.5, 0.2), Color("c9a54a"))
-		"brodie":         # British "soup bowl" helmet: a wide flat brim and a shallow bowl
-			cylinder(Vector3(0, hy + 0.9, 0), 2.7, 2.7, 0.25, 10, col.darkened(0.1))
-			cylinder(Vector3(0, hy + 1.1, 0), 1.6, 1.0, 1.0, 8, col)
-		"douli":          # Sichuan conical straw hat
-			cylinder(Vector3(0, hy + 0.9, 0), 3.4, 0.0, 1.7, 10, col)
-		"peaked":         # Northeastern Army: peaked cap with a black visor
-			cylinder(Vector3(0, hy + 0.8, 0), 1.4, 1.8, 1.0, 8, col)
-			block(Vector3(0, hy + 0.8, -1.6), Vector3(2.2, 0.25, 1.2), Color("1d1c1a"))
-		_:                # soft field cap with a short visor
-			cylinder(Vector3(0, hy + 0.9, 0), 1.35, 1.4, 0.9, 8, col)
-			block(Vector3(0, hy + 0.9, -1.5), Vector3(1.8, 0.25, 0.9), col.darkened(0.25))
-
-
-func _rifle(grip: Vector3, dir: Vector3, length: float) -> void:
-	var basis := Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.9 else Vector3.BACK)
-	var keep := xf
-	xf = xf * Transform3D(basis, grip)
-	block(Vector3(0, 0, -length * 0.25), Vector3(0.55, 0.75, length * 0.7), WOOD)
-	block(Vector3(0, 0.15, -length * 0.62), Vector3(0.35, 0.35, length * 0.4), STEEL)
-	xf = keep
 
 
 # ---- buildings and growing things

@@ -97,7 +97,8 @@ func _ready() -> void:
 	box.add_child(_help)
 	tree_exiting.connect(func() -> void:
 		wanted = on          # "again" opens the battle in the view it had
-		Meshes3D.forget())
+		Meshes3D.forget()
+		Men3D.forget())
 
 
 func _build() -> void:
@@ -389,6 +390,7 @@ func _process(dt: float) -> void:
 		_to_2d()
 	troops.sync()
 	troops.declutter(cam, screen.over.selected)
+	troops.lod(cam)
 	_burn(dt)
 	_light()
 	if screen._asked_cell != HexMap.NONE:       # the forecast stays beside its target
@@ -547,10 +549,13 @@ func _volley(from: String, at: String, share: float, delay: float) -> void:
 		if r.randf() > 0.75 * share and not g["burst"]:
 			continue
 		if g["lob"]:
-			fx.blast(aims[r.randi() % aims.size()] + Vector3(r.randf_range(-20, 20), -4, r.randf_range(-20, 20)), 12.0, delay + r.randf_range(0.3, 0.8))
+			var land := delay + r.randf_range(0.3, 0.8)
+			troops.fire(from, g["man"], maxf(0.0, land - 0.45), 1, 0.5)          # the round goes in, the tube jumps
+			fx.blast(aims[r.randi() % aims.size()] + Vector3(r.randf_range(-20, 20), -4, r.randf_range(-20, 20)), 12.0, land)
 			continue
 		var shots := 5 if g["burst"] else r.randi_range(1, 2)
 		var start := delay + r.randf_range(0.0, 0.5)
+		troops.fire(from, g["man"], start, shots, 0.07 if g["burst"] else 0.3)     # he raises his rifle, each shot kicks
 		for k in shots:
 			var to: Vector3 = aims[r.randi() % aims.size()] + Vector3(r.randf_range(-5, 5), r.randf_range(-3, 3), r.randf_range(-5, 5))
 			fx.shot(g["muzzle"], to, g["burst"], start + k * (0.07 if g["burst"] else 0.3))

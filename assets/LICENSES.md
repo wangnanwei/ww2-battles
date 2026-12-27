@@ -36,3 +36,4 @@
 | 其他图片和声音 | 样片阶段用 `tools/` 里的代码自制 | 本项目自制 |
 | `battles/luodian_1937/map3d/ground_far.webp`、`height.bin`（罗店3D样板的远景地面和地面高低） | 由 `tools/map3d/make.py` 从上面已画好的罗店战场画面（`battles/luodian_1937/map/` 的清晰瓦片和 `water.png`）缩小、计算得到；地面的起伏是代码算的示意，不是实测地形 | 本项目自制 |
 | 罗店3D样板里的所有立体模型（兵、房子、庙、树、竹子、柳树、柏树、桑树、坟、草垛、船、院墙、石桥、沙袋、旗杆）、水面、旗子飘动、硝烟火光 | 本项目用代码在游戏里现做，`scripts/ui/view3d/`（`meshes_3d.gd` 和三个 `.gdshader`）；没有下载任何外部模型或图片；旗子用的是上面已有的 `assets/flag_cn.png`、`flag_jp.png` | 本项目自制 |
+| `scripts/ui/view3d/men_3d.gd`、`men3d.gdshader`（3D样板里的兵：身子、脸、各军的帽子和装备、枪、动作） | 本项目用代码做，没有下载任何模型或动作 | 本项目自制 |
