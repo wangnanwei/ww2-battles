@@ -431,3 +431,9 @@ static func _stamp_wear(img: Image) -> void:
 				continue
 			c.a *= clampf(1.0 - _tooth(x + 40, y * 2) * 0.55, 0.45, 1.0)
 			img.set_pixel(x, y, c)
+
+
+## Whether a battle uses the calmer look (paler map, unit plates, less text): the battles listed in battles/look.json.
+static func clean(battle: String) -> bool:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://battles/look.json")) if FileAccess.file_exists("res://battles/look.json") else null
+	return d is Dictionary and battle in (d.get("clean_battles", []) as Array)
