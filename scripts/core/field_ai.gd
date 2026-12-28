@@ -141,6 +141,19 @@ func _plan() -> void:
 		_attack = false
 
 
+## The attacker's battalions: those of the main attack strike this turn, or come up and wait for the others; a battalion
+## that has just come ashore is a landing; those sent to open a cut line of retreat attack.
+func _intent(u: BattleUnit) -> String:
+	var g: Vector2i = _goal.get(u.id, u.cell)
+	if g == HexMap.NONE or g == u.cell or _guard.has(u.id) or not _threat(g):
+		return ""
+	if u.fresh:
+		return "landing"
+	if u in _pool and g == _aim:
+		return ("night" if s.is_night() else "attack") if _pushing or _attack else "gather"
+	return "night" if s.is_night() else "attack"
+
+
 ## The unit of the player that stands nearest to the way between those cut off and the beach.
 func _blocker(lost: Array[BattleUnit]) -> Vector2i:
 	var best := HexMap.NONE

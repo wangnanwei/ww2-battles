@@ -139,6 +139,9 @@ func _ready() -> void:
 		traces.flashes = settings.flashes
 		land.motion = settings.motion
 		weather.motion = settings.motion
+		_scout()
+		hud.update(_selected(), _mode == "guns")
+		over.queue_redraw()
 		settings.save())
 	cam.map_size = map.size
 	cam.panel = Hud.WIDTH
@@ -655,7 +658,7 @@ func _on_button(what: String) -> void:
 			_refresh()
 			_autosave()
 			_show_day([])
-			if not over.massing.is_empty():
+			if _scout_line() != "":
 				hud.toast(_scout_line(), 4.0)
 			ChoiceCard.offer(self)
 		"next":
@@ -818,7 +821,7 @@ func _end_turn() -> void:
 		return
 	var said: Array[String] = []        # all in one message: a second one would hide the first
 	_scout()
-	if not over.massing.is_empty() and not over.massing_old:
+	if _scout_line() != "":
 		said.append(_scout_line())
 	if not _save("auto"):
 		said.append("自动保存失败，磁盘可能写不进去")
@@ -1037,7 +1040,7 @@ func _load(slot: String, none: String) -> void:
 		Session.solo = (camp as Solo).key if camp is Solo else ""
 		SoloPlay.setup(self)
 		over.vets = _vets()
-		over.massing = {}
+		over.intents = []
 		traces.from_list(d.get("traces"))
 		if not chronicle.from_dict(d.get("chronicle"), state):     # saved before the record was kept: it starts here
 			chronicle = Chronicle.new()
@@ -1084,7 +1087,10 @@ func _hint() -> String:
 			return "[color=#b8aa84]日军正在行动。[/color]"
 		BattleState.Phase.OVER:
 			return "[color=#b8aa84]本章已经结束。点“看结算”可以再看结果。[/color]"
-	return "[color=#b8aa84]左键点一个中国部队选中它，再用右键点格子下命令。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
+	var t := "[color=#b8aa84]左键点一个中国部队选中它，再用右键点格子下命令。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
+	if settings.intents:
+		t += "\n\n[color=#e0907e]红箭头：日军意图[/color][color=#b8aa84]【玩法】每回合开始时侦察，标出日军下一回合最可能往哪里打，最多3路，最粗的是最急的一路（这回合就要打的排在集结、刚上岸的前面）；红圈是他们要的地方，牌子下面一行是你现在守在那里的部队。白天看得清；夜里只看到大概的主攻方向，箭头变淡，不标多少。这是推测，不是预告：你调动部队，日军也会跟着变。守哪里、放弃哪里，你来定。设置里可以关掉。[/color]"
+	return t
 
 
 func _fort_text(c: Vector2i) -> String:
@@ -1280,17 +1286,53 @@ func _tally(e: Dictionary) -> void:
 
 # ---- what reconnaissance sees
 
-## By day the Japanese can be seen gathering; the night keeps what the day saw, dimmed. No chance is drawn.
+## What the Japanese mean to do next, as reconnaissance makes it out at the start of the player's turn (BattleAI.intentions,
+## which draws no chance): by day up to three thrusts; in the dark only the rough direction of the first one, with no count.
+## The arrows stay as seen until the next turn; the plates say anew who of the player's stands at each place.
 func _scout() -> void:
-	if state.phase != BattleState.Phase.PLAY:
-		over.massing = {}
-	elif not state.is_night():
-		over.massing = BattleAI.scout(state)
-		over.massing_old = false
+	if state.phase != BattleState.Phase.PLAY or not settings.intents or replay != null:
+		over.intents = []
 	else:
-		over.massing_old = true
+		over.intents_night = state.is_night()
+		var all := BattleAI.intentions(state)
+		over.intents = all.slice(0, 1) if over.intents_night else all
+	hud.intent_line = _intent_line()
+	hud.update(_selected(), _mode == "guns")
+	over.queue_redraw()
 
 
+## For the message at the start of a turn; "" when nothing is to be said.
 func _scout_line() -> String:
-	var m := over.massing
-	return "侦察：约%d股日军（兵力约%d）正往%s一带集结" % [m["n"], m["men"], m["place"]]
+	var l := over.intents
+	if l.is_empty():
+		return ""
+	if over.intents_night:
+		return "夜里侦察看不清：日军大概往%s方向（地图上淡红箭头）" % l[0]["place"]
+	var t: Dictionary = l[0]
+	var more: Array[String] = []
+	for x in l.slice(1):
+		if x["place"] != t["place"] and not x["place"] in more:
+			more.append(x["place"])
+	var men := 0
+	var n := 0
+	for x in l:
+		if x["place"] == t["place"]:
+			men += int(x["men"])
+			n += int(x["n"])
+	return "侦察：日军%s，约%d股，兵力约%d%s" % [MapOverlay.intent_words(t), n, men, "；另有日军往" + "、".join(more) if not more.is_empty() else ""]
+
+
+## The line in the panel.
+func _intent_line() -> String:
+	if state.phase != BattleState.Phase.PLAY or not settings.intents:
+		return ""
+	var l := over.intents
+	if l.is_empty():
+		return "日军意图：侦察没看到要进攻的迹象" if not state.is_night() else "日军意图：夜里看不清，没发现大的动静"
+	if over.intents_night:
+		return "日军意图：夜里看不清，大概往%s（淡红箭头）" % l[0]["place"]
+	var places: Array[String] = []
+	for x in l:
+		if not x["place"] in places:
+			places.append(x["place"])
+	return "日军意图：%s%s（红箭头）" % [MapOverlay.intent_words(l[0]), "，还有" + "、".join(places.slice(1)) if places.size() > 1 else ""]

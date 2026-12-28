@@ -1,6 +1,7 @@
 extends SceneTree
 ## Plays the first battle with fixed seeds and prints one line per game: any change of a rule, a number or the order of
 ## the dice shows. "-- write FILE" keeps the lines, "-- check FILE" compares. The kept ones are in tests/golden/.
+## The Japanese intentions are worked out every turn, as on the screen: they draw no chance, so the lines stay the same.
 
 const F := "res://battles/shanghai_1937"
 const KEYS := ["variant", "log", "turn", "phase", "level", "owners", "units", "forts", "mines", "shelled", "numbers", "result", "reason", "seed", "rng"]
@@ -39,6 +40,7 @@ func _game(course: String, lv: int, st: Array, seed_: int) -> String:
 	var ai := BattleAI.new(s)
 	var all := _look(s)
 	while s.phase != BattleState.Phase.OVER:
+		BattleAI.intentions(s)          # what the screen shows each turn: it must change nothing
 		bot.play()
 		all = (all + _look(s)).md5_text()
 		if s.can_stop_here() and seed_ % 2 == 0:       # half of them fight on after a campaign victory

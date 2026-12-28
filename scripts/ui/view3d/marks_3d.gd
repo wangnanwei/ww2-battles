@@ -152,7 +152,7 @@ func _grid_mesh() -> ArrayMesh:
 func _process(_dt: float) -> void:
 	var sel := over.selected
 	var where := troops.cells() if troops else {}
-	var key := [over.marks.hash(), over.route.hash(), sel, over.picked, over.hover, over.show_grid, over.massing.hash(), over.massing_old,
+	var key := [over.marks.hash(), over.route.hash(), sel, over.picked, over.hover, over.show_grid, over.intents.hash(), over.intents_night,
 			where.hash(), troops.far if troops else 1.0]
 	_grid.visible = over.show_grid
 	var near := troops.far < 1.6 if troops else true
@@ -205,7 +205,37 @@ func _process(_dt: float) -> void:
 		_outline(over.picked, Color(1.0, 0.84, 0.4, 0.95), 6.0 * big)
 	if over.hover != HexMap.NONE and over.hover != over.picked:
 		_outline(over.hover, Color(1, 1, 1, 0.6), 3.0 * big)
-	if not over.massing.is_empty():
-		var m := over.massing
-		_ring(map.center(m["cell"]), map.hex * 1.7, 10.0, Color(0.85, 0.3, 0.22, 0.5 if over.massing_old else 0.85), 40)
+	_intents()
 	_im.surface_end()
+
+
+## The Japanese intentions on the ground: a red arrow from the units of each thrust toward the place they make for, and a
+## ring round that place (the words are in the panel; see MapOverlay._arrows for the flat map).
+func _intents() -> void:
+	var fade := 0.55 if over.intents_night else 1.0
+	var col := Color(0.8, 0.16, 0.12, 0.8 * fade)
+	var rings: Dictionary = {}
+	for t: Dictionary in over.intents:
+		var a := Vector2.ZERO
+		for c: Vector2i in t["cells"]:
+			a += map.center(c)
+		a /= maxf(1.0, (t["cells"] as Array).size())
+		var b := map.center(t["target"])
+		rings[t["target"]] = true
+		var w := map.hex * (0.26 if t["main"] else 0.16)
+		var dist := a.distance_to(b)
+		var dir := (b - a) / maxf(1.0, dist)
+		var start := a + dir * minf(map.hex * 0.35, dist * 0.2)
+		var stop := b - dir * minf(map.hex * 0.7, dist * 0.45)
+		var head := minf(w * 2.0, start.distance_to(stop) * 0.45)
+		if start.distance_to(stop) < w * 1.5:
+			continue
+		var hb := stop - dir * head
+		_strip(_im, start, hb, w, col, LIFT + 1.2)
+		var side := dir.orthogonal() * w * 1.05
+		for i in 6:                  # the head as strips that narrow toward the point
+			var f := float(i) / 6.0
+			var g := float(i + 1) / 6.0
+			_strip(_im, hb.lerp(stop, f), hb.lerp(stop, g), side.length() * 2.0 * (1.0 - (f + g) * 0.5), col, LIFT + 1.2)
+	for c: Vector2i in rings:
+		_ring(map.center(c), map.hex * 0.62, 12.0, col, 32)

@@ -6,6 +6,10 @@ extends RefCounted
 const EASY_SLIP := 0.25        ## how often the easy level makes a poor choice
 const WEAK_FOE := 5
 const CAUTION := 2.0
+const INTENT_MAX := 3          ## 【玩法】reconnaissance shows at most so many thrusts
+const INTENT_ALONE := 6        ## 【玩法】a single unit on its way counts as a thrust only with at least this strength
+const INTENT_ANGLE := 40.0     ## units that come at a place from directions further apart (degrees) are different thrusts
+const INTENT_ORDER := ["attack", "night", "counterattack", "gather", "landing"]     ## how soon a kind of thrust strikes
 
 var s: BattleState
 var _keep: Array = []           ## places to hold, most important first
@@ -49,36 +53,156 @@ func begin() -> void:
 	_queue.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return _contact(a) > _contact(b))
 
 
-## Where the enemy means to strike next, as reconnaissance would see it in daylight: a plan of a fresh computer player
-## that draws no chance, so the game goes on exactly as without it. {} when no clear gathering is seen;
-## else {cell, place (name), n (units on their way), men (their strength)}.
-static func scout(state: BattleState) -> Dictionary:
+## What the Japanese mean to do in their next turn, as reconnaissance might make it out: up to three thrusts, the most
+## urgent first. Worked out by a fresh computer player that only plans (dry) and draws no chance, so the game goes on exactly as
+## without it. Each thrust is {target: cell it makes for, place: name of the place there, from: the middle one of the units'
+## cells, cells: their cells, ids, n: units, men: their strength, kind: "attack" (this turn), "night" (an attack in the
+## dark), "gather" (comes up and waits for the others), "counterattack" (the defender strikes back), "landing" (just ashore),
+## main: the first (what strikes this turn comes first, then the strongest), held: ids of the player's units on or beside the target, held_men}.
+static func intentions(state: BattleState) -> Array[Dictionary]:
 	var ai := for_battle(state)
 	ai.dry = true
 	ai.begin()
-	return ai.gathering()
+	return ai.thrusts()
 
 
-## Units that make for somewhere else than where they stand, grouped by the named place nearest to where they go.
-func gathering() -> Dictionary:
-	var by: Dictionary = {}
+## The plan of this turn as thrusts, see intentions(). Units that hold where they are, go back to their posts or reinforce a
+## place of their own are no thrust: only what goes against the player.
+func thrusts() -> Array[Dictionary]:
+	var by: Dictionary = {}        # place name -> [units with their goal and kind]
 	for u in _queue:
-		var g: Vector2i = _goal.get(u.id, u.cell)
-		if g == HexMap.NONE or _guard.has(u.id) or s.map.distance(u.cell, g) <= 1:
+		if not u.on_map():
 			continue
-		var p := _named(g)
-		if p.is_empty():
+		var kind := _intent(u)
+		if kind == "":
 			continue
-		var k: String = p["name"]
-		if not by.has(k):
-			by[k] = {"cell": p["cell"], "place": k, "n": 0, "men": 0}
-		by[k]["n"] += 1
-		by[k]["men"] += u.strength
-	var best := {}
+		var g: Vector2i = _goal[u.id]
+		var p := _where(g)
+		if not by.has(p["name"]):
+			by[p["name"]] = []
+		by[p["name"]].append({"u": u, "goal": g, "kind": kind, "place": p})
+	var out: Array[Dictionary] = []
 	for k: String in by:
-		if by[k]["n"] >= 2 and (best.is_empty() or by[k]["men"] > best["men"]):
-			best = by[k]
-	return best
+		var list: Array = by[k]
+		var men := 0
+		for e: Dictionary in list:
+			men += e["u"].strength
+		if list.size() < 2 and men < INTENT_ALONE:
+			continue                 # one weak battalion on its way is no thrust
+		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["u"].strength > b["u"].strength or (a["u"].strength == b["u"].strength and a["u"].id < b["u"].id))
+		var groups: Array = []       # units that come from the same side, each group one direction of attack
+		for e: Dictionary in list:
+			var into: Array = []
+			for gr: Array in groups:
+				if absf(angle_difference(_bearing(gr[0]), _bearing(e))) <= deg_to_rad(INTENT_ANGLE):
+					into = gr
+					break
+			if into.is_empty():
+				groups.append([e])
+			else:
+				into.append(e)
+		for gr: Array in groups:
+			var t := _thrust(gr)
+			if t["n"] >= 2 or t["men"] >= INTENT_ALONE:
+				out.append(t)
+	# what strikes in this very turn comes first, then what gathers, then what has only just landed; the stronger first
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra: int = INTENT_ORDER.find(a["kind"])
+		var rb: int = INTENT_ORDER.find(b["kind"])
+		if ra != rb:
+			return ra < rb
+		return a["men"] > b["men"] or (a["men"] == b["men"] and a["ids"][0] < b["ids"][0]))
+	out.resize(mini(out.size(), INTENT_MAX))
+	for i in out.size():
+		out[i]["main"] = i == 0
+	return out
+
+
+## From which side a unit comes at its goal, as an angle on the map.
+func _bearing(e: Dictionary) -> float:
+	return (s.map.center(e["u"].cell) - s.map.center(e["goal"])).angle()
+
+
+func _thrust(gr: Array) -> Dictionary:
+	var cells: Array[Vector2i] = []
+	var ids: PackedStringArray = []
+	var men := 0
+	var kinds: Dictionary = {}
+	var goals: Dictionary = {}
+	for e: Dictionary in gr:
+		var u: BattleUnit = e["u"]
+		cells.append(u.cell)
+		ids.append(u.id)
+		men += u.strength
+		kinds[e["kind"]] = kinds.get(e["kind"], 0) + u.strength
+		goals[e["goal"]] = goals.get(e["goal"], 0) + u.strength
+	var kind: String = gr[0]["kind"]
+	for k: String in kinds:
+		if kinds[k] > kinds[kind]:
+			kind = k
+	var target: Vector2i = gr[0]["goal"]
+	for g: Vector2i in goals:
+		if goals[g] > goals[target]:
+			target = g
+	# the unit that has the others nearest about it stands for where they come from
+	var from := cells[0]
+	var top := 1 << 20
+	for a in cells:
+		var d := 0
+		for b in cells:
+			d += s.map.distance(a, b)
+		if d < top:
+			top = d
+			from = a
+	var held: PackedStringArray = []
+	var held_men := 0
+	for o in s.side_units(BattleState.PLAYER):
+		if s.map.distance(o.cell, target) <= 1:
+			held.append(o.id)
+			held_men += o.strength
+	return {"target": target, "place": gr[0]["place"]["name"], "place_cell": gr[0]["place"]["cell"], "from": from, "cells": cells, "ids": ids,
+			"n": cells.size(), "men": men, "kind": kind, "main": false, "held": held, "held_men": held_men}
+
+
+## What a unit is going to do against the player, "" when it is not going against the player at all.
+## The defender of the city only ever strikes back: at places it lost, or at weak units during the counter-attack.
+func _intent(u: BattleUnit) -> String:
+	var g: Vector2i = _goal.get(u.id, u.cell)
+	if g == HexMap.NONE or g == u.cell or _guard.has(u.id) or not _threat(g):
+		return ""
+	return "counterattack"
+
+
+## Does a unit that makes for this cell go against the player? A place the player holds, a cell with the player's unit on
+## it, or a place nobody has made sure of with the player's units beside it.
+func _threat(g: Vector2i) -> bool:
+	var o := s.unit_at(g)
+	if o and o.side == BattleState.PLAYER:
+		return true
+	var id := s.place_at(g)
+	if id != "" and s.owners[id] == BattleState.PLAYER:
+		return true
+	if id != "" and s.owners[id] == BattleState.ENEMY:
+		return false
+	return s.side_units(BattleState.PLAYER).any(func(p: BattleUnit) -> bool: return s.map.distance(p.cell, g) <= 1)
+
+
+## The named place a goal belongs to: the nearest within 3 cells, else the nearest within 7 with "一带" added, else the goal
+## itself as "你的阵地".
+func _where(g: Vector2i) -> Dictionary:
+	var p := _named(g)
+	if not p.is_empty():
+		return {"name": p["name"], "cell": p["cell"]}
+	var near := 8
+	for q: Dictionary in s.map.places:
+		if q["level"] > 0 and s.map.has_cell(q["cell"]):
+			var d := s.map.distance(g, q["cell"])
+			if d < near:
+				near = d
+				p = q
+	if not p.is_empty():
+		return {"name": p["name"] + "一带", "cell": g}
+	return {"name": "你的阵地", "cell": g}
 
 
 ## The named place nearest to a cell, at most 3 cells away.

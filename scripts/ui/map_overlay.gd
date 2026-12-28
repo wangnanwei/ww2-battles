@@ -20,8 +20,8 @@ var selected := ""                                     ## unit id
 var marks: Dictionary[Vector2i, String] = {}           ## cell -> "go", "stop" (must halt there), "place", "hit" (can be attacked) or "work"
 var route: Array[Vector2i] = []
 var ways: Array[Vector2i] = []                         ## cells of the camps, tinted while a worn unit is chosen
-var massing: Dictionary = {}                          ## where daylight reconnaissance saw the Japanese gather: BattleAI.scout
-var massing_old := false                               ## seen by day, shown on through the night
+var intents: Array[Dictionary] = []                   ## what reconnaissance makes out of the Japanese plan: BattleAI.intentions
+var intents_night := false                             ## seen in the dark: only the rough direction of the first thrust
 var vets: Dictionary = {}                             ## unit id -> change of strength: divisions from an earlier battle
 var own: Dictionary = {}                              ## single-division mode: the counters that are the player's own
 var held: Dictionary[String, int] = {}                 ## unit id -> strength to go on showing until the shots have landed
@@ -74,34 +74,261 @@ func _draw() -> void:
 		_bridges(xf, view, z)
 	if state:
 		_mine_signs(xf, view, z)
-	if not massing.is_empty():
-		_gathering(xf, z)
+	if not intents.is_empty():
+		_arrows(xf, z)
 	if state and not layer.models_on:
 		if show_names:                     # under the counters, so that a marching one is never hidden either
 			_far_places(xf, view, z)
 		_units(xf, view, z, used)
+		_intent_plates(xf, z, used)
 		return
 	_units(xf, view, z, used)
+	_intent_plates(xf, z, used)
 	if show_names:
 		_places(xf, view, z, used)
 
 
-## A dashed red ring where the Japanese are seen to gather, with a plate that says so.
-func _gathering(xf: Transform2D, z: float) -> void:
-	var at: Vector2 = xf * map.center(massing["cell"])
-	var r := map.hex * 1.7 * z
-	var col := Color(0.85, 0.3, 0.22, 0.55 if massing_old else 0.9)
-	var n := 28
+# ---- the Japanese intentions: broad red arrows as drawn with a grease pencil on a staff map
+
+const INTENT_RED := Color(0.78, 0.14, 0.1)
+const INTENT_TEXT := Color("f0a898")
+const HELD_TEXT := Color("a9cbe6")
+
+
+## Where an arrow starts: the middle of the units of the thrust, on the map.
+func _intent_from(t: Dictionary) -> Vector2:
+	var at := Vector2.ZERO
+	for c: Vector2i in t["cells"]:
+		at += map.center(c)
+	return at / maxf(1.0, (t["cells"] as Array).size())
+
+
+## One arrow per thrust, the first one broader, thin dashes from each of its units to where the arrow starts, and a ring
+## round each place they make for.
+func _arrows(xf: Transform2D, z: float) -> void:
+	var fade := 0.55 if intents_night else 1.0
+	var w0 := clampf(map.hex * 0.22 * z, 22.0, 56.0)
+	var rings: Dictionary = {}
+	for i in intents.size():
+		var t := intents[i]
+		var from := _intent_from(t)
+		var a := xf * from
+		var b := xf * map.center(t["target"])
+		rings[t["target"]] = _ring_size(z)
+		if not intents_night:
+			for c: Vector2i in t["cells"]:
+				var p := xf * map.center(c)
+				if p.distance_to(a) > map.hex * 0.5 * z:
+					_dashes(p, a, Color(INTENT_RED, 0.75), maxf(2.5, w0 * 0.12))
+		_pencil_arrow(a, b, rings[t["target"]], w0 if t["main"] else w0 * 0.62, fade, i, z)
+	for c: Vector2i in rings:
+		_pencil_ring(xf * map.center(c), rings[c], fade, z, c)
+
+
+func _ring_size(z: float) -> float:
+	return map.hex * 0.72 * z + 10.0
+
+
+func _dashes(a: Vector2, b: Vector2, col: Color, w: float) -> void:
+	var d := b - a
+	var n := maxi(1, int(d.length() / (w * 5.0)))
 	for i in n:
 		if i % 2 == 0:
-			draw_arc(at, r, TAU * i / n, TAU * (i + 1) / n, 6, col, maxf(2.5, 5.0 * z), true)
-	var fs := 16 if z < 0.5 else 19
-	var t := "%s　日军集结，约%d股" % ["白天侦察" if massing_old else "侦察", int(massing["n"])]
-	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20
-	var box := Rect2(at + Vector2(-w * 0.5, -r - fs - 18), Vector2(w, fs + 12))
-	draw_rect(box, Color(0.1, 0.095, 0.085, 0.92))
-	draw_rect(box, col, false, 2.0)
-	draw_string(font, box.position + Vector2(10, fs + 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("e8a090"))
+			draw_line(a + d * float(i) / n, a + d * float(i + 1) / n, col, w, true)
+
+
+## A small, fixed unevenness, so that the same arrow is drawn the same way in every frame.
+func _wobble(k: int, i: int) -> float:
+	return sin(k * 12.9898 + i * 4.1414) * 0.5 + sin(k * 3.17 + i * 1.71) * 0.5
+
+
+func _pencil_arrow(a: Vector2, b: Vector2, ring: float, w: float, fade: float, k: int, z: float) -> void:
+	var d := b - a
+	var dist := d.length()
+	if dist < 4.0:
+		return
+	var dir := d / dist
+	var start := a + dir * minf(map.hex * 0.3 * z, dist * 0.2)
+	var stop := b - dir * minf(ring + 4.0, dist * 0.45)
+	var span := (stop - start).length()
+	if span < w * 1.5:              # too close to draw a shaft: the ring alone says it
+		return
+	# bowed a little, every other arrow to the other side, so that arrows that meet stay apart
+	var bow := (stop - start).orthogonal().normalized() * span * 0.1 * (1.0 if k % 2 == 0 else -1.0)
+	var mid := (start + stop) * 0.5 + bow
+	var head := minf(w * 2.1, span * 0.42)
+	var pts: PackedVector2Array = []
+	var steps := 18
+	for i in steps + 1:
+		var f := float(i) / steps
+		pts.append(start.lerp(mid, f).lerp(mid.lerp(stop, f), f))
+	# the shaft ends where the head begins
+	var base := pts.size() - 1
+	while base > 1 and pts[base].distance_to(stop) < head:
+		base -= 1
+	var tip_dir := (stop - pts[base]).normalized()
+	var left: PackedVector2Array = []
+	var right: PackedVector2Array = []
+	for i in base + 1:
+		var f := float(i) / maxf(1.0, base)
+		var along := (pts[mini(i + 1, base)] - pts[maxi(i - 1, 0)]).normalized()
+		var half := w * (0.32 + 0.18 * f) * (1.0 + 0.06 * _wobble(k, i))
+		left.append(pts[i] + along.orthogonal() * half)
+		right.append(pts[i] - along.orthogonal() * half)
+	var hb := pts[base]
+	var side := tip_dir.orthogonal() * w * 1.05
+	var shaft := left.duplicate()
+	var back := right.duplicate()
+	back.reverse()
+	shaft.append_array(back)
+	var tri := PackedVector2Array([hb + side, stop, hb - side])
+	var shadow := Vector2(2, 3)
+	var dark := Color(0.08, 0.03, 0.02, 0.32 * fade)
+	draw_colored_polygon(_moved(shaft, shadow), dark)
+	draw_colored_polygon(_moved(tri, shadow), dark)
+	var fill := Color(INTENT_RED, 0.42 * fade)
+	draw_colored_polygon(shaft, fill)
+	draw_colored_polygon(tri, fill)
+	# streaks of wax along the shaft and over the head
+	var streak := Color(INTENT_RED.lightened(0.08), 0.55 * fade)
+	for s: float in [-0.22, 0.0, 0.22]:
+		var line: PackedVector2Array = []
+		for i in base + 1:
+			var along := (pts[mini(i + 1, base)] - pts[maxi(i - 1, 0)]).normalized()
+			line.append(pts[i] + along.orthogonal() * w * (s + 0.05 * _wobble(k + 7, i)))
+		draw_polyline(line, streak, maxf(2.0, w * 0.2), true)
+	for s: float in [0.3, 0.6]:
+		draw_line(hb + side * s, stop - tip_dir * head * 0.12, streak, maxf(2.0, w * 0.16), true)
+		draw_line(hb - side * s, stop - tip_dir * head * 0.12, streak, maxf(2.0, w * 0.16), true)
+	var edge := Color(INTENT_RED.darkened(0.25), 0.9 * fade)
+	var lw := maxf(1.6, w * 0.08)
+	draw_polyline(left, edge, lw, true)
+	draw_polyline(right, edge, lw, true)
+	draw_polyline(PackedVector2Array([left[-1], hb + side, stop, hb - side, right[-1]]), edge, lw * 1.3, true)
+
+
+func _moved(p: PackedVector2Array, by: Vector2) -> PackedVector2Array:
+	return Transform2D(0, by) * p
+
+
+## Two rough strokes round the place, not quite closed, as drawn by hand.
+func _pencil_ring(at: Vector2, r: float, fade: float, z: float, c: Vector2i) -> void:
+	var w := clampf(6.0 * z + 3.0, 4.0, 8.0)
+	var k := c.x * 31 + c.y
+	draw_arc(at + Vector2(2, 3), r, 0.0, TAU, 48, Color(0.08, 0.03, 0.02, 0.3 * fade), w + 1.0, true)
+	for j in 2:
+		var pts: PackedVector2Array = []
+		var from := -0.4 + j * 0.5 + _wobble(k, j) * 0.2
+		for i in 49:
+			var ang := from + TAU * (1.04 if j == 0 else 0.92) * i / 48.0
+			pts.append(at + Vector2.from_angle(ang) * (r + (j * 2 - 1) * w * 0.45 + _wobble(k + j, i) * w * 0.35))
+		draw_polyline(pts, Color(INTENT_RED.lightened(0.1 * j), (0.9 if j == 0 else 0.6) * fade), w * (1.0 if j == 0 else 0.7), true)
+
+
+## One plate per place the Japanese make for, beside its ring on the side away from the arrows: what is coming, and below
+## it who of the player's stands there now.
+func _intent_plates(xf: Transform2D, z: float, used: Array[Rect2]) -> void:
+	if intents.is_empty():
+		return
+	var by: Dictionary = {}        # target cell -> the thrusts that make for it
+	for t in intents:
+		if not by.has(t["target"]):
+			by[t["target"]] = []
+		by[t["target"]].append(t)
+	var fs := 18 if z < 0.3 else 21
+	var fs2 := fs - 3
+	var arrows: Array[Rect2] = []      # the plates keep off the arrows too
+	for t in intents:
+		var a := xf * _intent_from(t)
+		var b := xf * map.center(t["target"])
+		for i in 9:
+			arrows.append(Rect2(a.lerp(b, i / 8.0), Vector2.ZERO).grow(16))
+	for c: Vector2i in by:
+		var list: Array = by[c]
+		var lines := [intent_text(list, intents_night), held_text(c)]
+		var w := 0.0
+		for i in lines.size():
+			w = maxf(w, font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs if i == 0 else fs2).x)
+		w += 30
+		var h := fs + fs2 + 30.0
+		var at := xf * map.center(c)
+		var r := _ring_size(z)
+		var come := Vector2.ZERO           # where the arrows come from, on the screen
+		for t: Dictionary in list:
+			come += (xf * _intent_from(t) - at).normalized()
+		var away := -come.normalized() if come.length() > 0.2 else Vector2.DOWN
+		var box := Rect2()
+		var least := INF
+		for turn: float in [0.0, -PI / 2.0, PI / 2.0, -PI / 4.0, PI / 4.0, PI]:
+			var d := away.rotated(turn)
+			# the box's centre so far out that its nearest side clears the ring
+			var reach := r + 14.0 + absf(d.x) * w * 0.5 + absf(d.y) * h * 0.5
+			var at_box := _on_screen(Rect2(at + d * reach - Vector2(w, h) * 0.5, Vector2(w, h)), at)
+			var hit := 0.0
+			for u in used + arrows:
+				if u.intersects(at_box):
+					hit += u.intersection(at_box).get_area()
+			if hit < least - 1.0:
+				least = hit
+				box = at_box
+			if hit == 0.0:
+				break
+		used.append(box.grow(2))
+		var fade := 0.8 if intents_night else 1.0
+		draw_rect(Rect2(box.position + Vector2(3, 4), box.size), Color(0, 0, 0, 0.35 * fade))
+		draw_rect(box, Color(0.11, 0.06, 0.05, 0.93 * fade))
+		draw_rect(box, Color(INTENT_RED.lightened(0.15), fade), false, 3.0 if list[0]["main"] else 1.5)
+		draw_rect(Rect2(box.position, Vector2(7, box.size.y)), Color(INTENT_RED, fade))
+		draw_string(font, box.position + Vector2(17, fs + 6), lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INTENT_TEXT, fade))
+		draw_string(font, box.position + Vector2(17, fs + fs2 + 16), lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(HELD_TEXT, fade))
+
+
+## While the place itself is on the screen, its plate stays on it too, clear of the side panel.
+func _on_screen(box: Rect2, at: Vector2) -> Rect2:
+	var room := Rect2(Vector2(8, 8), get_viewport_rect().size - Vector2(cam.panel + 16, 16))
+	if room.size.x <= 0.0 or room.size.y <= 0.0:
+		return box
+	if not room.has_point(at) or box.size.x > room.size.x or box.size.y > room.size.y:
+		return box
+	box.position = box.position.clamp(room.position, room.end - box.size)
+	return box
+
+
+## The first line of a plate: what the thrusts that make for one place are going to do.
+static func intent_text(list: Array, night: bool) -> String:
+	var t: Dictionary = list[0]
+	if night:
+		return "夜里看不清：日军大概往%s去" % t["place"]
+	var n := 0
+	for x: Dictionary in list:
+		n += int(x["n"])
+	var p: String = t["place"]
+	var w: String = {"attack": "日军主攻：" + p if t["main"] else "日军进攻：" + p, "night": "日军夜袭：" + p, "counterattack": "日军反扑：" + p,
+			"gather": "日军集结，准备攻" + p, "landing": "日军刚上岸，往%s去" % p}.get(t["kind"], "日军往%s去" % p)
+	return w + "（约%d股）" % n
+
+
+## A thrust in a few words, for the panel and the message: "主攻罗店镇".
+static func intent_words(t: Dictionary) -> String:
+	var p: String = t["place"]
+	return {"attack": ("主攻" if t["main"] else "进攻") + p, "night": "夜袭" + p, "counterattack": "反扑" + p,
+			"gather": "在%s外集结" % p, "landing": "刚上岸，往%s去" % p}.get(t["kind"], "往%s去" % p)
+
+
+## The second line: the player's units on the place or beside it, as they stand now.
+func held_text(c: Vector2i) -> String:
+	var mine: Array[BattleUnit] = []
+	var men := 0
+	if state:
+		for u in state.side_units(BattleState.PLAYER):
+			if map.distance(u.cell, c) <= 1:
+				mine.append(u)
+				men += u.strength
+	if mine.is_empty():
+		return "你在这里：没有部队"
+	if mine.size() <= 2:
+		return "你在这里：%s（兵力%d）" % ["、".join(mine.map(func(u: BattleUnit) -> String: return u.short)), men]
+	return "你在这里：%d个部队（兵力共%d）" % [mine.size(), men]
 
 
 ## Bridges that differ from the printed map, and the ways out once the withdrawal has begun.
