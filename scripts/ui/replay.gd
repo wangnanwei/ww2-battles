@@ -60,10 +60,7 @@ func _init(screen: BattleScreen) -> void:
 
 func _ready() -> void:
 	state.phase = BattleState.Phase.PLAY
-	for u in state.units:          # the film brings everybody in when the history says so
-		if u.turn > 1:
-			state.put(u, HexMap.NONE)
-			u.arrived = false
+	HistoryTrack.start(state)      # the film brings everybody in when the history says so
 	_panel()
 	_subtitle()
 	add_child(photo)
@@ -366,9 +363,9 @@ func _play(s: Dictionary, show: bool) -> void:
 		state.turn = t
 		if show:
 			bm._refresh()
-	if not show:
+	if not show:          # jumping ahead: the same as the review works out (scripts/core/history_track.gd)
 		for a: Dictionary in s.get("do", []):
-			_act(a, false)
+			HistoryTrack.act(state, a)
 		return
 	_show(s)
 	if s.has("look"):
@@ -504,55 +501,19 @@ func _memorial(who: Variant) -> void:
 
 
 func _hurt(u: BattleUnit, n: int) -> void:
-	u.strength = maxi(0, u.strength - n)
-	if u.strength == 0:
-		state.put(u, HexMap.NONE)
+	HistoryTrack.hurt(state, u, n)
 
 
 ## A unit id, a place id or [col, row].
 func _cell(v: Variant) -> Vector2i:
-	if v is String:
-		var u := state.unit(v)
-		return u.cell if u else state.map.place(v)["cell"]
-	return Vector2i(int(v[0]), int(v[1]))
+	return HistoryTrack.cell(state, v)
 
 
 ## The nearest cell to `c` that the unit may stand on and nobody else holds.
 func _free(c: Vector2i, u: BattleUnit) -> Vector2i:
-	var seen := {c: true}
-	var todo: Array[Vector2i] = [c]
-	while not todo.is_empty():
-		var x: Vector2i = todo.pop_front()
-		var o := state.unit_at(x)
-		if state.can_enter(x, u) and (o == null or o == u):
-			return x
-		for n in state.map.neighbors(x):
-			if not seen.has(n):
-				seen[n] = true
-				todo.append(n)
-	return c
+	return HistoryTrack.open_cell(state, c, u)
 
 
-## The shortest way over ground the unit can cross. It stops `near` cells short of the goal and on a cell nobody
-## else holds; others are passed through, as columns did. `edge`: the goal may be held, the unit leaves from there.
+## The way the unit walks, as scripts/core/history_track.gd works it out for the review too.
 func _path(u: BattleUnit, to: Vector2i, near := 0, edge := false) -> Array[Vector2i]:
-	var from := {u.cell: u.cell}
-	var todo: Array[Vector2i] = [u.cell]
-	var best := u.cell
-	while not todo.is_empty():
-		var x: Vector2i = todo.pop_front()
-		if state.map.distance(x, to) < state.map.distance(best, to):
-			best = x
-		if x == to:
-			break
-		for n in state.map.neighbors(x):
-			if not from.has(n) and state.can_enter(n, u):
-				from[n] = x
-				todo.append(n)
-	var goal := to if from.has(to) else best
-	var path: Array[Vector2i] = [goal]
-	while path[0] != u.cell:
-		path.push_front(from[path[0]])
-	while path.size() > 1 and (state.map.distance(path[-1], to) < near or (not edge and state.unit_at(path[-1]) != null and state.unit_at(path[-1]) != u)):
-		path.pop_back()
-	return path
+	return HistoryTrack.path(state, u, to, near, edge)

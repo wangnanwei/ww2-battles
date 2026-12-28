@@ -32,6 +32,9 @@ var rows: Dictionary = {}       ## unit id -> {"mine": RichTextLabel, "real": Ri
 var summary := ""               ## the text of the summary, worked out once from the field at the end
 var picked := ""                ## the unit chosen in the list or on the map
 var memorial: Memorial
+var track: HistoryTrack         ## where the real units stood in 1937, from the history film's script
+var view := "mine"              ## what the map shows: "mine" this game, "real" 1937, "both" this game with 1937 laid over
+var ghosts := HistoryGhosts.new()
 var _keep := {}                 ## the field at the end, put back on closing
 var _h: Dictionary = {}         ## history.json
 var _named: Dictionary = {}     ## unit id -> indices of the film's steps that name it
@@ -103,6 +106,7 @@ func _init(screen: BattleScreen, p_from_file := false) -> void:
 	var h: Variant = JSON.parse_string(FileAccess.get_file_as_string(path + "history.json")) if FileAccess.file_exists(path + "history.json") else {}
 	_h = h if h is Dictionary else {}
 	stories = Stories.of(state.battle)
+	track = HistoryTrack.of(path.trim_suffix("/"))
 	for i in steps.size():
 		for a: Dictionary in steps[i].get("do", []):
 			for k: String in ["id", "target", "at"]:
@@ -126,6 +130,12 @@ func _ready() -> void:
 		if u.side == BattleState.PLAYER and (own.is_empty() or u.id in own) and frames.any(func(f: Dictionary) -> bool: return not Chronicle.where(f, u.id).is_empty()):
 			mine.append(u.id)
 	summary = _summary()
+	if not track.is_empty():
+		ghosts.map = state.map
+		ghosts.cam = bm.cam
+		ghosts.font = Look.FONT
+		bm.over.add_sibling(ghosts)
+		bm.cam.view_changed.connect(ghosts.queue_redraw)
 	_panel()
 	_bar()
 	bm.hud.visible = false
@@ -231,15 +241,28 @@ func _bar() -> void:
 	for k: Array in [["back", "上一回合"], ["play", "播放"], ["next", "下一回合"]]:
 		var b := Look.button(k[1], 40, 17)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.custom_minimum_size.x = 120
+		b.custom_minimum_size.x = 104
 		row.add_child(b)
 		buttons[k[0]] = b
 	buttons["back"].pressed.connect(func() -> void: step(-1))
 	buttons["next"].pressed.connect(func() -> void: step(1))
 	buttons["play"].pressed.connect(toggle_play)
 	_play = buttons["play"]
+	if not track.is_empty():
+		row.add_child(VSeparator.new())
+		for k: Array in [["mine", "你这一局"], ["real", "1937年"], ["both", "叠起来对照"]]:
+			var b := Look.button(k[1], 40, 17)
+			b.toggle_mode = true
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			b.custom_minimum_size.x = 112 if k[0] != "both" else 136
+			b.pressed.connect(func() -> void: set_view(k[0]))
+			row.add_child(b)
+			buttons["view_" + k[0]] = b
+		buttons["view_mine"].set_pressed_no_signal(true)
 	Look.text(_bar_date, "", 20, Look.PAPER)
 	_bar_date.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bar_date.clip_text = true
+	_bar_date.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_bar_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_bar_date)
 	_strip.custom_minimum_size.y = 74
@@ -251,6 +274,10 @@ func _bar() -> void:
 	v.add_child(_strip)
 	var key := Look.text(Label.new(), "浅色：白天　深蓝：夜里　红色三角：有部队被打光或撤出　金点：攻占地点", 13, Look.FAINT)
 	v.add_child(key)
+	if not track.is_empty():
+		var k2 := Look.text(Label.new(), "H 键换地图：你这一局、1937年、叠起来对照（金色虚线圈是1937年同一时间这支部队在哪里）。地点、日期和损失有出处；部队落在哪一格是按“看历史经过”的走法推定的【推定】。", 13, Look.FAINT)
+		k2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(k2)
 
 
 func show_tab(which: String) -> void:
@@ -261,6 +288,40 @@ func show_tab(which: String) -> void:
 	_date.visible = which == "days"
 	_day.visible = which == "days"
 	_sum_box.visible = which == "sum"
+
+
+## What the map shows: this game, 1937 at the same time, or this game with 1937 laid over it.
+func set_view(which: String) -> void:
+	if track.is_empty():
+		return
+	view = which
+	for k: String in ["mine", "real", "both"]:
+		buttons["view_" + k].set_pressed_no_signal(k == which)
+	show_frame(at)
+	if which != "mine":
+		_fit_both()
+
+
+## Moves the view so that the player's units in this game and where they stood in 1937 can both be seen.
+func _fit_both() -> void:
+	var hf := history_frame(at)
+	var box := Rect2()
+	var first := true
+	for f: Dictionary in [frames[at], hf]:
+		for id in mine:
+			var w := Chronicle.where(f, id)
+			if w.is_empty() or int(w[0]) < 0:
+				continue
+			var p := state.map.center(Vector2i(int(w[0]), int(w[1])))
+			box = Rect2(p, Vector2.ZERO) if first else box.expand(p)
+			first = false
+	if first:
+		return
+	box = box.grow(state.map.hex * 1.2)
+	var v := bm.get_viewport().get_visible_rect().size - Vector2(W, 220)
+	var z := minf(v.x / maxf(box.size.x, 1.0), v.y / maxf(box.size.y, 1.0))
+	var lim := bm.cam.limits()
+	bm.cam.fly_to(box.get_center() + Vector2(0, 70 / maxf(z, 0.01)), clampf(z, lim.x, minf(lim.y, 0.55)))
 
 
 func toggle_play() -> void:
@@ -300,13 +361,15 @@ func show_frame(i: int, walk := false) -> void:
 				before[u.id] = bm.units.piece(u.id).position
 	at = i
 	var f := frames[i]
+	var hf := history_frame(i)
+	var src := hf if view == "real" and not hf.is_empty() else f
 	state.turn = int(f["t"])
-	for id: String in f["o"]:
-		state.owners[id] = f["o"][id]
+	for id: String in src["o"]:
+		state.owners[id] = src["o"][id]
 	for u in state.units:
 		state.put(u, HexMap.NONE)
 	for u in state.units:
-		var w := Chronicle.where(f, u.id)
+		var w := Chronicle.where(src, u.id)
 		u.arrived = not w.is_empty()
 		u.strength = int(w[2]) if not w.is_empty() else int(chron.full.get(u.id, u.full_strength))
 		if not w.is_empty() and int(w[0]) >= 0:
@@ -321,12 +384,83 @@ func show_frame(i: int, walk := false) -> void:
 				var to := p.position
 				p.position = before[id]
 				create_tween().tween_property(p, "position", to, 0.7).set_trans(Tween.TRANS_SINE)
-	_date.text = when(i)
+	_ghosts(f, hf)
+	_date.text = when(i) + ("　地图：1937年同一时间" if view == "real" else "")
 	_bar_date.text = when(i)
 	_day.text = _day_text(f)
 	_strip.at = i
 	_strip.queue_redraw()
 	_fill_list()
+
+
+## The field of 1937 at the time of frame i: the start for the start, else the end of the turn of the same date and
+## time of day in the historical course; the last the film tells after it ends. {} without a film.
+func history_frame(i: int) -> Dictionary:
+	if track.is_empty():
+		return {}
+	var f := frames[i]
+	if int(f["key"]) == 0 and not f.get("end", false):
+		return track.frames[0]
+	return track.at(history_turn(int(f["t"])))
+
+
+## The turn of the historical course on the same date and at the same time of day as turn t of this game.
+func history_turn(t: int) -> int:
+	var d := state.date(t)
+	if d < state.history_date(1):
+		return 0
+	for h in range(1, track.last + 1):
+		if state.history_date(h) == d and h % 2 == t % 2:
+			return h
+	return track.last
+
+
+## The rings of 1937 and the tags of the places held otherwise, for the map laid over.
+func _ghosts(f: Dictionary, hf: Dictionary) -> void:
+	var m: Array[Dictionary] = []
+	var g: Array[Dictionary] = []
+	if view == "both" and not hf.is_empty():
+		for id in mine:
+			var h := Chronicle.where(hf, id)
+			if h.is_empty() or int(h[0]) < 0:
+				continue
+			var w := Chronicle.where(f, id)
+			var p: Variant = state.map.center(Vector2i(int(w[0]), int(w[1]))) if not w.is_empty() and int(w[0]) >= 0 else null
+			m.append({"q": state.map.center(Vector2i(int(h[0]), int(h[1]))), "p": p, "name": state.unit(id).name})
+		for d: Dictionary in place_diffs(f, hf):
+			g.append({"at": state.map.center(state.map.place(d["id"])["cell"]), "text": "1937年此时：%s" % ("日军已占" if d["real"] == BattleState.ENEMY else "守军还在"), "side": d["real"]})
+	ghosts.show_marks(m, g)
+
+
+## The places that matter that one side held in this game and the other in 1937 at the same time.
+func place_diffs(f: Dictionary, hf: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if hf.is_empty():
+		return out
+	for p: Dictionary in state.map.places:
+		var id: String = p.get("id", "")
+		if id == "" or not track.places.has(id) or not f["o"].has(id) or not hf["o"].has(id):
+			continue
+		if f["o"][id] != hf["o"][id]:
+			out.append({"id": id, "mine": f["o"][id], "real": hf["o"][id]})
+	return out
+
+
+## Where the unit was in this game and in 1937 in frame i, in words, with how far apart.
+func where_text(id: String, i: int) -> String:
+	var hf := history_frame(i)
+	if hf.is_empty():
+		return ""
+	var w := Chronicle.where(frames[i], id)
+	var h := Chronicle.where(hf, id)
+	var a := "不在战场上" if w.is_empty() or int(w[0]) < 0 else near(Vector2i(int(w[0]), int(w[1])))
+	var b := "还没到" if h.is_empty() else "已不在战场上" if int(h[0]) < 0 else near(Vector2i(int(h[0]), int(h[1])))
+	var gap := ""
+	if not w.is_empty() and not h.is_empty() and int(w[0]) >= 0 and int(h[0]) >= 0:
+		var n := state.map.distance(Vector2i(int(w[0]), int(w[1])), Vector2i(int(h[0]), int(h[1])))
+		var km := n * state.map.meters / 1000.0
+		gap = "　[color=#8f866f]同一处[/color]" if n == 0 else "　[color=#8f866f]相差约%s公里[/color]" % str(snappedf(maxf(km, 0.5), 0.5)).trim_suffix(".0")
+	return "[font_size=15][color=#8f866f]位置[/color]　这一局：%s　[color=#e6cf8a]1937年：%s[/color]%s[/font_size]" % [a, b, gap]
 
 
 ## How the frame is called: the start, a turn, the end.
@@ -410,6 +544,14 @@ func _row(id: String) -> void:
 	var full := int(chron.full.get(id, u.full_strength))
 	head.text = "[color=#8fb7d6]%s[/color]　[color=#b8aa84]%s[/color]　兵力 %d / %d" % [u.name, u.full, int(w[2]), full]
 	v.add_child(head)
+	var wt := where_text(id, at)
+	if wt != "":
+		var pl := Look.rich(RichTextLabel.new(), 15)
+		pl.mouse_filter = Control.MOUSE_FILTER_PASS
+		pl.custom_minimum_size.x = W - 76
+		pl.text = wt
+		v.add_child(pl)
+		rows[id + "@where"] = pl
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 16)
 	cols.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -423,7 +565,8 @@ func _row(id: String) -> void:
 		cols.add_child(r)
 	a.text = mine_text(id, at)
 	b.text = real_text(id, at)
-	rows[id] = {"mine": a, "real": b, "head": head}
+	rows[id] = {"mine": a, "real": b, "head": head, "where": rows.get(id + "@where")}
+	rows.erase(id + "@where")
 	var people := _people(id)
 	if not people.is_empty():
 		var hb := HBoxContainer.new()
@@ -501,6 +644,8 @@ func key(e: InputEventKey) -> void:
 			step(-frames.size())
 		KEY_END:
 			step(frames.size())
+		KEY_H:
+			set_view({"mine": "real", "real": "both", "both": "mine"}[view])
 		KEY_ESCAPE:
 			close()
 
@@ -520,6 +665,8 @@ func close() -> void:
 			state.put(u, v[0])
 	bm.cam.panel = Hud.WIDTH
 	bm.over.selected = ""
+	if is_instance_valid(ghosts) and ghosts.get_parent():
+		ghosts.queue_free()
 	closed.emit()
 	if from_file:
 		Session.page = "solo" if bm.camp is Solo else "campaign" if bm.camp else ""
@@ -692,8 +839,35 @@ func _src(src: String, tag: String) -> String:
 	return "\n[font_size=13][color=#8f866f]%s【%s】[/color][/font_size]" % ["来源：" + src if src != "" else "", tag]
 
 
-## History of this day, from the battle's data, with its source.
+## History of this day, from the battle's data, with its source; and the places held otherwise than in 1937.
 func _day_text(f: Dictionary) -> String:
+	var t := _day_history(f)
+	var c := _compare_text(f)
+	return t + ("\n" if t != "" and c != "" else "") + c
+
+
+## The places that matter held otherwise in this game than in 1937 at the same time, or that they were held the same.
+func _compare_text(f: Dictionary) -> String:
+	var i := frames.find(f)
+	var hf := history_frame(i) if i >= 0 else {}
+	if hf.is_empty():
+		return ""
+	if track.places.is_empty():
+		return ""
+	var diffs := place_diffs(f, hf)
+	if diffs.is_empty():
+		var names: Array[String] = []
+		for id: String in track.places:
+			names.append(_place(id))
+		return "[color=#e6cf8a]和1937年比[/color]　历史经过写到得失的地方（%s），这一局和历史上这个时候一样。" % "、".join(names)
+	var parts: Array[String] = []
+	for d in diffs:
+		parts.append("%s：这一局%s，1937年此时%s" % [_place(d["id"]), "在守军手里" if d["mine"] == BattleState.PLAYER else "被日军占了",
+				"还在守军手里" if d["real"] == BattleState.PLAYER else "已被日军占领"])
+	return "[color=#e6cf8a]和1937年比[/color]　%s。" % "；".join(parts)
+
+
+func _day_history(f: Dictionary) -> String:
 	if f.get("end", false):
 		return "[color=#b8aa84]历史上，这一场之后[/color]　%s%s" % [_h.get("after", ""), _refs(_h.get("after_sources", []), "史实")]
 	var d := state.day_info(int(f["t"]))

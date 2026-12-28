@@ -267,6 +267,7 @@ func _first() -> void:
 	r.pick("c88" if r.mine.has("c88") else r.mine[0])
 	await _frames(30)
 	await _shot("g_picked")
+	await _compare(r, "shanghai_1937")
 	await _press(r.buttons["close"])
 	await _frames(6)
 	_expect(b.review == null and b._result.visible and JSON.stringify(b.state.to_dict()) == end_state, "回到结算：战场和打开复盘前一模一样")
@@ -331,10 +332,52 @@ func _short(id: String) -> void:
 	_expect(not named.is_empty(), "%s：历史经过写到了%d个部队" % [id, named.size()])
 	_expect(r.summary.contains(Session.json("history.json")["losses"][0]), "%s：总结里有1937年的损失" % id)
 	await _shot("h_" + id)
+	await _compare(r, id)
 	await _press(r.buttons["sum"])
 	await _shot("i_" + id + "_summary")
 	await _press(r.buttons["close"])
 	_expect(b._result.visible, "%s：回到结算" % id)
+
+
+## The map of 1937 beside the game: the same date in the history film, laid over or shown instead.
+func _compare(r: Review, id: String) -> void:
+	_expect(not r.track.is_empty() and r.buttons.has("view_both"), "%s：有“1937年”和“叠起来对照”" % id)
+	var i := r.frames.size() - 2
+	r.show_frame(i)
+	await _press(r.buttons["view_real"])
+	await _frames(4)
+	var hf := r.history_frame(i)
+	_expect(not hf.is_empty() and state_is(r, hf) and r._date.text.contains("1937年同一时间"), "%s：“1937年”：地图上每个部队都在历史上同一时间的位置（第%d回合）" % [id, r.history_turn(int(r.frames[i]["t"]))])
+	_expect(r.state.history_date(r.history_turn(int(r.frames[i]["t"]))) == r.state.date(int(r.frames[i]["t"])), "%s：对的是同一天" % id)
+	await _shot("m_" + id + "_real")
+	r.key(_key(KEY_H))
+	await _frames(4)
+	_expect(r.view == "both" and r.buttons["view_both"].button_pressed and _shows(r, i), "%s：H 键换到“叠起来对照”：地图是你这一局" % id)
+	_expect(not r.ghosts.marks.is_empty() and r.ghosts.get_parent() != null, "%s：叠起来对照：%d个金色虚线圈是1937年的位置" % [id, r.ghosts.marks.size()])
+	var where := r.mine.filter(func(u: String) -> bool: return r.rows.has(u) and r.rows[u]["where"] != null and (r.rows[u]["where"] as RichTextLabel).text.contains("1937年："))
+	_expect(not where.is_empty(), "%s：部队一栏写了这一局和1937年各在哪里" % id)
+	_expect(r._day.text.contains("和1937年比"), "%s：上面写了要地的得失和1937年比" % id)
+	await _shot("n_" + id + "_both")
+	r.key(_key(KEY_H))
+	await _frames(4)
+	_expect(r.view == "mine" and r.ghosts.marks.is_empty() and _shows(r, i), "%s：再按 H 回到你这一局" % id)
+
+
+func state_is(r: Review, f: Dictionary) -> bool:
+	for u in r.state.units:
+		var w := Chronicle.where(f, u.id)
+		var on := not w.is_empty() and int(w[0]) >= 0
+		if u.on_map() != on or (on and u.cell != Vector2i(int(w[0]), int(w[1]))):
+			print("  1937年的地图不对：", u.id)
+			return false
+	return true
+
+
+func _key(k: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.pressed = true
+	return e
 
 
 # ---- the campaign and the single division
