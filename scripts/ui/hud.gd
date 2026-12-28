@@ -50,6 +50,7 @@ var left_count := Callable()   ## how many units still have something to do; the
 var _glow: Tween               ## the end-turn button glows when everybody has acted
 var held: Dictionary = {}      ## units on hold this turn, shared with scripts/ui/turn_flow.gd
 var _lamp: Control             ## the side panel, which is lit by a lamp at night
+var intent_line := ""          ## what reconnaissance makes out of the Japanese plan, in a line; the battle screen sets it
 
 
 func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void:
@@ -440,6 +441,8 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		_event.text = "损失　中国军队 %d / %d　日军 %d" % [state.losses("CN"), state.total("CN"), state.losses("JP")]
 		for s in state.progress():
 			_event.text += "\n" + s
+		if mine and intent_line != "":
+			_event.text += "\n" + intent_line
 	for id in state.objectives:
 		var o := state.owners[id]
 		_goal_flags[id].text = "中国军队" if o == "CN" else "日军" if o == "JP" else "争夺中"

@@ -139,7 +139,7 @@ func _ready() -> void:
 	_panel()
 	_bar()
 	bm.hud.visible = false
-	bm.over.massing = {}
+	bm.over.intents = []
 	bm.cam.panel = W
 	bm.select(null)
 	show_frame(0)

@@ -102,6 +102,14 @@ func next() -> Array[Dictionary]:
 	return super()
 
 
+## Each division has its own aim and its own moment to attack.
+func _intent(u: BattleUnit) -> String:
+	if not _of.has(u.id):
+		return ""
+	_use(_of[u.id])
+	return super(u)
+
+
 func _act(u: BattleUnit) -> Array[Dictionary]:
 	_use(_of[u.id])
 	return super(u)

@@ -20,12 +20,13 @@ var seen_opening := false       ## the film of the first battle; its name is old
 var seen: PackedStringArray = []       ## battles whose film has been shown
 var taught := false     ## the guided first turns have been played through or skipped
 var auto_next := true   ## when a unit has done what it can, the next one is chosen: scripts/ui/turn_flow.gd
+var intents := true     ## red arrows where reconnaissance sees the Japanese mean to strike: BattleAI.intentions
 
 
 func _init() -> void:
 	var c := ConfigFile.new()
 	if c.load(FILE) == OK:
-		for k: String in ["speed", "shake", "flashes", "motion", "closeups", "sound", "music", "narration", "shouts", "seen_opening", "taught", "auto_next"]:
+		for k: String in ["speed", "shake", "flashes", "motion", "closeups", "sound", "music", "narration", "shouts", "seen_opening", "taught", "auto_next", "intents"]:
 			var v: Variant = c.get_value("show", k, get(k))
 			if typeof(v) == typeof(get(k)):        # the file may have been changed by hand
 				set(k, v)
@@ -54,4 +55,5 @@ func save() -> void:
 	c.set_value("show", "seen", seen)
 	c.set_value("show", "taught", taught)
 	c.set_value("show", "auto_next", auto_next)
+	c.set_value("show", "intents", intents)
 	c.save(FILE)

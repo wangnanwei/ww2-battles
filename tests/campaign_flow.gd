@@ -115,8 +115,8 @@ func _run() -> void:
 	_expect(b.hud._card_text.text.contains("从前面几场带来的部队") and b.hud._card_text.text.contains("第98师"), "第一天的卡片列出带来的部队")
 	await _shot("c6_day1")
 	await _click(b.hud._buttons["card_ok"])
-	_expect(b.over.massing.get("place") == "罗店镇" and b.hud._toast.text.contains("侦察"), "白天：侦察看到日军往罗店镇集结")
-	b.cam.set_view(b.map.center(b.over.massing["cell"]), 0.3)
+	_expect(not b.over.intents.is_empty() and b.over.intents.any(func(t: Dictionary) -> bool: return t["place"] == "罗店镇") and b.hud._toast.text.contains("侦察"), "白天：侦察看到日军往罗店镇去（红箭头）")
+	b.cam.set_view(b.map.center(b.over.intents[0]["target"]), 0.3)
 	await create_timer(0.6).timeout
 	await _shot("c6b_scout")
 	b.settings.speed = 2
@@ -124,7 +124,7 @@ func _run() -> void:
 	while b._busy:
 		await process_frame
 	await _frames(10)
-	_expect(b.state.is_night() and b.over.massing_old, "夜里：留着白天侦察的结果，颜色变淡")
+	_expect(b.state.is_night() and b.over.intents_night and b.over.intents.size() <= 1, "夜里：只看到大概的主攻方向，颜色变淡")
 	await _shot("c6c_scout_night")
 	if b.hud._card.visible:
 		await _click(b.hud._buttons["card_ok"])
