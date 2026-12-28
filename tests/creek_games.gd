@@ -1,5 +1,5 @@
 extends SceneTree
-## SKILLS=1: the bots use the special actions (tests/tactic_bot.gd); TACTICS='{"stand": {...}}' tries other numbers.
+## PLAN=1: the plan before the battle as tests/plan_bot.gd makes it. SKILLS=1: the bots use the special actions (tests/tactic_bot.gd); TACTICS='{"stand": {...}}' tries other numbers.
 ## Computer against computer between the two creeks: godot --headless -s tests/creek_games.gd -- 50 [level] [style]
 ## COURSE=gather plays the "what if" course; TRACE=1 prints every turn; TUNE tries other numbers.
 const NAMES := {"decisive": "决定性", "campaign": "战役", "partial": "局部", "near": "接近历史", "defeat": "失败"}
@@ -34,6 +34,8 @@ func _series(n: int, lv: int, st: String) -> void:
 		if OS.get_environment("TACTICS") != "":        # try other numbers for the special actions
 			s.tactics = JSON.parse_string(OS.get_environment("TACTICS"))
 			s._reset_tactics()
+		if OS.get_environment("PLAN") == "1":        # the plan before the battle: tests/plan_bot.gd
+			PlanBot.use(s)
 		s.start()
 		var bot := CreekBot.new(s, st)
 		bot.tactics = OS.get_environment("SKILLS") == "1"
@@ -47,6 +49,8 @@ func _series(n: int, lv: int, st: String) -> void:
 		var guard := 0
 		while s.phase != BattleState.Phase.OVER and guard < 60:
 			guard += 1
+			if OS.get_environment("PLAN") == "1":
+				PlanBot.turn(s)
 			bot.play()
 			if s.phase == BattleState.Phase.OVER:
 				break

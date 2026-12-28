@@ -1,5 +1,5 @@
 extends SceneTree
-## SKILLS=1: the bots use the special actions (tests/tactic_bot.gd); TACTICS='{"raid": {...}}' tries other numbers.
+## PLAN=1: the plan before the battle as tests/plan_bot.gd makes it. SKILLS=1: the bots use the special actions (tests/tactic_bot.gd); TACTICS='{"raid": {...}}' tries other numbers.
 ## Computer against computer: godot --headless -s tests/auto_games.gd -- 200
 ## COURSE=early plays the "what if" course, STOP=0 never stops after a campaign victory.
 const NAMES := {"decisive": "决定性胜利", "campaign": "战役胜利", "partial": "局部胜利", "near": "接近历史", "defeat": "失败"}
@@ -21,6 +21,8 @@ func _init() -> void:
 				if OS.get_environment("TACTICS") != "":        # try other numbers for the special actions
 					s.tactics = JSON.parse_string(OS.get_environment("TACTICS"))
 					s._reset_tactics()
+				if OS.get_environment("PLAN") == "1":        # the plan before the battle: tests/plan_bot.gd
+					PlanBot.use(s)
 				s.start()
 				var bot := TestBot.new(s, st[0], st[1])
 				bot.tactics = OS.get_environment("SKILLS") == "1"
@@ -28,6 +30,8 @@ func _init() -> void:
 				var guard := 0
 				while s.phase != BattleState.Phase.OVER and guard < 100:
 					guard += 1
+					if OS.get_environment("PLAN") == "1":
+						PlanBot.turn(s)
 					bot.play()
 					if s.can_stop_here() and OS.get_environment("STOP") != "0":
 						s.stop_here()

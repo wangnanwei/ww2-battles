@@ -66,7 +66,7 @@ static func intro(bm: BattleScreen) -> String:
 		if u == null:
 			continue
 		names.append(u.name)
-		if not u.arrived:
+		if not u.arrived and not bm.state.is_reserve(u):         # the reserve is told of on the same card: scripts/ui/plan_ui.gd
 			late.append("%s在%s到达" % [u.name, bm.state.date_text(u.turn).replace("　", "")])
 	t += "你的部队：%s，地图上有金色三角的就是。" % "、".join(names)
 	if not late.is_empty():

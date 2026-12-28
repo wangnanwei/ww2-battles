@@ -49,6 +49,8 @@ var undo_why := ""             ## why the moves cannot be taken back now: script
 var left_count := Callable()   ## how many units still have something to do; the battle screen sets it
 var _glow: Tween               ## the end-turn button glows when everybody has acted
 var held: Dictionary = {}      ## units on hold this turn, shared with scripts/ui/turn_flow.gd
+var planning := false          ## works are being put down before the battle: scripts/ui/plan_ui.gd
+var _plan_text := RichTextLabel.new()
 
 
 func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void:
@@ -159,7 +161,14 @@ func _side_panel() -> void:
 	_deploy.add_child(_level_note)
 	if not only_map():
 		_set_level(state.level)
-	_button(_deploy, "restore", "恢复历史部署")
+	var rp := HBoxContainer.new()          # the plan before the battle: scripts/ui/plan_ui.gd
+	_deploy.add_child(rp)
+	_button(rp, "plan_work", "战前修街垒", 34).toggle_mode = true
+	_button(rp, "plan_reserve", "留作预备队", 34)
+	Look.rich(_plan_text, 15)
+	_plan_text.custom_minimum_size.x = WIDTH - 40
+	_deploy.add_child(_plan_text)
+	_button(_deploy, "restore", "回到历史上的位置")
 	_main(_button(_deploy, "start", "部署完毕，开始战役", 48))
 	box.add_child(_play)
 	var r0 := HBoxContainer.new()
@@ -176,6 +185,7 @@ func _side_panel() -> void:
 		_button(_play, "fall", "边打边退", 34)
 		_button(_play, "march", "照常撤退：大部队自己走", 40)
 	_button(_play, "regroup", "重新调动", 34)
+	_button(_play, "reserve", "投入预备队", 40)
 	var r1 := HBoxContainer.new()
 	_play.add_child(r1)
 	_button(r1, "hold", "待命（H）").tooltip_text = "这一回合不动这个部队，跳到下一个。再按一次取消待命。\n离敌人两格以外原地不动的部队，每回合恢复兵力。"
@@ -429,7 +439,8 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 		_sub.text = "%s　%d年%s" % [state.texts["title"], state.texts["year"], state.date_text().replace("　白天", "")]
 		if state.level != _shown_level:
 			_set_level(state.level)
-		_event.text = "左键点一个中国部队，再用右键点一个发亮的格子。右键点到自己人就互换位置。"
+		_event.text = PlanUI.steps(state)
+		_plan_update(sel)
 	else:
 		_title.text = state.date_text()
 		var w: String = state.day_info().get("weather", "")
@@ -479,6 +490,10 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	_buttons["guns"].disabled = state.gun_targets().is_empty()
 	_buttons["guns"].button_pressed = aiming
 	_tactics_update(sel)
+	_buttons["reserve"].visible = PlanUI.commit_shown(state)
+	_buttons["reserve"].text = PlanUI.commit_button(state)
+	_buttons["reserve"].disabled = not mine or state.reserve_why() != ""
+	_buttons["reserve"].tooltip_text = PlanUI.commit_tooltip(state)
 	_buttons["guns"].text = "重炮：选一个目标" if aiming else "重炮（%d日才能开火）" % state.variant["guns_from_day"] if not state.guns_ready() else "重炮（夜间不能开火）" if mine and state.is_night() and k == null else "重炮（还能打 %d 次）" % state.guns_left
 	for i: String in ["save", "load", "load_auto", "menu"]:
 		_buttons[i].disabled = foe
@@ -518,3 +533,22 @@ func _tactics_update(sel: BattleUnit) -> void:
 		_buttons[k].tooltip_text = TacticsUI.tooltip(state, sel, k)
 	_tactics_text.text = TacticsUI.status(state, sel)
 	_tactics_text.visible = _tactics_text.text != ""
+
+
+# ---- the plan before the battle: scripts/ui/plan_ui.gd
+
+func _plan_update(sel: BattleUnit) -> void:
+	var w := _buttons["plan_work"]
+	w.visible = state.works_budget() > 0
+	w.text = PlanUI.work_button(state, planning)
+	w.button_pressed = planning
+	w.disabled = not planning and state.works_left() <= 0 and state.planned.is_empty()
+	w.tooltip_text = "开战前在布阵区里先修%s。和打仗时修的一样：守在上面的部队受到的伤害减半，日军走进来要多花移动力。" % PlanUI.work_name(state)
+	var r := _buttons["plan_reserve"]
+	r.visible = state.reserve_most() > 0
+	var mine := sel != null and (only.is_empty() or only.has(sel.id))
+	r.text = PlanUI.reserve_button(state, sel if mine else null)
+	r.disabled = not mine or state.reserve_pick_why(sel) != ""
+	r.tooltip_text = PlanUI.reserve_rule(state) + ("" if r.disabled == false or not mine else "\n现在不能：" + PlanUI.why(state, state.reserve_pick_why(sel)))
+	_plan_text.text = PlanUI.panel_text(state)
+	_plan_text.visible = _plan_text.text != ""

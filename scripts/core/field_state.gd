@@ -170,6 +170,15 @@ func build(u: BattleUnit) -> Dictionary:
 	return {"k": "build", "id": u.id, "at": u.cell}
 
 
+## Before the battle the player's works here are trenches too, and only where they can be dug.
+func _may_work_on(c: Vector2i) -> bool:
+	return can_dig(c)
+
+
+func _put_work(c: Vector2i) -> void:
+	_dig(c, PLAYER)
+
+
 func _dig(c: Vector2i, side: String) -> void:
 	forts[c] = {"hp": TRENCH, "max": TRENCH, "side": side, "kind": "barricade", "name": "战壕"}
 

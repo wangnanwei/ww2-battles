@@ -150,6 +150,8 @@ static func reason(e: Dictionary) -> String:
 			return "死守以后不能撤销"
 		"push":
 			return "下令总反攻以后不能撤销"
+		"reserve":
+			return "投入预备队以后不能撤销"
 	return "这一步以后不能撤销"
 
 

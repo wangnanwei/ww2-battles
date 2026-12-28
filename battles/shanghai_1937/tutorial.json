@@ -2,7 +2,7 @@
  "note": "边打边教：第一场头两个回合。wait 是这一步等玩家做什么，见 scripts/ui/tutorial.gd。turn 是这一步属于第几回合，过了就跳过。",
  "steps": [
   {"turn": 0, "wait": "ok", "text": "这一场是1937年8月14日，上海市区。\n你指挥中国军队，棋子是[color=#8fb7d6]蓝色[/color]的；日军是[color=#e8a090]红色[/color]的。棋子上的数字是兵力，满员是10。\n\n头两个回合我一步一步带你走。随时可以按“跳过教学”。"},
-  {"turn": 0, "wait": "start", "button": "start", "text": "现在是战前部署：可以挪动部队的位置，也可以直接开始。\n\n这次先照历史位置打。按右下角亮着的[color=#c9a24a]“部署完毕，开始战役”[/color]。"},
+  {"turn": 0, "wait": "start", "button": "start", "text": "现在是战前部署：可以挪动部队的位置、先修几处街垒、留一个部队当预备队，也可以直接开始。\n\n这次先照历史位置打。按右下角亮着的[color=#c9a24a]“部署完毕，开始战役”[/color]。"},
   {"turn": 1, "wait": "card", "button": "card_ok", "text": "每天开始时，会有一张卡片讲历史上的这一天。\n读完按卡片上的“继续”。"},
   {"turn": 1, "wait": "select", "unit": "c528", "text": "先选一个部队。用[color=#c9a24a]左键[/color]点亮框里的[color=#c9a24a]528团[/color]（第88师）。\n\n右边会写它的兵力、移动力和所在的地形。"},
   {"turn": 1, "wait": "beside", "unit": "c528", "cell": [6, 11], "text": "地图上亮起来的是它这一回合能去的格子：\n[color=#c9a24a]圆点[/color]：能走到，到了还能接着走。\n[color=#c9a24a]方块[/color]：挨着敌人，走到就得停下。\n\n下命令用[color=#c9a24a]右键[/color]（Mac触控板双指点按，或按住Ctrl点）。右键点亮框里的方块，走进[color=#c9a24a]爱国女校[/color]。那里现在没有人，走进去就占领了。", "stuck": "这个格子不挨着日军，打不到。按右边的[color=#c9a24a]“撤销”[/color]（或按 Z 键）退回去，再用右键点亮框里的格子。"},
