@@ -20,13 +20,13 @@ func _init() -> void:
 func _ready() -> void:
 	var p := PanelContainer.new()
 	p.custom_minimum_size = Vector2(1760, 0)
-	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.97), Look.EDGE, 30))
+	p.add_theme_stylebox_override("panel", Look.sheet(22))
 	add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
-	v.add_child(Look.text(Label.new(), "各部队的将领", 36))
-	var why := Look.text(Label.new(), "游戏里每个中国部队在那几天由谁指挥，按日期对上。头像是用代码画的示意像，不是照片，也不是本人的相貌；你按“老照片下载”说明核对授权、放进照片以后，这里和战场上就改用照片。职务和日期都有来源，查不准的标【推定】。", 17, Look.DIM)
+	v.add_child(Look.stamp(Label.new(), "各部队的将领", 34))
+	var why := Look.text(Label.new(), "游戏里每个中国部队在那几天由谁指挥，按日期对上。头像是用代码画的示意像，不是照片，也不是本人的相貌；你按“老照片下载”说明核对授权、放进照片以后，这里和战场上就改用照片。职务和日期都有来源，查不准的标【推定】。", 17, Look.SOFT)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = 1690
 	v.add_child(why)
@@ -49,7 +49,7 @@ func _ready() -> void:
 		var people := _of(g[0])
 		if people.is_empty():
 			continue
-		cols.add_child(Look.text(Label.new(), "%s　%s" % [g[1], g[2]], 22, Look.GOLD))
+		cols.add_child(Look.text(Label.new(), "%s　%s" % [g[1], g[2]], 22, Look.MARK))
 		var grid := GridContainer.new()
 		grid.columns = 4
 		grid.add_theme_constant_override("h_separation", 8)
@@ -115,12 +115,12 @@ func show_person(id: String) -> void:
 		return
 	chosen = id
 	head.texture = Portraits.texture(id)
-	var t := "[font_size=32]%s[/font_size]　[color=#b8aa84]%s[/color]" % [p["name"], p["life"]]
-	t += "\n[font_size=13][color=#c9a24a]%s[/color][/font_size]" % Portraits.caption(id).replace("[", "[lb]")
+	var t := "[font_size=32]%s[/font_size]　[color=#4f412a]%s[/color]" % [p["name"], p["life"]]
+	t += "\n[font_size=13][color=#6b440c]%s[/color][/font_size]" % Portraits.caption(id).replace("[", "[lb]")
 	if not (p["posts"] as Array).is_empty():
-		t += "\n\n[color=#c9a24a]在游戏里[/color]\n" + Portraits.posts_text(p)
+		t += "\n\n[color=#6b440c]在游戏里[/color]\n" + Portraits.posts_text(p)
 	t += "\n\n" + String(p["line"]).replace("[", "[lb]")
 	if p.get("hero", "") != "":
-		t += "\n[color=#8f866f]他的事迹见“将领与英烈”。[/color]"
-	t += "\n\n[font_size=14][color=#8f866f]来源：%s【%s】[/color][/font_size]" % [String(p["src"]).replace("[", "[lb]"), p["tag"]]
+		t += "\n[color=#5d4f37]他的事迹见“将领与英烈”。[/color]"
+	t += "\n\n[font_size=14][color=#5d4f37]来源：%s【%s】[/color][/font_size]" % [String(p["src"]).replace("[", "[lb]"), p["tag"]]
 	detail.text = t

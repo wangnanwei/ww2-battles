@@ -265,7 +265,7 @@ for date in sorted(FULL):
     near = last or by_date[min(by_date)]      # the first day borrows the picture of the day after
     x = dict(by_date[date]) if date in by_date else {k: v for k, v in near.items() if k in ("units", "front", "view")}
     x.update({"date": date, "name": f"{m}月{dd}日", "title": title, "sources": src,
-              "text": text + (f"\n\n[color=#c9a24a]游戏里：{GAME[game]}[/color]" if game else "")})
+              "text": text + (f"\n\n[color=#6b440c]游戏里：{GAME[game]}[/color]" if game else "")})
     if date not in by_date:      # a day with no picture of its own keeps the one before it, marked as such
         x["units"] = [dict(u, tag="推定") for u in near["units"]]
     days.append(x)

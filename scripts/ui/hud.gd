@@ -7,9 +7,9 @@ signal place_chosen(place: Dictionary)
 signal settings_changed
 
 const WIDTH := 380.0
-const PAPER := Look.PAPER
-const DIM := Look.DIM
-const GOLD := Look.GOLD
+const TEXT := Look.TEXT        ## the panel is a map sheet: scripts/ui/look.gd
+const SOFT := Look.SOFT
+const MARK := Look.MARK
 
 var only: Dictionary = {}       ## single-division mode: the ids of the counters that take orders; empty for all
 var font: Font
@@ -49,6 +49,7 @@ var undo_why := ""             ## why the moves cannot be taken back now: script
 var left_count := Callable()   ## how many units still have something to do; the battle screen sets it
 var _glow: Tween               ## the end-turn button glows when everybody has acted
 var held: Dictionary = {}      ## units on hold this turn, shared with scripts/ui/turn_flow.gd
+var _lamp: Control             ## the side panel, which is lit by a lamp at night
 
 
 func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void:
@@ -62,8 +63,8 @@ func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void
 	_set_box()
 	_toast.theme = _theme
 	_toast.add_theme_font_size_override("font_size", 22)
-	_toast.add_theme_color_override("font_color", PAPER)
-	_toast.add_theme_stylebox_override("normal", _box(Color(0.1, 0.095, 0.085, 0.94), Color("8f7b45"), 14))
+	_toast.add_theme_color_override("font_color", TEXT)
+	_toast.add_theme_stylebox_override("normal", Look.slip(16))
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_toast.offset_top = 26
 	_toast.offset_left = -WIDTH * 0.5
@@ -74,30 +75,24 @@ func setup(p_state: BattleState, p_font: Font, p_settings: GameSettings) -> void
 	add_child(_toast)
 
 
-func _box(bg: Color, edge: Color, margin := 0.0) -> StyleBoxFlat:
-	return Look.box(bg, edge, margin)
-
-
 func _side_panel() -> void:
 	var bg := PanelContainer.new()
 	bg.theme = _theme
 	bg.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	bg.offset_left = -WIDTH
-	var st := _box(Color(0.1, 0.095, 0.085, 0.97), Color("8f7b45"), 18)
-	st.set_border_width_all(0)
-	st.border_width_left = 2
-	bg.add_theme_stylebox_override("panel", st)
+	bg.add_theme_stylebox_override("panel", Look.sheet(10))
+	_lamp = bg
 	add_child(bg)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 7)
 	bg.add_child(box)
-	_style(_title, 29, PAPER)
+	_style(_title, 29, TEXT)
 	box.add_child(_title)
-	_style(_sub, 17, DIM)
+	_style(_sub, 17, SOFT)
 	box.add_child(_sub)
-	_style(_course, 16, GOLD)
+	_style(_course, 16, Look.RED)
 	box.add_child(_course)
-	_style(_event, 16, PAPER)
+	_style(_event, 16, TEXT)
 	_event.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_event.custom_minimum_size.x = WIDTH - 40
 	box.add_child(_event)
@@ -124,7 +119,7 @@ func _side_panel() -> void:
 		var g := _button(row, "", state.texts["short"].get(id, p["name"]), 31)
 		g.pressed.connect(func() -> void: place_chosen.emit(p))
 		var l := Label.new()
-		_style(l, 16, PAPER)
+		_style(l, 16, TEXT)
 		l.custom_minimum_size.x = 92
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(l)
@@ -141,7 +136,7 @@ func _side_panel() -> void:
 
 	_info.bbcode_enabled = true
 	_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_info.add_theme_color_override("default_color", PAPER)
+	_info.add_theme_color_override("default_color", TEXT)
 	_info.add_theme_font_size_override("normal_font_size", 18)
 	box.add_child(_info)
 
@@ -153,7 +148,7 @@ func _side_panel() -> void:
 		t.toggle_mode = true
 		t.pressed.connect(func() -> void: _set_level(i))
 		_levels.append(t)
-	_style(_level_note, 15, DIM)
+	_style(_level_note, 15, SOFT)
 	_level_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_level_note.custom_minimum_size = Vector2(WIDTH - 40, 42)
 	_deploy.add_child(_level_note)
@@ -199,7 +194,7 @@ func _side_panel() -> void:
 	_button(r3, "menu", "主菜单")
 	_button(box, "theatre", "战区全图（M）：整个上海", 34)
 	var help := Label.new()
-	_style(help, 14, Color("8f866f"))
+	_style(help, 14, Look.PALE)
 	help.text = "左键选中，右键移动和进攻（Mac触控板双指点按，或按住Ctrl点）；空格下一个，回车结束回合，Esc取消"      # the M key is named on the button above
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART        # a long line would widen the panel past the screen
 	help.custom_minimum_size.x = WIDTH - 40
@@ -244,7 +239,7 @@ func _main(b: Button) -> void:
 
 func _day_card() -> void:
 	_card.theme = _theme
-	_card.add_theme_stylebox_override("panel", _box(Color("1a1815"), Color("8f7b45"), 26))
+	_card.add_theme_stylebox_override("panel", Look.sheet(20))
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_card.offset_left = -330 - WIDTH * 0.5
 	_card.offset_right = 330 - WIDTH * 0.5
@@ -260,7 +255,7 @@ func _day_card() -> void:
 	_card_text.fit_content = true
 	_card_text.custom_minimum_size.x = 606
 	_card_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_card_text.add_theme_color_override("default_color", PAPER)
+	_card_text.add_theme_color_override("default_color", TEXT)
 	_card_text.add_theme_font_size_override("normal_font_size", 20)
 	v.add_child(_card_text)
 	v.add_child(_card_row)
@@ -278,7 +273,7 @@ func _set_level(i: int) -> void:
 ## Forecast of a fight, beside the target.
 func _ask_box() -> void:
 	_ask.theme = _theme
-	_ask.add_theme_stylebox_override("panel", _box(Color("1a1815"), Color("e0604a"), 14))
+	_ask.add_theme_stylebox_override("panel", Look.marked(14))
 	_ask.visible = false
 	add_child(_ask)
 	var v := VBoxContainer.new()
@@ -286,7 +281,7 @@ func _ask_box() -> void:
 	_ask_text.bbcode_enabled = true
 	_ask_text.fit_content = true
 	_ask_text.custom_minimum_size.x = 300
-	_ask_text.add_theme_color_override("default_color", PAPER)
+	_ask_text.add_theme_color_override("default_color", TEXT)
 	_ask_text.add_theme_font_size_override("normal_font_size", 18)
 	v.add_child(_ask_text)
 	var h := HBoxContainer.new()
@@ -392,6 +387,14 @@ func toast_more(s: String, seconds := 3.0) -> void:
 		toast(s, seconds)
 
 
+## At night the map sheets lie under a lamp: a little darker and warmer, the ink as clear as by day.
+## `night` goes from 0 (day) to 1 (night); the battle screen eases it with the light over the map.
+func lamp(night: float) -> void:
+	var c := Color.WHITE.lerp(Color(0.9, 0.86, 0.78), night)
+	_lamp.self_modulate = c
+	_card.self_modulate = c
+
+
 ## The end-turn button breathes while nobody is left to act.
 func glow_end(on: bool) -> void:
 	var b: Button = _buttons.get("end")
@@ -440,12 +443,12 @@ func update(sel: BattleUnit, aiming: bool) -> void:
 	for id in state.objectives:
 		var o := state.owners[id]
 		_goal_flags[id].text = "中国军队" if o == "CN" else "日军" if o == "JP" else "争夺中"
-		_goal_flags[id].add_theme_color_override("font_color", Color("8fb7d6") if o == "CN" else Color("d98a7a") if o == "JP" else GOLD)
+		_goal_flags[id].add_theme_color_override("font_color", Look.BLUE if o == "CN" else Look.RED if o == "JP" else MARK)
 	var n: int = left_count.call() if left_count.is_valid() else state.waiting().filter(func(u: BattleUnit) -> bool: return only.is_empty() or only.has(u.id)).size()
 	# not greyed out while it cannot be used: a press says why (scripts/ui/turn_flow.gd)
 	_buttons["undo"].disabled = not mine
 	_buttons["undo"].text = "撤销（Z）" if state.can_undo() or not mine else "不能撤销"
-	_buttons["undo"].add_theme_color_override("font_color", PAPER if state.can_undo() else Color("8f866f"))
+	_buttons["undo"].add_theme_color_override("font_color", TEXT if state.can_undo() else Look.OFF)
 	_buttons["undo"].tooltip_text = "撤回这一回合的移动，从最后一步往回退。进攻、炮击、发现地雷以后就不能撤销了。" + ("\n现在：" + undo_why if not state.can_undo() and undo_why != "" else "")
 	_buttons["hold"].disabled = not mine or sel == null or sel.side != BattleState.PLAYER
 	_buttons["hold"].text = "取消待命" if sel and held.has(sel.id) else "待命（H）"

@@ -56,7 +56,7 @@ static func status(s: BattleState, u: BattleUnit) -> String:
 		var no := why_not(s, u, k)
 		if no != "" and not (k == "raid" and no == data()["why_not"]["night_only"]):     # the button says so already
 			lines.append("%s：%s" % [title(k), no])
-	return "" if lines.is_empty() else "[font_size=14][color=#8f866f]%s[/color][/font_size]" % "　".join(lines)
+	return "" if lines.is_empty() else "[font_size=14][color=#5d4f37]%s[/color][/font_size]" % "　".join(lines)
 
 
 static func tooltip(s: BattleState, u: BattleUnit, k: String) -> String:
@@ -92,12 +92,12 @@ static func _cells(list: Array[BattleUnit]) -> Array[Vector2i]:
 
 ## What the panel says while a target is being chosen.
 static func hint(mode: String) -> String:
-	return "[color=#b8aa84]%s[/color]" % data()["kinds"][mode]["pick"] if data()["kinds"].has(mode) else ""
+	return "[color=#4f412a]%s[/color]" % data()["kinds"][mode]["pick"] if data()["kinds"].has(mode) else ""
 
 
 static func _note(s: BattleState, k: String) -> String:
 	var d: Dictionary = data()["kinds"][k]
-	return "\n[font_size=14][color=#8f866f]%s【%s】来源：%s。次数和数字是游戏的设计【玩法】。[/color][/font_size]" % [d["history"], d["tag"], d["source"]]
+	return "\n[font_size=14][color=#5d4f37]%s【%s】来源：%s。次数和数字是游戏的设计【玩法】。[/color][/font_size]" % [d["history"], d["tag"], d["source"]]
 
 
 static func _span(a: Array) -> String:
@@ -113,15 +113,15 @@ static func target(bm: BattleScreen, u: BattleUnit, c: Vector2i, k: String) -> v
 	var d: Dictionary = data()["kinds"][k]
 	var f := s.storm_forecast(u, o) if k == "storm" else s.raid_forecast(u, o)
 	var t := "[font_size=21]%s：%s 打 %s[/font_size]\n" % [d["name"], u.name, o.name]
-	t += "预计敌军损失　[color=#e8a090]%s[/color]（现有%d）\n" % [_span(f["hit"]), o.strength]
-	t += "预计我军损失　[color=#8fb7d6]%s[/color]（现有%d）" % [_span(f["back"]), u.strength]
+	t += "预计敌军损失　[color=#98281a]%s[/color]（现有%d）\n" % [_span(f["hit"]), o.strength]
+	t += "预计我军损失　[color=#1b467a]%s[/color]（现有%d）" % [_span(f["back"]), u.strength]
 	var w := s.fort_for(o.cell, o.side)
 	if k == "raid" and not w.is_empty():
 		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
-	t += "\n[color=#8fb7d6]%s%s[/color]" % [d["how"], _fill(s, k, d["rule"])]
+	t += "\n[color=#1b467a]%s%s[/color]" % [d["how"], _fill(s, k, d["rule"])]
 	if k == "raid" and s is FieldState:
-		t += "\n[color=#b8aa84]%s[/color]" % d["rule_more"]
-	t += "\n[color=#d9a441]代价：%s。%s[/color]" % [_fill(s, k, d["cost"]), "这一场还能用%d次" % int(s.tactic_left[k]) if k != "raid" else "今夜还能用%d次" % int(s.tactic_left[k])]
+		t += "\n[color=#4f412a]%s[/color]" % d["rule_more"]
+	t += "\n[color=#80380a]代价：%s。%s[/color]" % [_fill(s, k, d["cost"]), "这一场还能用%d次" % int(s.tactic_left[k]) if k != "raid" else "今夜还能用%d次" % int(s.tactic_left[k])]
 	t += _note(s, k)
 	var run := func() -> void: bm._do(s.storm(u, o) if k == "storm" else s.raid(u, o), u)
 	bm._ask(c, t, d["name"], run)
@@ -131,8 +131,8 @@ static func _ask_stand(bm: BattleScreen, u: BattleUnit) -> void:
 	var s := bm.state
 	var d: Dictionary = data()["kinds"]["stand"]
 	var t := "[font_size=21]%s：%s[/font_size]\n" % [d["name"], u.name]
-	t += "[color=#8fb7d6]%s%s[/color]" % [d["how"], _fill(s, "stand", d["rule"])]
-	t += "\n[color=#d9a441]代价：%s。这一场还能用%d次[/color]" % [_fill(s, "stand", d["cost"]), int(s.tactic_left["stand"])]
+	t += "[color=#1b467a]%s%s[/color]" % [d["how"], _fill(s, "stand", d["rule"])]
+	t += "\n[color=#80380a]代价：%s。这一场还能用%d次[/color]" % [_fill(s, "stand", d["cost"]), int(s.tactic_left["stand"])]
 	t += _note(s, "stand")
 	bm._ask(u.cell, t, d["name"], func() -> void: bm._do(s.stand(u), u))
 
@@ -157,7 +157,7 @@ static func unit_line(bm: BattleScreen, u: BattleUnit) -> String:
 	if u == null or bm.state.phase == BattleState.Phase.DEPLOY:
 		return ""
 	if bm.state.is_standing(u):
-		return "\n[color=#8fb7d6]正在死守：到日军下一回合结束，受到的伤害减半[/color]"
+		return "\n[color=#1b467a]正在死守：到日军下一回合结束，受到的伤害减半[/color]"
 	if bm.state.pinned(u) and bm.state.phase == BattleState.Phase.PLAY:
-		return "\n[color=#d9a441]上一回合死守，这一回合不能移动，还能进攻[/color]"
+		return "\n[color=#80380a]上一回合死守，这一回合不能移动，还能进攻[/color]"
 	return ""

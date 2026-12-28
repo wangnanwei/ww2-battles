@@ -153,9 +153,7 @@ func _panel() -> void:
 	bg.theme = Look.theme()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	bg.offset_left = -W
-	var st := Look.box(Color(0.1, 0.095, 0.085, 0.97), Look.EDGE, 18)
-	st.set_border_width_all(0)
-	st.border_width_left = 2
+	var st := Look.sheet(10)
 	bg.add_theme_stylebox_override("panel", st)
 	add_child(bg)
 	var box := VBoxContainer.new()
@@ -164,16 +162,16 @@ func _panel() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
 	box.add_child(top)
-	top.add_child(Look.text(Label.new(), "战后复盘", 30))
-	var sub := Look.text(Label.new(), "%s　%s" % [Session.about(state.battle).get("name", ""), ResultPage.NAMES.get(state.result, "")], 19, Look.DIM)
+	top.add_child(Look.stamp(Label.new(), "战后复盘", 28))
+	var sub := Look.text(Label.new(), "%s　%s" % [Session.about(state.battle).get("name", ""), ResultPage.NAMES.get(state.result, "")], 19, Look.SOFT)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(sub)
-	var why := Look.text(Label.new(), "地图按你这一局每个回合打完时的样子重放；右边是同一天1937年的真实部队。弹坑和废墟是战斗结束时的样子。", 15, Look.FAINT)
+	var why := Look.text(Label.new(), "地图按你这一局每个回合打完时的样子重放；右边是同一天1937年的真实部队。弹坑和废墟是战斗结束时的样子。", 15, Look.PALE)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = W - 40
 	box.add_child(why)
 	if bm.camp is Solo:
-		var s := Look.text(Label.new(), "单支部队：只列出%s的部队，友军由电脑指挥。" % (bm.camp as Solo).info["name"], 15, Look.FAINT)
+		var s := Look.text(Label.new(), "单支部队：只列出%s的部队，友军由电脑指挥。" % (bm.camp as Solo).info["name"], 15, Look.PALE)
 		box.add_child(s)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
@@ -184,7 +182,7 @@ func _panel() -> void:
 		b.pressed.connect(func() -> void: show_tab(k[0]))
 		tabs.add_child(b)
 		buttons[k[0]] = b
-	box.add_child(Look.text(_date, "", 24, Look.GOLD))
+	box.add_child(Look.text(_date, "", 24, Look.MARK))
 	Look.rich(_day, 16)
 	_day.custom_minimum_size.x = W - 40
 	box.add_child(_day)
@@ -192,7 +190,7 @@ func _panel() -> void:
 	_heads.add_theme_constant_override("separation", 16)
 	box.add_child(_heads)
 	for t: String in ["你的部队（这一局）", "1937年"]:
-		var l := Look.text(Label.new(), t, 17, Look.GOLD)
+		var l := Look.text(Label.new(), t, 17, Look.MARK)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_heads.add_child(l)
 	for sc: ScrollContainer in [_list_box, _sum_box]:
@@ -214,7 +212,7 @@ func _panel() -> void:
 	out.pressed.connect(close)
 	row.add_child(out)
 	buttons["close"] = out
-	var hint := Look.text(Label.new(), "空格：播放或暂停　←→：上一回合、下一回合　点部队：看它在地图上的位置", 14, Look.FAINT)
+	var hint := Look.text(Label.new(), "空格：播放或暂停　←→：上一回合、下一回合　点部队：看它在地图上的位置", 14, Look.PALE)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = W - 40
 	box.add_child(hint)
@@ -230,7 +228,7 @@ func _bar() -> void:
 	bg.offset_left = 16
 	bg.offset_bottom = -14
 	bg.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bg.add_theme_stylebox_override("panel", Look.box(Color(0.07, 0.065, 0.06, 0.9), Look.EDGE, 12))
+	bg.add_theme_stylebox_override("panel", Look.slip(12))
 	add_child(bg)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
@@ -259,7 +257,7 @@ func _bar() -> void:
 			row.add_child(b)
 			buttons["view_" + k[0]] = b
 		buttons["view_mine"].set_pressed_no_signal(true)
-	Look.text(_bar_date, "", 20, Look.PAPER)
+	Look.text(_bar_date, "", 20, Look.TEXT)
 	_bar_date.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar_date.clip_text = true
 	_bar_date.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -272,10 +270,10 @@ func _bar() -> void:
 		_play.text = "播放"
 		show_frame(i))
 	v.add_child(_strip)
-	var key := Look.text(Label.new(), "浅色：白天　深蓝：夜里　红色三角：有部队被打光或撤出　金点：攻占地点", 13, Look.FAINT)
+	var key := Look.text(Label.new(), "浅色：白天　深蓝：夜里　红色三角：有部队被打光或撤出　金点：攻占地点", 13, Look.PALE)
 	v.add_child(key)
 	if not track.is_empty():
-		var k2 := Look.text(Label.new(), "H 键换地图：你这一局、1937年、叠起来对照（金色虚线圈是1937年同一时间这支部队在哪里）。地点、日期和损失有出处；部队落在哪一格是按“看历史经过”的走法推定的【推定】。", 13, Look.FAINT)
+		var k2 := Look.text(Label.new(), "H 键换地图：你这一局、1937年、叠起来对照（金色虚线圈是1937年同一时间这支部队在哪里）。地点、日期和损失有出处；部队落在哪一格是按“看历史经过”的走法推定的【推定】。", 13, Look.PALE)
 		k2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(k2)
 
@@ -459,8 +457,8 @@ func where_text(id: String, i: int) -> String:
 	if not w.is_empty() and not h.is_empty() and int(w[0]) >= 0 and int(h[0]) >= 0:
 		var n := state.map.distance(Vector2i(int(w[0]), int(w[1])), Vector2i(int(h[0]), int(h[1])))
 		var km := n * state.map.meters / 1000.0
-		gap = "　[color=#8f866f]同一处[/color]" if n == 0 else "　[color=#8f866f]相差约%s公里[/color]" % str(snappedf(maxf(km, 0.5), 0.5)).trim_suffix(".0")
-	return "[font_size=15][color=#8f866f]位置[/color]　这一局：%s　[color=#e6cf8a]1937年：%s[/color]%s[/font_size]" % [a, b, gap]
+		gap = "　[color=#5d4f37]同一处[/color]" if n == 0 else "　[color=#5d4f37]相差约%s公里[/color]" % str(snappedf(maxf(km, 0.5), 0.5)).trim_suffix(".0")
+	return "[font_size=15][color=#5d4f37]位置[/color]　这一局：%s　[color=#6b440c]1937年：%s[/color]%s[/font_size]" % [a, b, gap]
 
 
 ## How the frame is called: the start, a turn, the end.
@@ -517,17 +515,17 @@ func _fill_list() -> void:
 	if not gone.is_empty():
 		var l := Look.rich(RichTextLabel.new(), 15)
 		l.custom_minimum_size.x = W - 56
-		l.text = "[color=#8f866f]已经不在战场上：%s[/color]" % "、".join(gone)
+		l.text = "[color=#5d4f37]已经不在战场上：%s[/color]" % "、".join(gone)
 		_list.add_child(l)
 	if _list.get_child_count() == 0:
-		_list.add_child(Look.text(Label.new(), "这时还没有你的部队到达战场。", 17, Look.DIM))
+		_list.add_child(Look.text(Label.new(), "这时还没有你的部队到达战场。", 17, Look.SOFT))
 
 
 func _row(id: String) -> void:
 	var u := state.unit(id)
 	var panel := PanelContainer.new()
 	var sel := id == picked
-	panel.add_theme_stylebox_override("panel", Look.box(Color(0.16, 0.145, 0.12, 0.95) if sel else Color(0.13, 0.12, 0.105, 0.9), Look.GOLD if sel else Color("3a3428"), 10))
+	panel.add_theme_stylebox_override("panel", Look.marked(6) if sel else Look.slip(10))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -542,7 +540,7 @@ func _row(id: String) -> void:
 	head.custom_minimum_size.x = W - 76
 	var w := Chronicle.where(frames[at], id)
 	var full := int(chron.full.get(id, u.full_strength))
-	head.text = "[color=#8fb7d6]%s[/color]　[color=#b8aa84]%s[/color]　兵力 %d / %d" % [u.name, u.full, int(w[2]), full]
+	head.text = "[color=#1b467a]%s[/color]　[color=#4f412a]%s[/color]　兵力 %d / %d" % [u.name, u.full, int(w[2]), full]
 	v.add_child(head)
 	var wt := where_text(id, at)
 	if wt != "":
@@ -706,7 +704,7 @@ func _name(id: String) -> String:
 	var u := state.unit(id)
 	if u == null:
 		return ""
-	return ("[color=#8fb7d6]%s[/color]" if u.side == BattleState.PLAYER else "[color=#d98a7a]%s[/color]") % u.name
+	return ("[color=#1b467a]%s[/color]" if u.side == BattleState.PLAYER else "[color=#98281a]%s[/color]") % u.name
 
 
 func _place(id: String) -> String:
@@ -719,7 +717,7 @@ func mine_text(id: String, i: int) -> String:
 	var w := Chronicle.where(f, id)
 	var full := int(chron.full.get(id, 0))
 	if w.is_empty():
-		return "[color=#8f866f]还没有到达[/color]"
+		return "[color=#5d4f37]还没有到达[/color]"
 	if f.get("end", false):
 		return _fate_text(id)
 	if int(f["key"]) == 0:
@@ -747,13 +745,13 @@ func mine_text(id: String, i: int) -> String:
 		var n: Array = shells[k]
 		said[said.find("shell:" + k)] = "挨%s轰击%s，损失%d" % [KINDS.get(k, "炮火"), "" if n[0] == 1 else "%d次" % n[0], n[1]]
 	if not p.is_empty() and int(p[0]) >= 0 and int(w[0]) < 0:
-		said.append("[color=#e8a090]被打光了[/color]" if int(w[2]) <= 0 else "[color=#c9a24a]撤出了战场[/color]")
+		said.append("[color=#98281a]被打光了[/color]" if int(w[2]) <= 0 else "[color=#6b440c]撤出了战场[/color]")
 	var t := "；".join(said.filter(func(s: String) -> bool: return s != ""))
 	var change := int(w[2]) - (int(p[2]) if not p.is_empty() else full)
 	var n := "兵力%d / %d" % [int(w[2]), full]
 	if change != 0 and not p.is_empty():
-		n += "（[color=%s]%+d[/color]）" % ["#8fb7d6" if change > 0 else "#e8a090", change]
-	return "%s。\n[color=#b8aa84]%s[/color]" % [t, n]
+		n += "（[color=%s]%+d[/color]）" % ["#1b467a" if change > 0 else "#98281a", change]
+	return "%s。\n[color=#4f412a]%s[/color]" % [t, n]
 
 
 func _event_text(e: Dictionary, id: String) -> String:
@@ -761,12 +759,12 @@ func _event_text(e: Dictionary, id: String) -> String:
 		"fight":
 			var how := "派%s" % TACTICS[e["x"]] if TACTICS.has(e["x"]) else ""
 			if e["a"] == id:
-				return "%s进攻%s，对方损失%d、自己损失%d%s" % [how, _name(e["o"]), e["h"], e["b"], "，[color=#8fb7d6]把它消灭[/color]" if e["d"] == 1 else ""]
-			return "被%s进攻，损失%d、对方损失%d%s" % [_name(e["a"]), e["h"], e["b"], "，[color=#8fb7d6]把对方打光[/color]" if e["l"] == 1 else ""]
+				return "%s进攻%s，对方损失%d、自己损失%d%s" % [how, _name(e["o"]), e["h"], e["b"], "，[color=#1b467a]把它消灭[/color]" if e["d"] == 1 else ""]
+			return "被%s进攻，损失%d、对方损失%d%s" % [_name(e["a"]), e["h"], e["b"], "，[color=#1b467a]把对方打光[/color]" if e["l"] == 1 else ""]
 		"shell":
 			return "挨%s轰击，损失%d" % [KINDS.get(e["by"], "炮火"), e["h"]]
 		"take":
-			return "[color=#c9a24a]占领%s[/color]" % _place(e["p"])
+			return "[color=#6b440c]占领%s[/color]" % _place(e["p"])
 	return WORKS.get(e["k"], "")
 
 
@@ -780,9 +778,9 @@ func _fate_text(id: String) -> String:
 		"on":
 			t = "打到最后，在%s，兵力%d / %d。" % [near(Vector2i(int(w[0]), int(w[1]))), int(w[2]), full]
 		"lost":
-			t = "[color=#e8a090]%s被打光。[/color]" % _lost_day(id, int(fa["t"])).replace("　", "")
+			t = "[color=#98281a]%s被打光。[/color]" % _lost_day(id, int(fa["t"])).replace("　", "")
 		"left":
-			t = "[color=#c9a24a]%s撤出战场[/color]，还剩兵力%d / %d。" % [state.date_text(int(fa["t"])).replace("　", ""), int(w[2]), full]
+			t = "[color=#6b440c]%s撤出战场[/color]，还剩兵力%d / %d。" % [state.date_text(int(fa["t"])).replace("　", ""), int(w[2]), full]
 	var d := chron.deeds(id)
 	var more: Array[String] = []
 	if not (d["took"] as Array).is_empty():
@@ -806,10 +804,10 @@ func real_text(id: String, i: int) -> String:
 	var s: Dictionary = stories.get(id, {})
 	if f.get("end", false):
 		if s.is_empty():
-			return "[color=#8f866f]这支部队的结局还没有查到【待核实】[/color]"
+			return "[color=#5d4f37]这支部队的结局还没有查到【待核实】[/color]"
 		return "%s%s" % [s["end"] if s.get("end", "") != "" else s["story"], _src(s["src"], s["tag"])]
 	if int(f["key"]) == 0:
-		return "%s%s" % [s["story"], _src(s["src"], s["tag"])] if not s.is_empty() else "[color=#8f866f]还没有查到【待核实】[/color]"
+		return "%s%s" % [s["story"], _src(s["src"], s["tag"])] if not s.is_empty() else "[color=#5d4f37]还没有查到【待核实】[/color]"
 	var t := int(f["t"])
 	var day := state.date(t)
 	var same: Array[String] = []
@@ -818,15 +816,15 @@ func real_text(id: String, i: int) -> String:
 		var st: Dictionary = steps[k]
 		var sd := state.history_date(int(st["turn"]))
 		if sd == day:
-			same.append("[color=#b8aa84]%s[/color]　%s%s" % ["夜间" if state.is_night(int(st["turn"])) else "白天", st["say"], _src(st.get("src", ""), st.get("tag", "史实"))])
+			same.append("[color=#4f412a]%s[/color]　%s%s" % ["夜间" if state.is_night(int(st["turn"])) else "白天", st["say"], _src(st.get("src", ""), st.get("tag", "史实"))])
 		elif sd < day and (last < 0 or k > last):
 			last = k
 	if not same.is_empty():
 		return "\n".join(same)
 	if last >= 0:
 		var st: Dictionary = steps[last]
-		return "[color=#8f866f]这一天的历史经过没有单独写到它。上一次写到它是%s：[/color]\n%s%s" % [_history_when(int(st["turn"])), st["say"], _src(st.get("src", ""), st.get("tag", "史实"))]
-	return "[color=#8f866f]“看历史经过”里没有单独写到它。它在1937年的经过，见开战时和战斗结束时的这一栏。[/color]"
+		return "[color=#5d4f37]这一天的历史经过没有单独写到它。上一次写到它是%s：[/color]\n%s%s" % [_history_when(int(st["turn"])), st["say"], _src(st.get("src", ""), st.get("tag", "史实"))]
+	return "[color=#5d4f37]“看历史经过”里没有单独写到它。它在1937年的经过，见开战时和战斗结束时的这一栏。[/color]"
 
 
 ## "8月21日白天": the date of a turn of the historical course.
@@ -836,7 +834,7 @@ func _history_when(t: int) -> String:
 
 
 func _src(src: String, tag: String) -> String:
-	return "\n[font_size=13][color=#8f866f]%s【%s】[/color][/font_size]" % ["来源：" + src if src != "" else "", tag]
+	return "\n[font_size=13][color=#5d4f37]%s【%s】[/color][/font_size]" % ["来源：" + src if src != "" else "", tag]
 
 
 ## History of this day, from the battle's data, with its source; and the places held otherwise than in 1937.
@@ -859,21 +857,21 @@ func _compare_text(f: Dictionary) -> String:
 		var names: Array[String] = []
 		for id: String in track.places:
 			names.append(_place(id))
-		return "[color=#e6cf8a]和1937年比[/color]　历史经过写到得失的地方（%s），这一局和历史上这个时候一样。" % "、".join(names)
+		return "[color=#6b440c]和1937年比[/color]　历史经过写到得失的地方（%s），这一局和历史上这个时候一样。" % "、".join(names)
 	var parts: Array[String] = []
 	for d in diffs:
 		parts.append("%s：这一局%s，1937年此时%s" % [_place(d["id"]), "在守军手里" if d["mine"] == BattleState.PLAYER else "被日军占了",
 				"还在守军手里" if d["real"] == BattleState.PLAYER else "已被日军占领"])
-	return "[color=#e6cf8a]和1937年比[/color]　%s。" % "；".join(parts)
+	return "[color=#6b440c]和1937年比[/color]　%s。" % "；".join(parts)
 
 
 func _day_history(f: Dictionary) -> String:
 	if f.get("end", false):
-		return "[color=#b8aa84]历史上，这一场之后[/color]　%s%s" % [_h.get("after", ""), _refs(_h.get("after_sources", []), "史实")]
+		return "[color=#4f412a]历史上，这一场之后[/color]　%s%s" % [_h.get("after", ""), _refs(_h.get("after_sources", []), "史实")]
 	var d := state.day_info(int(f["t"]))
 	if d.is_empty():
 		return ""
-	return "[color=#b8aa84]历史上的这一天[/color]　%s\n[font_size=13][color=#8f866f]来源：%s【史实】[/color][/font_size]" % [d["text"], d["source"]]
+	return "[color=#4f412a]历史上的这一天[/color]　%s\n[font_size=13][color=#5d4f37]来源：%s【史实】[/color][/font_size]" % [d["text"], d["source"]]
 
 
 ## Source numbers of history.json as the names of the sources, with the tag.
@@ -884,7 +882,7 @@ func _refs(list: Array, tag: String) -> String:
 		var i := int(n) - 1
 		if i >= 0 and i < all.size():
 			names.append(str(all[i][0]))
-	return "\n[font_size=13][color=#8f866f]%s【%s】[/color][/font_size]" % ["来源：" + "；".join(names) if not names.is_empty() else "", tag]
+	return "\n[font_size=13][color=#5d4f37]%s【%s】[/color][/font_size]" % ["来源：" + "；".join(names) if not names.is_empty() else "", tag]
 
 
 ## The tag of a sourced line of history.json: what it says of itself, else a fact.
@@ -898,18 +896,18 @@ static func tag_of(s: String) -> String:
 
 ## Places, losses and the units' fates in the game beside 1937. Worked out from the field at the end.
 func _summary() -> String:
-	var t := "[font_size=24][color=#c9a24a]%s[/color][/font_size]　%s\n" % [ResultPage.NAMES.get(state.result, ""), state.reason]
-	t += "[font_size=14][color=#8f866f]%s　第%d回合结束，难度：%s%s[/color][/font_size]\n\n" % [state.date_text().replace("　", ""), state.turn, ["简单", "普通", "困难"][state.level], "　【历史假设】" + str(state.variant.get("name", "")) if state.is_hypothesis() else ""]
+	var t := "[font_size=24][color=#6b440c]%s[/color][/font_size]　%s\n" % [ResultPage.NAMES.get(state.result, ""), state.reason]
+	t += "[font_size=14][color=#5d4f37]%s　第%d回合结束，难度：%s%s[/color][/font_size]\n\n" % [state.date_text().replace("　", ""), state.turn, ["简单", "普通", "困难"][state.level], "　【历史假设】" + str(state.variant.get("name", "")) if state.is_hypothesis() else ""]
 	var compare: Dictionary = _h.get("compare", {})
 	if not compare.is_empty():
-		t += "[color=#c9a24a]要地：最后在谁手里[/color]\n"
-		var rows_: Array = [["[color=#b8aa84]地点[/color]", "[color=#b8aa84]你的一局[/color]", "[color=#b8aa84]1937年[/color]"]]
+		t += "[color=#6b440c]要地：最后在谁手里[/color]\n"
+		var rows_: Array = [["[color=#4f412a]地点[/color]", "[color=#4f412a]你的一局[/color]", "[color=#4f412a]1937年[/color]"]]
 		for id in state.objectives:
 			if not compare.has(id):
 				continue
 			var c: Array = compare[id]
 			var who: String = state.owners.get(id, "")
-			var side := "[color=#8fb7d6]中国军队[/color]" if who == "CN" else "[color=#d98a7a]日军[/color]" if who == "JP" else "没有人占领"
+			var side := "[color=#1b467a]中国军队[/color]" if who == "CN" else "[color=#98281a]日军[/color]" if who == "JP" else "没有人占领"
 			rows_.append([state.texts.get("short", {}).get(id, state.map.place(id).get("name", id)), side + _since(id), "%s%s" % [c[0], _refs(c[1], tag_of(c[0]))]])
 		t += _table(rows_, [3, 4, 7]) + "\n"
 	var gone := {"CN": 0, "JP": 0}
@@ -920,27 +918,27 @@ func _summary() -> String:
 	for id in mine:
 		if chron.fate(id)["k"] == "left":
 			left += 1
-	t += "[color=#c9a24a]损失[/color]\n"
+	t += "[color=#6b440c]损失[/color]\n"
 	var cn := state.losses("CN")
 	var mine_l := "中国军队损失%d点，是开战以来到过战场的兵力的%d%%；%d个部队被打光，%d个撤出战场。\n日军损失%d点，%d个部队被消灭。" % [cn, roundi(100.0 * cn / maxi(1, _arrived_total("CN"))), gone["CN"], left, state.losses("JP"), gone["JP"]]
 	var losses: Array = _h.get("losses", ["", []])
-	t += _table([["[color=#b8aa84]你的一局[/color]", "[color=#b8aa84]1937年[/color]"], [mine_l + "\n[font_size=13][color=#8f866f]兵力是游戏的点数，一个满员的%s是10点【玩法】[/color][/font_size]" % state.texts.get("full", "团"), "%s%s" % [losses[0], _refs(losses[1], tag_of(losses[0]))]]], [1, 1]) + "\n"
-	t += "[color=#c9a24a]你的部队：这一局的结局和1937年的结局[/color]\n"
+	t += _table([["[color=#4f412a]你的一局[/color]", "[color=#4f412a]1937年[/color]"], [mine_l + "\n[font_size=13][color=#5d4f37]兵力是游戏的点数，一个满员的%s是10点【玩法】[/color][/font_size]" % state.texts.get("full", "团"), "%s%s" % [losses[0], _refs(losses[1], tag_of(losses[0]))]]], [1, 1]) + "\n"
+	t += "[color=#6b440c]你的部队：这一局的结局和1937年的结局[/color]\n"
 	var on := 0
-	var rows2: Array = [["[color=#b8aa84]部队[/color]", "[color=#b8aa84]你的一局[/color]", "[color=#b8aa84]1937年[/color]"]]
+	var rows2: Array = [["[color=#4f412a]部队[/color]", "[color=#4f412a]你的一局[/color]", "[color=#4f412a]1937年[/color]"]]
 	for id in mine:
 		var u := state.unit(id)
 		if chron.fate(id)["k"] == "on":
 			on += 1
 		var s: Dictionary = stories.get(id, {})
-		var real := "%s%s" % [s["end"] if s.get("end", "") != "" else s["story"], _src(s["src"], s["tag"])] if not s.is_empty() else "[color=#8f866f]还没有查到【待核实】[/color]"
+		var real := "%s%s" % [s["end"] if s.get("end", "") != "" else s["story"], _src(s["src"], s["tag"])] if not s.is_empty() else "[color=#5d4f37]还没有查到【待核实】[/color]"
 		var heroes := Heroes.of_unit(state.battle, id)
 		for h: Dictionary in heroes:
-			real += "\n[url=%s][color=#c9a24a]纪念：%s[/color][/url]" % [h["id"], h["name"]]
-		rows2.append(["[color=#8fb7d6]%s[/color]\n[font_size=13][color=#8f866f]%s[/color][/font_size]" % [u.name, u.full], _fate_text(id), real])
+			real += "\n[url=%s][color=#6b440c]纪念：%s[/color][/url]" % [h["id"], h["name"]]
+		rows2.append(["[color=#1b467a]%s[/color]\n[font_size=13][color=#5d4f37]%s[/color][/font_size]" % [u.name, u.full], _fate_text(id), real])
 	t += "[font_size=15]%s[/font_size]\n" % _table(rows2, [3, 5, 7])
-	t += "[color=#b8aa84]打到最后还在战场上的：%d个部队，一共%d个。[/color]\n" % [on, mine.size()]
-	return t + "[font_size=14][color=#8f866f]你的一局只是推演，不表示历史会因此改变。1937年一栏来自各场的部队资料和史料，方括号里是标注：史实有来源支持，推定是根据史实推断。[/color][/font_size]"
+	t += "[color=#4f412a]打到最后还在战场上的：%d个部队，一共%d个。[/color]\n" % [on, mine.size()]
+	return t + "[font_size=14][color=#5d4f37]你的一局只是推演，不表示历史会因此改变。1937年一栏来自各场的部队资料和史料，方括号里是标注：史实有来源支持，推定是根据史实推断。[/color][/font_size]"
 
 
 func _arrived_total(side: String) -> int:
@@ -1021,14 +1019,14 @@ class Strip:
 		var f := Look.FONT
 		for i in n:
 			var r := Rect2(i * seg + 1, 24, maxf(seg - 2, 1), 26)
-			draw_rect(r, Color("1f2a3d") if _night[i] else Color("6b5f45"))
+			draw_rect(r, Color("2c3a52") if _night[i] else Color("bba97f"))
 			if _label[i] != "":
-				draw_string(f, Vector2(i * seg + 2, 18), _label[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.DIM)
-				draw_line(Vector2(i * seg, 20), Vector2(i * seg, 50), Look.FAINT, 1.0)
+				draw_string(f, Vector2(i * seg + 2, 18), _label[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.SOFT)
+				draw_line(Vector2(i * seg, 20), Vector2(i * seg, 50), Look.PALE, 1.0)
 			if _lost[i]:
 				var c := Vector2(i * seg + seg * 0.5, 58)
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 10), c + Vector2(6, 10), c + Vector2(0, 0)]), Color("e8a090"))
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-6, 10), c + Vector2(6, 10), c + Vector2(0, 0)]), Look.RED)
 			if _took[i]:
-				draw_circle(Vector2(i * seg + seg * 0.5, 37), 5, Look.GOLD)
+				draw_circle(Vector2(i * seg + seg * 0.5, 37), 5, Look.MARK)
 		var cur := Rect2(at * seg, 21, seg, 32)
-		draw_rect(cur, Color("efe6cf"), false, 3.0)
+		draw_rect(cur, Look.RED, false, 3.0)

@@ -6,7 +6,7 @@ extends CanvasLayer
 
 signal finished
 
-const RING := Color("e8c766")
+const RING := Color("d8452c")     ## red grease pencil, seen on the paper panel and on the map
 
 var steps: Array = []
 var at := -1                     ## the step on the screen
@@ -32,7 +32,7 @@ func _init(battle: BattleScreen, data: Dictionary) -> void:
 	_ink.draw.connect(_rings)
 	add_child(_ink)
 	_box.theme = Look.theme()
-	_box.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.96), Look.GOLD, 20))
+	_box.add_theme_stylebox_override("panel", Look.marked(18))
 	_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_box.offset_left = 24
 	_box.offset_bottom = -24
@@ -41,7 +41,7 @@ func _init(battle: BattleScreen, data: Dictionary) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	_box.add_child(v)
-	Look.text(_count, "", 16, Look.GOLD)
+	Look.text(_count, "", 16, Look.MARK)
 	v.add_child(_count)
 	Look.rich(_text, 20)
 	_text.custom_minimum_size.x = 560
@@ -188,7 +188,7 @@ func _check() -> void:
 		return
 	var u := _unit()
 	if s["wait"] == "beside" and u and u.moved and _b.state.targets(u).is_empty():
-		_show(s["text"] + "\n\n[color=#e8a090]" + s["stuck"] + "[/color]")
+		_show(s["text"] + "\n\n[color=#98281a]" + s["stuck"] + "[/color]")
 	elif _text.text != s["text"]:
 		_show(s["text"])
 

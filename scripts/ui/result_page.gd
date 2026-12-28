@@ -28,7 +28,7 @@ func _init(p_state: BattleState, p_camp: Campaign = null) -> void:
 	add_child(mid)
 	var p := PanelContainer.new()
 	p.custom_minimum_size = Vector2(1640, 960)
-	p.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.EDGE, 30))
+	p.add_theme_stylebox_override("panel", Look.sheet(22))
 	mid.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
@@ -37,15 +37,15 @@ func _init(p_state: BattleState, p_camp: Campaign = null) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 26)
 	v.add_child(head)
-	head.add_child(Look.text(Label.new(), NAMES[state.result], 54))
+	head.add_child(Look.stamp(Label.new(), NAMES[state.result], 50))       # the verdict, stamped on the report
 	var why := VBoxContainer.new()
 	why.alignment = BoxContainer.ALIGNMENT_CENTER
 	why.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(why)
 	why.add_child(Look.text(Label.new(), state.reason, 21))
-	why.add_child(Look.text(Label.new(), "%s结束，第%d回合，难度：%s" % [state.date_text().replace("　", ""), state.turn, ["简单", "普通", "困难"][state.level]], 18, Look.DIM))
+	why.add_child(Look.text(Label.new(), "%s结束，第%d回合，难度：%s" % [state.date_text().replace("　", ""), state.turn, ["简单", "普通", "困难"][state.level]], 18, Look.SOFT))
 	if state.is_hypothesis():
-		var tag := Look.text(Label.new(), "【历史假设】" + state.variant["name"], 22, Look.GOLD)
+		var tag := Look.text(Label.new(), "【历史假设】" + state.variant["name"], 22, Look.RED)
 		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(tag)
 	v.add_child(HSeparator.new())
@@ -100,11 +100,11 @@ func _table(rows: Array, widths: Array) -> String:
 
 
 func _gold(s: String) -> String:
-	return "[color=#c9a24a]%s[/color]" % s
+	return "[color=#6b440c]%s[/color]" % s
 
 
 func _side(side: String) -> String:
-	return "[color=#8fb7d6]中国军队[/color]" if side == "CN" else "[color=#d98a7a]日军[/color]" if side == "JP" else "没有人占领"
+	return "[color=#1b467a]中国军队[/color]" if side == "CN" else "[color=#98281a]日军[/color]" if side == "JP" else "没有人占领"
 
 
 ## The day on which a place last changed hands, "" if it never did.
@@ -126,7 +126,7 @@ func _places() -> String:
 		if e["k"] == "lost":
 			gone[e["side"]] += 1
 	var mine := "中国军队 %d / %d，%d个部队被消灭\n日军 %d / %d，%d个部队被消灭" % [state.losses("CN"), state.total("CN"), gone["CN"], state.losses("JP"), state.total("JP"), gone["JP"]]
-	rows.append(["损失", "[font_size=16]%s\n[color=#8f866f]一个满员的%s是10点[/color][/font_size]" % [mine, state.texts.get("full", "团")], "[font_size=16]%s%s[/font_size]" % [_h["losses"][0], _refs(_h["losses"][1])]])
+	rows.append(["损失", "[font_size=16]%s\n[color=#5d4f37]一个满员的%s是10点[/color][/font_size]" % [mine, state.texts.get("full", "团")], "[font_size=16]%s%s[/font_size]" % [_h["losses"][0], _refs(_h["losses"][1])]])
 	return _table(rows, [4, 5, 7])
 
 
@@ -151,16 +151,16 @@ func _days() -> String:
 		var lost: Array[String] = []
 		for e in state.log:
 			if state.date(e["turn"]) == d and e["k"] == "lost":
-				lost.append("[color=%s]%s[/color]" % ["#8fb7d6" if e["side"] == "CN" else "#d98a7a", state.unit(e["id"]).name])
+				lost.append("[color=%s]%s[/color]" % ["#1b467a" if e["side"] == "CN" else "#98281a", state.unit(e["id"]).name])
 		if not lost.is_empty():
 			said.append("、".join(lost) + "被消灭")
-		var mine := "[color=#8f866f]%s[/color]" % ("已经结束" if d > state.date() else "战线没有变化") if said.is_empty() else "；".join(said)
+		var mine := "[color=#5d4f37]%s[/color]" % ("已经结束" if d > state.date() else "战线没有变化") if said.is_empty() else "；".join(said)
 		rows.append([state.day_text(t), "[font_size=16]%s[/font_size]" % mine, "[font_size=16]%s[/font_size]" % _h["days"].get(state.day_key(t), "")])
 	return _table(rows, [2, 8, 7])
 
 
 func _refs(list: Array) -> String:
-	return "[font_size=13][color=#8f866f]" + "".join(list.map(func(n: float) -> String: return "[lb]%d[rb]" % int(n))) + "[/color][/font_size]"
+	return "[font_size=13][color=#5d4f37]" + "".join(list.map(func(n: float) -> String: return "[lb]%d[rb]" % int(n))) + "[/color][/font_size]"
 
 
 func _after() -> String:
@@ -168,4 +168,4 @@ func _after() -> String:
 	var note := "你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if state.result in BETTER else ""
 	if state.is_hypothesis():
 		note = state.texts["not_history"][state.variant["id"]] + ("你的结果好于历史，但这只是假设，不表示整个战争会因此改变。" if note != "" else "这一局只是假设。")
-	return t + ("\n" + _gold("【历史假设】") + note if note != "" else "") + "\n[font_size=15][color=#8f866f]方括号里的数字是来源编号，见主菜单的“史料”。[/color][/font_size]"
+	return t + ("\n" + _gold("【历史假设】") + note if note != "" else "") + "\n[font_size=15][color=#5d4f37]方括号里的数字是来源编号，见主菜单的“史料”。[/color][/font_size]"

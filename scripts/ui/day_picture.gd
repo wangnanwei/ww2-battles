@@ -22,4 +22,4 @@ static func bbcode(p: Dictionary, width: int) -> String:
 		return ""
 	if p.get("photo", "") != "" and OldPhoto.has(p["photo"]):
 		return OldPhoto.bbcode(p["photo"], width)
-	return "[center][img=%dx%d]res://assets/pictures/%s.png[/img][/center]\n[font_size=15][color=#8f866f]%s[/color][/font_size]\n\n" % [width, roundi(width * 0.4), p["image"], p["caption"]]
+	return "[center][img=%dx%d]res://assets/pictures/%s.png[/img][/center]\n[font_size=15][color=#5d4f37]%s[/color][/font_size]\n\n" % [width, roundi(width * 0.4), p["image"], p["caption"]]

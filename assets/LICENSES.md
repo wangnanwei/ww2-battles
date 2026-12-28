@@ -37,3 +37,4 @@
 | `battles/luodian_1937/map3d/ground_far.webp`、`height.bin`（罗店3D样板的远景地面和地面高低） | 由 `tools/map3d/make.py` 从上面已画好的罗店战场画面（`battles/luodian_1937/map/` 的清晰瓦片和 `water.png`）缩小、计算得到；地面的起伏是代码算的示意，不是实测地形 | 本项目自制 |
 | 罗店3D样板里的所有立体模型（兵、房子、庙、树、竹子、柳树、柏树、桑树、坟、草垛、船、院墙、石桥、沙袋、旗杆）、水面、旗子飘动、硝烟火光 | 本项目用代码在游戏里现做，`scripts/ui/view3d/`（`meshes_3d.gd` 和三个 `.gdshader`）；没有下载任何外部模型或图片；旗子用的是上面已有的 `assets/flag_cn.png`、`flag_jp.png` | 本项目自制 |
 | `scripts/ui/view3d/men_3d.gd`、`men3d.gdshader`（3D样板里的兵：身子、脸、各军的帽子和装备、枪、动作） | 本项目用代码做，没有下载任何模型或动作 | 本项目自制 |
+| 菜单、按钮、面板的作战地图样式（旧纸的纹理、墨线双边框、红蓝色铅笔的标记、红色印章框、设置里的勾选框）、主菜单的地图图框和方格编号、图例，战场上的黄昏、拂晓、雨夜远处闪光 | 本项目在游戏里用代码现画：`scripts/ui/look.gd`（纸纹用 Godot 自带的噪声生成）、`scripts/ui/map_sheet.gd`、`scripts/staff_map.gdshader`、`scripts/sky.gdshader`、`scripts/ui/day_light.gd`；没有新的图片文件，字体仍是上面的思源宋体 | 本项目自制 |

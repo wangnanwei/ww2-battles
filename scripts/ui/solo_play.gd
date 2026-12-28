@@ -51,14 +51,14 @@ static func unit_line(bm: BattleScreen, u: BattleUnit) -> String:
 	if bm.friend == null or u == null or u.side != BattleState.PLAYER:
 		return ""
 	if bm.friend.own.has(u.id):
-		return "\n[color=#c9a24a]你的部队[/color]　%s的一部分，听你的命令。" % (bm.camp as Solo).info["name"]
-	return "\n[color=#8fb7d6]友军[/color]　由电脑指挥，在你结束回合以后行动，大致按当年的打法。可以看，不能下命令。"
+		return "\n[color=#6b440c]你的部队[/color]　%s的一部分，听你的命令。" % (bm.camp as Solo).info["name"]
+	return "\n[color=#1b467a]友军[/color]　由电脑指挥，在你结束回合以后行动，大致按当年的打法。可以看，不能下命令。"
 
 
 ## For the first day's card: which division the player leads here, and when the rest of it arrives.
 static func intro(bm: BattleScreen) -> String:
 	var c := bm.camp as Solo
-	var t := "\n\n[color=#c9a24a]单支部队：你指挥%s（%s）[/color]\n" % [c.info["name"], c.info["chief"]]
+	var t := "\n\n[color=#6b440c]单支部队：你指挥%s（%s）[/color]\n" % [c.info["name"], c.info["chief"]]
 	var names: Array[String] = []
 	var late: Array[String] = []
 	for id: String in c.own(bm.state.battle):

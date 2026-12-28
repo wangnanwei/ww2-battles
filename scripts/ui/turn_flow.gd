@@ -282,7 +282,7 @@ class AskBox extends PanelContainer:
 		flow = p_flow
 		id = p_id
 		theme = Look.theme()
-		add_theme_stylebox_override("panel", Look.box(Color(0.1, 0.095, 0.085, 0.94), Color("8f7b45"), 8))
+		add_theme_stylebox_override("panel", Look.slip(10))
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
 		add_child(h)

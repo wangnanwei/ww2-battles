@@ -39,8 +39,8 @@ func _init(p_state: BattleState = null) -> void:
 		if int(_d["days"][i]["date"]) <= now:
 			day = i
 	_today = day if state else -1
-	var bg := ColorRect.new()
-	bg.color = Look.INK
+	var bg := Panel.new()            # a big map sheet; the map itself is drawn inside it
+	bg.add_theme_stylebox_override("panel", Look.sheet(8))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var all := HBoxContainer.new()
@@ -89,7 +89,7 @@ func _init(p_state: BattleState = null) -> void:
 	right.custom_minimum_size.x = SIDE
 	right.add_theme_constant_override("separation", 12)
 	all.add_child(right)
-	right.add_child(Look.text(Label.new(), "战区全图", 36))
+	right.add_child(Look.stamp(Label.new(), "战区全图", 36))
 	Look.rich(_text, 20, false)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.add_theme_constant_override("line_separation", 5)
@@ -219,10 +219,10 @@ func _tell() -> void:
 	buttons["lost"].text = _loss().get("button", "")
 	var d: Dictionary = _d["days"][day]
 	var from: Dictionary = _loss() if _lost else d
-	var t := "[font_size=27][color=#c9a24a]%s[/color][/font_size]\n\n%s\n" % [_loss()["title"] if _lost else d["name"] + "　" + d["title"], from["text"]]
+	var t := "[font_size=27][color=#6b440c]%s[/color][/font_size]\n\n%s\n" % [_loss()["title"] if _lost else d["name"] + "　" + d["title"], from["text"]]
 	if _live() and not _lost:
-		t += "\n[color=#8fb7d6]小方块是你这一局里部队现在的位置，数字是兵力。其余各师按史料画。[/color]\n"
-	t += "\n[font_size=15][color=#8f866f]来源：\n"
+		t += "\n[color=#1b467a]小方块是你这一局里部队现在的位置，数字是兵力。其余各师按史料画。[/color]\n"
+	t += "\n[font_size=15][color=#5d4f37]来源：\n"
 	for n: float in from["sources"]:
 		var s: Array = _d["sources"][int(n) - 1]
 		t += "[url=%s]%s[/url]%s\n" % [s[1], s[0], "（%s）" % s[2] if s[2] != "" else ""]

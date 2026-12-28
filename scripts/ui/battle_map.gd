@@ -5,9 +5,7 @@ extends Node2D
 signal stepped(what: String)     ## something happened that a guide may wait for: a button, an action, a turn
 
 const MODELS_FROM := 0.30       ## below this zoom small signs replace the models
-const NIGHT := Color(0.50, 0.57, 0.80)        ## moonlit blue, darker than the day
-const NIGHT_UNITS := Color(1.62, 1.5, 1.18)    ## counters stay as readable in the dark as before: about the same light as with the old night
-const WET := Color(0.86, 0.88, 0.91)           ## a rainy day: the ground is darker and the light softer
+const NIGHT := DayLight.NIGHT    ## moonlit blue; day, night, dusk and dawn are in scripts/ui/day_light.gd
 
 var state: BattleState
 var map: HexMap
@@ -19,6 +17,7 @@ var traces := Traces.new()
 var land := LandFx.new()        ## water that glints, wet ground in the rain: scripts/ui/land_fx.gd
 var ruins := Ruins.new()        ## houses wrecked where the fighting was: scripts/ui/ruins.gd
 var weather := Weather.new()    ## rain on the days the history gives rain: scripts/ui/weather.gd
+var light := DayLight.new()     ## day and night, dusk and dawn, the rainy night: scripts/ui/day_light.gd
 var camps := Camps.new()        ## trenches, tents and fires where units hold their ground: scripts/ui/camps.gd
 var units := UnitLayer.new()
 var cam := MapCamera.new()
@@ -106,6 +105,7 @@ func _ready() -> void:
 	var under := Node2D.new()
 	_world.add_child(under)
 	_world.add_child(_hq)
+	_world.add_child(light)          # the low sun lies over the land, under the counters
 	units.setup(state, font)
 	_world.add_child(units)
 	weather.motion = settings.motion
@@ -130,6 +130,12 @@ func _ready() -> void:
 	hud.layer = 3
 	hud.setup(state, font, settings)
 	add_child(hud)
+	light.world = _world
+	light.units = units
+	light.weather = weather
+	light.hud = hud
+	light.motion = settings.motion
+	light.flashes = settings.flashes
 	hud.pressed.connect(_on_button)
 	hud.held = flow.held
 	hud.left_count = func() -> int: return flow.left(self).size()
@@ -139,6 +145,8 @@ func _ready() -> void:
 		traces.flashes = settings.flashes
 		land.motion = settings.motion
 		weather.motion = settings.motion
+		light.motion = settings.motion
+		light.flashes = settings.flashes
 		settings.save())
 	cam.map_size = map.size
 	cam.panel = Hud.WIDTH
@@ -207,11 +215,7 @@ func _refresh() -> void:
 	var rain := rain_now()
 	land.set_weather(rain, night)
 	weather.set_weather(rain, night, 0.42 if rain >= 1.0 else 0.18)
-	var light := NIGHT if night else Color.WHITE
-	if rain > 0.0:
-		light *= Color.WHITE.lerp(WET, rain)
-	create_tween().tween_property(_world, "modulate", light, 0.5)
-	units.modulate = NIGHT_UNITS if night else Color.WHITE
+	light.set_time(night, rain)
 	hud.update(_selected(), _mode == "guns")
 	over.queue_redraw()
 	SoundDesk.of(get_tree()).play("menu" if state.phase == BattleState.Phase.OVER else "night" if night else _day_piece())
@@ -229,6 +233,7 @@ func rain_now() -> float:
 func _on_view() -> void:
 	ground.show_view(cam.visible_rect(), cam.zoom.x)
 	weather.show_view(cam.visible_rect())
+	light.show_view(cam.visible_rect())
 	units.set_models_visible(cam.zoom.x >= MODELS_FROM)
 	if _asked_cell != HexMap.NONE:       # the forecast stays beside its target
 		hud.place_ask(_cell_on_screen(_asked_cell))
@@ -384,24 +389,24 @@ func _span(a: Array) -> String:
 func _ask_attack(u: BattleUnit, o: BattleUnit) -> void:
 	var f := state.forecast(u, o)
 	var t := "[font_size=21]%s 进攻 %s[/font_size]\n" % [u.name, o.name]
-	t += "预计敌军损失　[color=#e8a090]%s[/color]（现有%d）\n" % [_span(f["hit"]), o.strength]
-	t += "预计我军损失　[color=#8fb7d6]%s[/color]（现有%d）" % [_span(f["back"]), u.strength]
+	t += "预计敌军损失　[color=#98281a]%s[/color]（现有%d）\n" % [_span(f["hit"]), o.strength]
+	t += "预计我军损失　[color=#1b467a]%s[/color]（现有%d）" % [_span(f["back"]), u.strength]
 	var w := state.fort_for(o.cell, o.side)
 	var raid := state is FieldState and (state as FieldState).is_raid(u)
 	if not w.is_empty():
 		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
 		if not raid:
-			t += "\n[color=#b8aa84]工事没破，守军受到的伤害减半%s。[/color]" % ("，也不会被消灭" if w["kind"] == "fort" else "")
+			t += "\n[color=#4f412a]工事没破，守军受到的伤害减半%s。[/color]" % ("，也不会被消灭" if w["kind"] == "fort" else "")
 	if raid:
-		t += "\n[color=#8fb7d6]夜袭：敌人的工事不起作用，地形掩护减半，我军挨的还击也减半。[/color]"
+		t += "\n[color=#1b467a]夜袭：敌人的工事不起作用，地形掩护减半，我军挨的还击也减半。[/color]"
 	if o.fresh:
-		t += "\n[color=#8fb7d6]敌人刚上岸，立足未稳，损失增加一半。[/color]"
+		t += "\n[color=#1b467a]敌人刚上岸，立足未稳，损失增加一半。[/color]"
 	if state is CreekState and o.is_vehicle():
-		t += "\n[color=#d9a441]步兵用集束手榴弹打战车：伤害加倍，自己的损失也加倍。[/color]"
+		t += "\n[color=#80380a]步兵用集束手榴弹打战车：伤害加倍，自己的损失也加倍。[/color]"
 	if state is CreekState and (state as CreekState).pushing():
-		t += "\n[color=#8fb7d6]总反攻：这个目标这一回合已经被打了 %d 次，每打一次，下一次伤害增加%d%%（最多算%d次）。[/color]" % [(state as CreekState)._blows.get(o.id, 0), roundi((state as CreekState).push_share() * 100), int(state._rules["field"]["offensive"]["most"])]
+		t += "\n[color=#1b467a]总反攻：这个目标这一回合已经被打了 %d 次，每打一次，下一次伤害增加%d%%（最多算%d次）。[/color]" % [(state as CreekState)._blows.get(o.id, 0), roundi((state as CreekState).push_share() * 100), int(state._rules["field"]["offensive"]["most"])]
 	if u.is_vehicle() and not state.infantry_beside(u.cell, u.side, u):
-		t += "\n[color=#d9a441]战车旁边没有步兵，损失会增加一半。[/color]"
+		t += "\n[color=#80380a]战车旁边没有步兵，损失会增加一半。[/color]"
 	_ask(o.cell, t, "进攻", func() -> void: _do(state.attack(u, o), u))
 
 
@@ -410,11 +415,11 @@ func _ask_guns(c: Vector2i) -> void:
 	var o := state.unit_at(c)
 	var t := "[font_size=21]重炮轰击%s[/font_size]" % (" " + o.name if o else "工事")
 	if o:
-		t += "\n预计敌军损失　[color=#e8a090]%s[/color]（现有%d）" % [_span(f["hit"]), o.strength]
+		t += "\n预计敌军损失　[color=#98281a]%s[/color]（现有%d）" % [_span(f["hit"]), o.strength]
 	var w := state.fort_for(c, BattleState.ENEMY)
 	if not w.is_empty():
 		t += "\n工事损失　%s（现有%d）" % [_span(f["fort"]), w["hp"]]
-	t += "\n[color=#b8aa84]有步兵在旁边观察，打得准。[/color]" if f["observed"] else "\n[color=#d9a441]旁边没有步兵观察，伤害减半%s。[/color]" % ("，几乎打不动工事" if not w.is_empty() else "")
+	t += "\n[color=#4f412a]有步兵在旁边观察，打得准。[/color]" if f["observed"] else "\n[color=#80380a]旁边没有步兵观察，伤害减半%s。[/color]" % ("，几乎打不动工事" if not w.is_empty() else "")
 	_ask(c, t, "开火", func() -> void: _do(state.fire_guns(c), _selected()))
 
 
@@ -739,9 +744,9 @@ func _choose(mode: String, cells: Array[Vector2i]) -> void:
 		over.marks[c] = "hit" if mode in ["guns", "storm", "raid"] else "work"
 	hud.update(_selected(), mode == "guns")
 	stepped.emit("mode")
-	hud.describe({"fall": "[color=#b8aa84]点旁边的一个虚线格，边打边退过去。每个部队一天只能用一次。[/color]", "blow": "[color=#b8aa84]点旁边的一座桥%s，把它毁掉。上面不能有人。我军自己也过不去了。[/color]" % ("或渡口" if state is RetreatState else ""), "guns": "[color=#b8aa84]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
-		"lay": "[color=#b8aa84]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#b8aa84]点旁边的地雷，把它排除。[/color]",
-		"regroup": "[color=#b8aa84]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}.get(mode, TacticsUI.hint(mode)))
+	hud.describe({"fall": "[color=#4f412a]点旁边的一个虚线格，边打边退过去。每个部队一天只能用一次。[/color]", "blow": "[color=#4f412a]点旁边的一座桥%s，把它毁掉。上面不能有人。我军自己也过不去了。[/color]" % ("或渡口" if state is RetreatState else ""), "guns": "[color=#4f412a]点一个带准星的目标，先看预计损失，再决定开不开火。\n有中国步兵在目标旁边观察才打得准。[/color]",
+		"lay": "[color=#4f412a]点旁边的一个虚线格埋地雷。日军看不到。[/color]", "sweep": "[color=#4f412a]点旁边的地雷，把它排除。[/color]",
+		"regroup": "[color=#4f412a]点一个虚线格，把部队调过去。可以去%s。调动以后，这一回合不能再行动。[/color]" % state.texts.get("regroup", "西边、南边的集结地，也可以去镇外防线附近")}.get(mode, TacticsUI.hint(mode)))
 	over.queue_redraw()
 
 
@@ -856,26 +861,26 @@ func _show_day(come: Array[BattleUnit], gone: Array[BattleUnit] = []) -> void:
 	var t := ""
 	var rest: Dictionary = state.texts.get("pause", {})
 	if not rest.is_empty() and state is FieldState and (state as FieldState).after_pause():
-		t = "[font_size=30]%s[/font_size]\n\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]\n\n[color=#c9a24a]休整[/color]　%s\n\n" % [rest["title"], rest["text"], rest["source"], rest["game"]]
+		t = "[font_size=30]%s[/font_size]\n\n%s\n[font_size=15][color=#5d4f37]来源：%s[/color][/font_size]\n\n[color=#6b440c]休整[/color]　%s\n\n" % [rest["title"], rest["text"], rest["source"], rest["game"]]
 	t += DayPicture.bbcode(DayPicture.find(state.battle, state.date(), state.is_night()), 606)
 	t += "[font_size=30]%s[/font_size]" % state.date_text()
 	if d.get("weather", "") != "":
-		t += "　[color=#b8aa84]天气：%s[/color]" % d["weather"]
-	t += "\n\n[color=#b8aa84]历史上的这一天[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
+		t += "　[color=#4f412a]天气：%s[/color]" % d["weather"]
+	t += "\n\n[color=#4f412a]历史上的这一天[/color]\n%s\n[font_size=15][color=#5d4f37]来源：%s[/color][/font_size]" % [d["text"], d["source"]]
 	if state.is_hypothesis() and state.turn == 1:
-		t += "\n\n[color=#c9a24a]【历史假设】[/color]" + state.texts["first_day"][state.variant["id"]]
+		t += "\n\n[color=#6b440c]【历史假设】[/color]" + state.texts["first_day"][state.variant["id"]]
 	if camp is Solo and state.turn == 1:
 		t += SoloPlay.intro(self)
 	if camp and state.turn == 1 and not over.vets.is_empty():
-		t += "\n\n[color=#c9a24a]从前面几场带来的部队[/color]"
+		t += "\n\n[color=#6b440c]从前面几场带来的部队[/color]"
 		for line: String in _vet_lines():
 			t += "\n" + line
 	if not come.is_empty():
-		t += "\n\n[color=#c9a24a]到达战场[/color]"
+		t += "\n\n[color=#6b440c]到达战场[/color]"
 		for u in come:
 			t += "\n%s　%s%s" % ["中国军队" if u.side == "CN" else "日军", u.full, "，在江边上岸" if u.fresh else ""]
 	if not gone.is_empty():
-		t += "\n\n" + Stories.farewell(stories, gone).replace("[font_size=30]退出战场[/font_size]", "[color=#c9a24a]退出战场[/color]")
+		t += "\n\n" + Stories.farewell(stories, gone).replace("[font_size=30]退出战场[/font_size]", "[color=#6b440c]退出战场[/color]")
 	hud.show_card(t)
 
 
@@ -1076,24 +1081,24 @@ func _hint() -> String:
 	match state.phase:
 		BattleState.Phase.DEPLOY:
 			if hud.only_map():
-				return "[color=#b8aa84]点一个格子，看它的地形。[/color]"
+				return "[color=#4f412a]点一个格子，看它的地形。[/color]"
 			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
-				return "[color=#b8aa84]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
-			return "[color=#b8aa84]%s可以直接开始，也可以先调整。[/color]" % state.texts["deploy"][state.variant["id"]]
+				return "[color=#4f412a]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
+			return "[color=#4f412a]%s可以直接开始，也可以先调整。[/color]" % state.texts["deploy"][state.variant["id"]]
 		BattleState.Phase.ENEMY:
-			return "[color=#b8aa84]日军正在行动。[/color]"
+			return "[color=#4f412a]日军正在行动。[/color]"
 		BattleState.Phase.OVER:
-			return "[color=#b8aa84]本章已经结束。点“看结算”可以再看结果。[/color]"
-	return "[color=#b8aa84]左键点一个中国部队选中它，再用右键点格子下命令。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
+			return "[color=#4f412a]本章已经结束。点“看结算”可以再看结果。[/color]"
+	return "[color=#4f412a]左键点一个中国部队选中它，再用右键点格子下命令。圆点：能走到。方块：走到后必须停下。准星：可以进攻。[/color]"
 
 
 func _fort_text(c: Vector2i) -> String:
 	var f: Dictionary = state.forts.get(c, {})
-	return "" if f.is_empty() else "\n[color=#b8aa84]%s[/color]　工事 %d / %d%s" % [f["name"], f["hp"], f["max"], "，已打破" if f["hp"] <= 0 else ""]
+	return "" if f.is_empty() else "\n[color=#4f412a]%s[/color]　工事 %d / %d%s" % [f["name"], f["hp"], f["max"], "，已打破" if f["hp"] <= 0 else ""]
 
 
 func _unit_text(u: BattleUnit) -> String:
-	var t := "[font_size=22]%s[/font_size]　[color=#b8aa84]%s[/color]\n" % [u.name, u.full]
+	var t := "[font_size=22]%s[/font_size]　[color=#4f412a]%s[/color]\n" % [u.name, u.full]
 	t += "%s　兵力 %d" % [u.kind_name(), u.strength]
 	if u.side == BattleState.PLAYER and state.phase == BattleState.Phase.PLAY:
 		t += "　移动 %d / %d%s" % [u.left, state.full_move(u), "　已行动" if u.acted else ""]
@@ -1103,9 +1108,9 @@ func _unit_text(u: BattleUnit) -> String:
 	if u.side == BattleState.PLAYER:          # who led it on this day: scripts/ui/portraits.gd
 		t += Portraits.unit_text(state.battle, u.id, u.name, state.date())
 	if u.tired:
-		t += "\n[color=#d9a441]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
+		t += "\n[color=#80380a]太疲惫，不能进攻。离开敌军，原地休整一回合。[/color]"
 	var d := state.terrain(u.cell)
-	t += "\n[color=#b8aa84]地形[/color]　%s，减伤 %d%%" % [d["name"], d["cover"]]
+	t += "\n[color=#4f412a]地形[/color]　%s，减伤 %d%%" % [d["name"], d["cover"]]
 	if over.vets.has(u.id):
 		t += "\n" + _vet_line(u.id)
 	if state is FieldState and state.phase != BattleState.Phase.DEPLOY:
@@ -1113,10 +1118,10 @@ func _unit_text(u: BattleUnit) -> String:
 	t += _fort_text(u.cell)
 	var chose := state.choices.unit_note(state, u)
 	if chose != "":
-		t += "\n[color=#c9a24a]%s[/color]" % chose
+		t += "\n[color=#6b440c]%s[/color]" % chose
 	if u.side == BattleState.PLAYER and state.in_ship_range(u.cell):
-		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
-	t += "\n[font_size=15][color=#8f866f]%s【%s】[/color][/font_size]" % [u.note, u.tag]
+		t += "\n[color=#80380a]在日军舰炮射程内[/color]"
+	t += "\n[font_size=15][color=#5d4f37]%s【%s】[/color][/font_size]" % [u.note, u.tag]
 	return t + Stories.text(stories, u, 16)
 
 
@@ -1124,16 +1129,16 @@ func _unit_text(u: BattleUnit) -> String:
 func _army_text(u: BattleUnit) -> String:
 	if u.army_name == "":
 		return ""
-	var t := "\n[color=#c9a24a]%s[/color]" % u.army_name
+	var t := "\n[color=#6b440c]%s[/color]" % u.army_name
 	if u.good != "":
-		t += "　[color=#8fb7d6]擅长[/color] %s" % u.good
+		t += "　[color=#1b467a]擅长[/color] %s" % u.good
 	if u.weak != "":
-		t += "　[color=#d9a441]弱点[/color] %s" % u.weak
+		t += "　[color=#80380a]弱点[/color] %s" % u.weak
 	if u.side == BattleState.PLAYER:
 		var dots := func(n: int) -> String: return "●".repeat(n) + "○".repeat(3 - n)
 		t += "\n[font_size=16]火力 %s　防守 %s　夜战 %s[/font_size]" % [dots.call(u.fire), dots.call(u.hold), dots.call(u.night)]
 	if u.why != "":
-		t += "\n[font_size=14][color=#8f866f]%s[/color][/font_size]" % u.why
+		t += "\n[font_size=14][color=#5d4f37]%s[/color][/font_size]" % u.why
 	return t
 
 
@@ -1142,26 +1147,26 @@ func _cell_text(c: Vector2i, p: Dictionary) -> String:
 		p = map.place_in(c)
 	var t := ""
 	if not p.is_empty():
-		t += "[font_size=22]%s[/font_size]\n%s[color=#c9a24a]【%s】[/color]\n" % [p["name"], p["note"], p["tag"]]
+		t += "[font_size=22]%s[/font_size]\n%s[color=#6b440c]【%s】[/color]\n" % [p["name"], p["note"], p["tag"]]
 		if p["level"] == 0:
 			return t
 	var d := state.terrain(c)
-	t += "[color=#b8aa84]地形[/color]　%s\n" % d["name"]
+	t += "[color=#4f412a]地形[/color]　%s\n" % d["name"]
 	if d["infantry"] == 0:
 		return t + "部队不能进入" + ("" if d["shell"] else "，也不能炮击")
-	t += "[color=#b8aa84]步兵移动[/color] %d　[color=#b8aa84]战车移动[/color] %s　[color=#b8aa84]减伤[/color] %d%%" % [d["infantry"], str(d["vehicle"]) if d["vehicle"] > 0 else "不能进入", d["cover"]]
+	t += "[color=#4f412a]步兵移动[/color] %d　[color=#4f412a]战车移动[/color] %s　[color=#4f412a]减伤[/color] %d%%" % [d["infantry"], str(d["vehicle"]) if d["vehicle"] > 0 else "不能进入", d["cover"]]
 	t += _fort_text(c)
 	if state is RetreatState and (state as RetreatState).is_bridge(c):
 		var r := state as RetreatState
-		t += "\n[color=#8fb7d6]这一回合已经过了 %d 支纵队，最多 %d 支[/color]" % [r.bridge_use(c), int(r._f["column"]["bridge"])]
+		t += "\n[color=#1b467a]这一回合已经过了 %d 支纵队，最多 %d 支[/color]" % [r.bridge_use(c), int(r._f["column"]["bridge"])]
 	if state is FieldState and not hud.only_map():
 		var f := state as FieldState
 		if f.is_town(c):
-			t += "\n[color=#d9a441]镇里不能挖战壕，挨飞机和炮弹时，损失是镇外的两倍多[/color]"
+			t += "\n[color=#80380a]镇里不能挖战壕，挨飞机和炮弹时，损失是镇外的两倍多[/color]"
 		elif f.is_camp(c):
-			t += "\n[color=#8fb7d6]集结地：不动时恢复2点，每回合最多3个部队[/color]"
+			t += "\n[color=#1b467a]集结地：不动时恢复2点，每回合最多3个部队[/color]"
 	if state.in_ship_range(c):
-		t += "\n[color=#d9a441]在日军舰炮射程内[/color]"
+		t += "\n[color=#80380a]在日军舰炮射程内[/color]"
 	return t
 
 
@@ -1170,23 +1175,23 @@ func _field_text(u: BattleUnit) -> String:
 	var f := state as FieldState
 	var t := ""
 	if u.fresh:
-		t += "\n[color=#8fb7d6]刚上岸，立足未稳，这一回合受到的伤害增加一半[/color]"
+		t += "\n[color=#1b467a]刚上岸，立足未稳，这一回合受到的伤害增加一半[/color]"
 	if u in f.cut_off(u.side):
-		t += "\n[color=#d9a441]后路被切断，不能恢复兵力[/color]"
+		t += "\n[color=#80380a]后路被切断，不能恢复兵力[/color]"
 	elif u.side == BattleState.PLAYER and u.strength < u.full_strength and state is RetreatState:
-		t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点[/color]"
+		t += "\n[color=#4f412a]离敌人2格以外，不动就恢复1点[/color]"
 	elif u.side == BattleState.PLAYER and u.strength < u.full_strength:
 		if f.is_camp(u.cell):
-			t += "\n[color=#8fb7d6]在集结地，不动就恢复2点（每回合最多3个部队）[/color]"
+			t += "\n[color=#1b467a]在集结地，不动就恢复2点（每回合最多3个部队）[/color]"
 		elif not state.near_enemy(u.cell, u.side):
-			t += "\n[color=#b8aa84]离敌人2格以外，不动就恢复1点；到集结地恢复2点[/color]"
+			t += "\n[color=#4f412a]离敌人2格以外，不动就恢复1点；到集结地恢复2点[/color]"
 	if state is RetreatState:
 		return t + _retreat_text(u)
 	if state is CreekState and (state as CreekState).may_leave(u) and (state as CreekState).withdrawing():
 		var e := (state as CreekState).exit_at(u.cell)
-		t += "\n[color=#8fb7d6]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，兵力少的先走[/color]" % [e["name"], int(e["limit"])]
+		t += "\n[color=#1b467a]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，兵力少的先走[/color]" % [e["name"], int(e["limit"])]
 	if u.side == BattleState.PLAYER and f.is_town(u.cell):
-		t += "\n[color=#d9a441]在镇里：不能挖战壕，挨炸时损失是镇外的两倍多[/color]"
+		t += "\n[color=#80380a]在镇里：不能挖战壕，挨炸时损失是镇外的两倍多[/color]"
 	return t
 
 
@@ -1196,16 +1201,16 @@ func _retreat_text(u: BattleUnit) -> String:
 	var t := ""
 	if r.is_main(u):
 		if not r.ordered(u):
-			t += "\n[color=#d9a441]大部队。还没有接到撤退命令，不能动[/color]"
+			t += "\n[color=#80380a]大部队。还没有接到撤退命令，不能动[/color]"
 		else:
-			t += "\n[color=#8fb7d6]大部队：不能进攻。不能穿过别的部队；离开公路、大路，每格多花1点；在路上挨飞机炸，损失更大[/color]"
+			t += "\n[color=#1b467a]大部队：不能进攻。不能穿过别的部队；离开公路、大路，每格多花1点；在路上挨飞机炸，损失更大[/color]"
 	elif r.falling.has(u.id):
-		t += "\n[color=#8fb7d6]正在边打边退，受到的伤害减半[/color]"
+		t += "\n[color=#1b467a]正在边打边退，受到的伤害减半[/color]"
 	if r.slowed.has(u.id):
-		t += "\n[color=#8fb7d6]被拖住了，下一回合移动力减半[/color]"
+		t += "\n[color=#1b467a]被拖住了，下一回合移动力减半[/color]"
 	if r.may_leave(u):
 		var e := r.exit_at(u.cell)
-		t += "\n[color=#8fb7d6]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，大部队先走[/color]" % [e["name"], int(e["limit"])]
+		t += "\n[color=#1b467a]在撤退口“%s”：结束回合时撤走，每回合最多撤%d个，大部队先走[/color]" % [e["name"], int(e["limit"])]
 	return t
 
 
@@ -1243,7 +1248,7 @@ func _vet_line(id: String) -> String:
 		if id in f["units"][state.battle]:
 			var b := camp.before(f, state.battle)
 			var n := int(state.veterans.get(id, 0))
-			return "[color=#c9a24a]老部队[/color]　%s在%s%s；这一场兵力%s" % [f["name"], camp.short[b["battle"]], camp.deeds_line(b), "不变" if n == 0 else "%+d" % n]
+			return "[color=#6b440c]老部队[/color]　%s在%s%s；这一场兵力%s" % [f["name"], camp.short[b["battle"]], camp.deeds_line(b), "不变" if n == 0 else "%+d" % n]
 	return ""
 
 

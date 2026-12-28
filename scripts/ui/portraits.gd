@@ -236,10 +236,10 @@ static func card(who: Dictionary, post: Dictionary, size := Vector2(92, 115), fs
 	if tex:
 		t += "[img=%dx%d]%s[/img]" % [size.x, size.y, img_path(id)]
 	t += "[/cell][cell expand=1]"
-	t += "[font_size=%d][color=#efe6cf]%s[/color][/font_size]\n[color=#b8aa84]%s[/color]" % [fs + 4, who["name"], _safe(post["post"])]
+	t += "[font_size=%d][color=#2a2318]%s[/color][/font_size]\n[color=#4f412a]%s[/color]" % [fs + 4, who["name"], _safe(post["post"])]
 	t += "\n[font_size=%d]%s[/font_size]" % [fs - 1, _safe(who["line"])]
-	t += "\n[font_size=%d][color=#c9a24a]%s[/color][/font_size]" % [fs - 4, _safe(caption(id))]
-	t += "\n[font_size=%d][color=#8f866f]来源：%s【%s】[/color][/font_size]" % [fs - 4, _safe(who["src"]), post.get("tag", who["tag"])]
+	t += "\n[font_size=%d][color=#6b440c]%s[/color][/font_size]" % [fs - 4, _safe(caption(id))]
+	t += "\n[font_size=%d][color=#5d4f37]来源：%s【%s】[/color][/font_size]" % [fs - 4, _safe(who["src"]), post.get("tag", who["tag"])]
 	return t + "[/cell][/table]"
 
 
@@ -253,7 +253,7 @@ static func unit_text(battle: String, unit: String, unit_name: String, date: int
 	for a: Dictionary in f["above"]:
 		above.append("%s%s" % [a["post"]["post"], a["who"]["name"]])
 	if not above.is_empty():
-		t += "\n[font_size=14][color=#b8aa84]上级：%s[/color][/font_size]" % _safe("；".join(above))
+		t += "\n[font_size=14][color=#4f412a]上级：%s[/color][/font_size]" % _safe("；".join(above))
 	return t
 
 

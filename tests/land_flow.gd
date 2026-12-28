@@ -64,8 +64,9 @@ func _run() -> void:
 	# night over the burning town: moonlit blue, fires and flares brighter
 	st.turn += 1
 	s._refresh()
+	_expect(s.light._tween != null and s.light._tween.is_running() and not s.light.dawn, "天黑时先放一段黄昏")
 	s.traces._next_flare = 0.0
-	await _time(2.5)
+	await _time(3.5)          # the dusk plays first, then the moonlit night (scripts/ui/day_light.gd)
 	_expect(s.traces._light.modulate.r > 1.5, "夜里火光更亮")
 	_expect(s._world.modulate.b > s._world.modulate.r + 0.2, "夜里是月光的蓝色")
 	await _center(town, 0.7)
@@ -90,8 +91,20 @@ func _run() -> void:
 	st.turn += 1
 	s._refresh()
 	await _center(c2, 0.8)
-	await _time(1.5)
+	await _time(3.5)
 	await _shot("typhoon_3_night")
+	var m: Color = s._world.modulate
+	_expect(m.r < DayLight.NIGHT.r and m.b > m.r + 0.3, "台风的夜里更暗、更蓝")
+	var u: Color = m * s.units.modulate
+	_expect(absf(u.r - DayLight.NIGHT_UNITS.r) < 0.02 and absf(u.b - DayLight.NIGHT_UNITS.b) < 0.02, "雨夜里棋子和平常的夜里一样亮，看得清")
+	s.light.motion = false          # "reduce motion": no flashes in the stormy night
+	s.light._next_flash = 0.0
+	var lit := 0.0
+	for i in 6:
+		await _time(0.1)
+		lit = maxf(lit, s.light.flash)
+	_expect(lit == 0.0, "关掉动画以后，雨夜里没有远处的闪光")
+	s.light.motion = true
 	while st.date() < 817:
 		st.turn += 1
 	s._refresh()

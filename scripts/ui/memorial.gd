@@ -40,7 +40,7 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.offset_right = -beside if pass_side else 0.0
 	add_child(dim)
-	_area.theme = Look.theme()
+	_area.theme = Look.theme(true)
 	_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_area.offset_right = -beside
 	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -95,7 +95,7 @@ func _right() -> Control:
 			var line := HSeparator.new()
 			line.add_theme_stylebox_override("separator", _line())
 			_list.add_child(line)
-		var r := Look.rich(RichTextLabel.new(), 20)
+		var r := Look.rich(RichTextLabel.new(), 20, true, Look.PAPER)      # the memorial stays dark and quiet
 		r.custom_minimum_size.x = TEXT_W
 		r.add_theme_constant_override("line_separation", 6)
 		r.mouse_filter = Control.MOUSE_FILTER_PASS

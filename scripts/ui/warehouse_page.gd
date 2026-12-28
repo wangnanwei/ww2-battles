@@ -140,7 +140,7 @@ func _ready() -> void:
 	FrameMeter.watch(self)
 	_arrange()
 	_update()
-	_show("[font_size=32]%s[/font_size]\n[color=#b8aa84]%s[/color]\n\n%s\n\n[color=#c9a24a]怎么打[/color]\n%s" % [data["title"], data["sub"], data["intro"], data["how"]])
+	_show("[font_size=32]%s[/font_size]\n[color=#4f412a]%s[/color]\n\n%s\n\n[color=#6b440c]怎么打[/color]\n%s" % [data["title"], data["sub"], data["intro"], data["how"]])
 
 
 func _soldiers(cn: bool, car := false) -> Piece:
@@ -161,7 +161,7 @@ func _soldiers(cn: bool, car := false) -> Piece:
 
 # ---- panel
 
-func _label(to: Control, s: String, fs: int, col := Look.PAPER) -> Label:
+func _label(to: Control, s: String, fs: int, col := Look.TEXT) -> Label:
 	var l := Look.text(Label.new(), s, fs, col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	to.add_child(l)
@@ -181,18 +181,16 @@ func _panel(to: Node) -> void:
 	bg.theme = Look.theme()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	bg.offset_left = -PANEL
-	var st := Look.box(Color(0.1, 0.095, 0.085, 0.97), Look.EDGE, 18)
-	st.set_border_width_all(0)
-	st.border_width_left = 2
+	var st := Look.sheet(10)
 	bg.add_theme_stylebox_override("panel", st)
 	to.add_child(bg)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 9)
 	bg.add_child(box)
 	_title = _label(box, "", 29)
-	_sub = _label(box, "", 17, Look.DIM)
+	_sub = _label(box, "", 17, Look.SOFT)
 	_goals = Look.rich(RichTextLabel.new(), 15)
-	_goals.text = "[color=#c9a24a]星级目标[/color]\n" + "\n".join((data.get("goals", []) as Array).map(func(g: Dictionary) -> String: return "☆ " + g["text"]))
+	_goals.text = "[color=#6b440c]星级目标[/color]\n" + "\n".join((data.get("goals", []) as Array).map(func(g: Dictionary) -> String: return "☆ " + g["text"]))
 	_goals.visible = data.has("goals")
 	box.add_child(_goals)
 	box.add_child(HSeparator.new())
@@ -214,12 +212,12 @@ func _panel(to: Node) -> void:
 		if not busy:
 			_show("[font_size=28]怎么打[/font_size]\n\n" + data["how"]))
 	_button(row, "menu", "回主菜单", 36, _home)
-	_label(box, "这一段很短，不存档；最好的星级记在主菜单的“短关卡”里。", 14, Look.FAINT)
+	_label(box, "这一段很短，不存档；最好的星级记在主菜单的“短关卡”里。", 14, Look.PALE)
 
 
 func _card_box(to: Node) -> void:
 	_card.theme = Look.theme()
-	_card.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.EDGE, 28))
+	_card.add_theme_stylebox_override("panel", Look.sheet(20))
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_card.offset_left = -390 - PANEL * 0.5
 	_card.offset_right = 390 - PANEL * 0.5
@@ -276,11 +274,11 @@ func _ok() -> void:
 func _tell() -> void:
 	_told = state.turn
 	var t := state.now()
-	var s := "[font_size=30]%s[/font_size]\n\n[color=#b8aa84]历史上[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [t["date"], t["text"], t["source"]]
+	var s := "[font_size=30]%s[/font_size]\n\n[color=#4f412a]历史上[/color]\n%s\n[font_size=15][color=#5d4f37]来源：%s[/color][/font_size]" % [t["date"], t["text"], t["source"]]
 	if t.get("last", false) and data.has("withdraw"):
-		s += "\n\n[color=#c9a24a]撤退[/color]\n" + data["withdraw"]
+		s += "\n\n[color=#6b440c]撤退[/color]\n" + data["withdraw"]
 	elif t.get("last", false):
-		s += "\n\n[color=#c9a24a]最后一回合[/color]\n" + data["last_note"]
+		s += "\n\n[color=#6b440c]最后一回合[/color]\n" + data["last_note"]
 	if t.get("flag", false):
 		_flag.visible = true
 	if t.has("picture"):
@@ -299,7 +297,7 @@ func _update() -> void:
 		buttons[id].text = "  %s　兵力 %d　%s" % [u["name"], state.strength[id], state.names[state.post[id]] if state.strength[id] > 0 else "已失去战斗力"]
 		buttons[id].button_pressed = id == picked
 		buttons[id].disabled = busy or state.strength[id] <= 0 or state.result != ""
-	var s := "[color=#c9a24a]看到的日军[/color]"
+	var s := "[color=#6b440c]看到的日军[/color]"
 	for side in state.sides:
 		s += "\n%s　%s" % [state.names[side], state.seen(side)]
 	if t.get("armor", false):
@@ -311,7 +309,7 @@ func _update() -> void:
 	if t.get("dig", false):
 		s += "\n西边传来机器的声音，像在挖土。"
 	if picked != "":
-		s = "[color=#8fb7d6]点" + data.get("where", "楼上") + "的一个位置，把%s调过去。[/color]\n[font_size=15][color=#8f866f]%s[/color][/font_size]\n\n" % [_unit(picked)["name"], _unit(picked)["note"]] + s
+		s = "[color=#1b467a]点" + data.get("where", "楼上") + "的一个位置，把%s调过去。[/color]\n[font_size=15][color=#5d4f37]%s[/color][/font_size]\n\n" % [_unit(picked)["name"], _unit(picked)["note"]] + s
 	_info.text = s
 	buttons["end"].disabled = busy or state.result != ""
 	buttons["end"].text = "下令撤退" if state.is_last() and data.get("end", "cross") == "cross" else "结束回合"
@@ -413,7 +411,7 @@ func _end() -> void:
 			await _act(e, armor)
 	Engine.time_scale = 1.0
 	busy = false
-	_news.text = "[color=#c9a24a]上一回合[/color]\n" + "\n".join(lines)
+	_news.text = "[color=#6b440c]上一回合[/color]\n" + "\n".join(lines)
 	_arrange()
 	_update()
 	if state.result != "":
@@ -450,12 +448,12 @@ func _line(e: Dictionary) -> String:
 		"air":
 			return "日军飞机轰炸" + ("，" + n if n != "" else "，没有伤亡")
 		"dig":
-			return "楼里的人听出地道的方向，把它堵住了" if e["found"] else "[color=#e0b050]没人听到地道，西墙脚下被炸开[/color]"
+			return "楼里的人听出地道的方向，把它堵住了" if e["found"] else "[color=#80380a]没人听到地道，西墙脚下被炸开[/color]"
 		"repair":
 			return "%s把%s修好 %d 点" % [_unit(e["id"])["name"], state.names[e["side"]], e["n"]]
 		"cross":
 			return "%s过桥%s" % [_unit(e["id"])["name"], "，损失%d" % e["lost"][e["id"]] if not (e["lost"] as Dictionary).is_empty() else ""]
-	var t: String = "[color=#e0604a]%s被冲破，又把日军打了出去[/color]" % state.names[e["side"]] if e["broke"] else state.names[e["side"]] + "打退了日军"
+	var t: String = "[color=#98281a]%s被冲破，又把日军打了出去[/color]" % state.names[e["side"]] if e["broke"] else state.names[e["side"]] + "打退了日军"
 	return t + ("，" + n if n != "" else "")
 
 
@@ -596,7 +594,7 @@ func _finish(_was: Dictionary) -> void:
 	var w: Dictionary = data["ends"]
 	var held := state.result == "held"
 	var s := "[font_size=36]%s[/font_size]\n%s\n" % [w.get("held_title", "奉命撤出") if held else w.get("lost_title", "没有守住"), w["held"] if held else w["lost"]]
-	s += "\n[color=#c9a24a]你的战局[/color]\n"
+	s += "\n[color=#6b440c]你的战局[/color]\n"
 	s += ("守到%s，" if held else "在%s失守，") % state.now()["date"]
 	s += "守住了%d个回合，共%d个。剩下兵力 %d / %d，日军冲破 %d 次" % [state.held_turns(), data["turns"].size(), n, int(data["strength"]) * state.strength.size(), state.breaches]
 	if data.get("count_enemy", false):
@@ -610,10 +608,10 @@ func _finish(_was: Dictionary) -> void:
 		if data.get("count_enemy", false):
 			line += "，日军损失%d点" % int(state.enemy)
 		new_best = Stars.record(data["id"], met, line) and Stars.count(met) > int(before.get("stars", -1))
-		s += "\n[font_size=44][color=#e8c060]%s[/color][/font_size]%s\n" % [Stars.marks(Stars.count(met), goals.size()), "　[color=#8fb7d6]新的最好成绩[/color]" if new_best else ""]
+		s += "\n[font_size=44][color=#7a5000]%s[/color][/font_size]%s\n" % [Stars.marks(Stars.count(met), goals.size()), "　[color=#1b467a]新的最好成绩[/color]" if new_best else ""]
 		for i in goals.size():
-			s += "%s %s\n" % ["[color=#e8c060]★[/color]" if met[i] else "[color=#8f866f]☆[/color]", goals[i]["text"] if met[i] else "[color=#8f866f]%s（没有做到）[/color]" % goals[i]["text"]]
-	s += "\n[font_size=15][color=#8f866f]兵力点数和星级是游戏里的设定。按“历史上”看1937年真实的经过。[/color][/font_size]"
+			s += "%s %s\n" % ["[color=#7a5000]★[/color]" if met[i] else "[color=#5d4f37]☆[/color]", goals[i]["text"] if met[i] else "[color=#5d4f37]%s（没有做到）[/color]" % goals[i]["text"]]
+	s += "\n[font_size=15][color=#5d4f37]兵力点数和星级是游戏里的设定。按“历史上”看1937年真实的经过。[/color][/font_size]"
 	_result = s
 	SoundDesk.of(get_tree()).play("menu")
 	_show(s, true)
@@ -625,11 +623,11 @@ func _history_text() -> String:
 	var s := "[font_size=32]历史上[/font_size]\n\n"
 	if data.has("photo") and OldPhoto.has(data["photo"]):
 		s += OldPhoto.bbcode(data["photo"], 600)
-	s += "%s\n\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [w["history"], w["source"]]
+	s += "%s\n\n[font_size=15][color=#5d4f37]来源：%s[/color][/font_size]" % [w["history"], w["source"]]
 	for src: Array in w.get("sources", []):
-		s += "\n[font_size=14][color=#8fb7d6]%s[/color][/font_size]" % src[1]
+		s += "\n[font_size=14][color=#1b467a]%s[/color][/font_size]" % src[1]
 	if data["id"] == "sihang":
-		s += "\n[font_size=15][color=#8f866f]这一段不改变大场那一场的胜负。[/color][/font_size]"
+		s += "\n[font_size=15][color=#5d4f37]这一段不改变大场那一场的胜负。[/color][/font_size]"
 	return s
 
 

@@ -86,8 +86,7 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_area.add_child(center)
-	var st := Look.box(Color(0.075, 0.07, 0.062, 0.99), Look.EDGE, 30)
-	st.border_color = Color("8f7b45")
+	var st := Look.sheet(22)
 	_panel.add_theme_stylebox_override("panel", st)
 	_panel.modulate.a = 0.0
 	center.add_child(_panel)
@@ -115,9 +114,9 @@ func _rich(t: String, fs := 20) -> RichTextLabel:
 
 ## The question: what has happened, and the options with what each does in the game.
 func _ask() -> void:
-	_rich("[color=#c9a24a]战场抉择[/color]　[color=#b8aa84]1937年%s[/color]\n[font_size=30]%s[/font_size]" % [when, event["title"]])
-	_rich("%s\n[font_size=15][color=#8f866f]来源：%s[/color][/font_size]" % [event["text"], event["source"]])
-	_rich("[color=#b8aa84]你来决定。选了就不能改。[/color]", 17)
+	_rich("[color=#6b440c]战场抉择[/color]　[color=#4f412a]1937年%s[/color]\n[font_size=30]%s[/font_size]" % [when, event["title"]])
+	_rich("%s\n[font_size=15][color=#5d4f37]来源：%s[/color][/font_size]" % [event["text"], event["source"]])
+	_rich("[color=#4f412a]你来决定。选了就不能改。[/color]", 17)
 	var i := 0
 	for o: Dictionary in event["options"]:
 		i += 1
@@ -132,7 +131,7 @@ func _ask() -> void:
 		var r := Look.rich(RichTextLabel.new(), 16)
 		r.custom_minimum_size.x = TEXT_W
 		r.mouse_filter = Control.MOUSE_FILTER_PASS
-		r.text = "[color=#b8aa84]%s[/color]" % o["text"]
+		r.text = "[color=#4f412a]%s[/color]" % o["text"]
 		box.add_child(r)
 
 
@@ -148,23 +147,23 @@ func _pick(id: String) -> void:
 	var o := Choices.option(event, id)
 	var h: Dictionary = event["history"]
 	var real := Choices.historical(event)
-	_rich("[color=#c9a24a]战场抉择[/color]　[color=#b8aa84]1937年%s[/color]\n[font_size=30]%s[/font_size]" % [when, event["title"]])
-	var mine := "[color=#b8aa84]你的决定[/color]　%s\n[font_size=16][color=#b8aa84]%s[/color][/font_size]" % [o["name"], o["text"]]
+	_rich("[color=#6b440c]战场抉择[/color]　[color=#4f412a]1937年%s[/color]\n[font_size=30]%s[/font_size]" % [when, event["title"]])
+	var mine := "[color=#4f412a]你的决定[/color]　%s\n[font_size=16][color=#4f412a]%s[/color][/font_size]" % [o["name"], o["text"]]
 	if o.get("history", false):
-		mine += "\n[color=#8fb7d6]和1937年的决定一样。[/color]"
+		mine += "\n[color=#1b467a]和1937年的决定一样。[/color]"
 	else:
-		mine += "\n[color=#c9a24a]【历史假设】[/color]1937年不是这样做的。当时的决定是：%s。" % real["name"]
+		mine += "\n[color=#6b440c]【历史假设】[/color]1937年不是这样做的。当时的决定是：%s。" % real["name"]
 	_rich(mine)
 	var line := HSeparator.new()
 	var sl := StyleBoxLine.new()
-	sl.color = Color("4a4130")
+	sl.color = Color(Look.RULE, 0.5)
 	line.add_theme_stylebox_override("separator", sl)
 	_list.add_child(line)
-	_rich("[color=#c9a24a]1937年[/color]\n%s\n[font_size=15][color=#8f866f]来源：%s　【%s】[/color][/font_size]" % [h["text"], h["source"], h["tag"]])
+	_rich("[color=#6b440c]1937年[/color]\n%s\n[font_size=15][color=#5d4f37]来源：%s　【%s】[/color][/font_size]" % [h["text"], h["source"], h["tag"]])
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)
 	_list.add_child(foot)
-	var hint := Look.text(Label.new(), "点任意处，或按回车继续", 15, Look.FAINT)
+	var hint := Look.text(Label.new(), "点任意处，或按回车继续", 15, Look.PALE)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	foot.add_child(hint)

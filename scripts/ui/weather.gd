@@ -5,6 +5,7 @@ extends Node2D
 ## It lies over the units and under the panel. Only a picture: the rules never read it.
 
 var motion := true       ## the player's setting; without it the streaks stand still
+var flash := 0.0         ## a distant flash lights the rain for a moment (scripts/ui/day_light.gd)
 var _veil := ColorRect.new()
 var _rain := 0.0
 var _goal := 0.0
@@ -60,3 +61,4 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("rain", _rain)
 		m.set_shader_parameter("clock", _clock)
 		m.set_shader_parameter("night", _night)
+		m.set_shader_parameter("flash", flash)

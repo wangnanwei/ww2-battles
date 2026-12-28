@@ -78,25 +78,23 @@ func _panel() -> void:
 	bg.theme = Look.theme()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	bg.offset_left = -Hud.WIDTH
-	var st := Look.box(Color(0.1, 0.095, 0.085, 0.97), Look.EDGE, 18)
-	st.set_border_width_all(0)
-	st.border_width_left = 2
+	var st := Look.sheet(10)
 	bg.add_theme_stylebox_override("panel", st)
 	add_child(bg)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	bg.add_child(box)
 	box.add_child(Look.text(Label.new(), "历史经过", 29))
-	var t := Look.text(Label.new(), "%s　%s" % [Session.about()["name"], Session.about()["date"]], 17, Look.DIM)
+	var t := Look.text(Label.new(), "%s　%s" % [Session.about()["name"], Session.about()["date"]], 17, Look.SOFT)
 	box.add_child(t)
-	var why := Look.text(Label.new(), "按史料重演1937年的经过，不是对局。文字按史料；部队走的路线、站的位置和兵力增减是示意。", 15, Look.FAINT)
+	var why := Look.text(Label.new(), "按史料重演1937年的经过，不是对局。文字按史料；部队走的路线、站的位置和兵力增减是示意。", 15, Look.PALE)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = Hud.WIDTH - 40
 	box.add_child(why)
 	if bm.camp is Solo:            # single-division mode: the division was not in this battle
 		box.add_child(SoloPage.elsewhere_label(bm.camp as Solo, state.battle, Hud.WIDTH - 40))
 	box.add_child(HSeparator.new())
-	box.add_child(Look.text(_date, "", 22, Look.GOLD))
+	box.add_child(Look.text(_date, "", 22, Look.MARK))
 	_day_row.add_theme_constant_override("h_separation", 4)
 	_day_row.add_theme_constant_override("v_separation", 4)
 	box.add_child(_day_row)
@@ -122,7 +120,7 @@ func _panel() -> void:
 		inner.add_child(r)
 	_src.add_theme_font_size_override("normal_font_size", 15)
 	_info.add_theme_font_size_override("normal_font_size", 17)
-	box.add_child(Look.text(_where, "", 15, Look.FAINT))
+	box.add_child(Look.text(_where, "", 15, Look.PALE))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	box.add_child(row)
@@ -162,11 +160,11 @@ func _panel() -> void:
 		on.pressed.connect(func() -> void: SoloPage.passed(bm.camp as Solo, state.battle, bm.get_tree()))
 		box.add_child(on)
 		buttons["solo_next"] = on
-	var hint := Look.text(Label.new(), "空格暂停，→ 下一段，← 上一段。点地图上的部队，看它1937年的经历。", 14, Look.FAINT)
+	var hint := Look.text(Label.new(), "空格暂停，→ 下一段，← 上一段。点地图上的部队，看它1937年的经历。", 14, Look.PALE)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = Hud.WIDTH - 40
 	box.add_child(hint)
-	Look.text(_voice_note, "", 13, Look.FAINT)
+	Look.text(_voice_note, "", 13, Look.PALE)
 	_voice_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_voice_note.custom_minimum_size.x = Hud.WIDTH - 40
 	box.add_child(_voice_note)
@@ -191,8 +189,8 @@ func _subtitle() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	_sub.add_child(v)
-	v.add_child(Look.text(_sub_date, "", 17, Look.GOLD))
-	Look.text(_sub_text, "", 25)
+	v.add_child(Look.text(_sub_date, "", 17, Look.GOLD))      # the subtitles stay light on a dark band, as in a film
+	Look.text(_sub_text, "", 25, Look.PAPER)
 	_sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_text.custom_minimum_size.x = 1080
 	v.add_child(_sub_text)
@@ -208,8 +206,8 @@ func _show(s: Dictionary) -> void:
 	_sub.modulate.a = 0.0
 	create_tween().tween_property(_sub, "modulate:a", 1.0, 0.4)
 	var tag: String = s.get("tag", "史实")
-	_say.text = "%s[color=#c9a24a]【%s】[/color]" % [s.get("more", s["say"]), tag]
-	_src.text = "[color=#8f866f]来源：%s[/color]" % s["src"] if s.get("src", "") != "" else ""
+	_say.text = "%s[color=#6b440c]【%s】[/color]" % [s.get("more", s["say"]), tag]
+	_src.text = "[color=#5d4f37]来源：%s[/color]" % s["src"] if s.get("src", "") != "" else ""
 	_where.text = "第%d段，共%d段" % [at + 1, steps.size()]
 	photo.show_photo(s.get("photo", ""))
 	narr.fast = fast
@@ -289,7 +287,7 @@ func _finished() -> void:
 	if bm.camp is Solo:
 		_sub_text.text = "这一场到此为止。按右下角的“接着往下”，%s继续打下一场。" % (bm.camp as Solo).info["name"]
 	var after: Dictionary = Session.json("history.json")
-	_say.text = "[color=#c9a24a]%s[/color]\n%s" % [after.get("after_title", "后来"), after.get("after", "")]
+	_say.text = "[color=#6b440c]%s[/color]\n%s" % [after.get("after_title", "后来"), after.get("after", "")]
 	_src.text = ""
 	_where.text = "放完了"
 	photo.hide_now()

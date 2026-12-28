@@ -31,12 +31,12 @@ func _sheet(width: float, heading: String) -> VBoxContainer:
 	buttons.clear()
 	var p := PanelContainer.new()
 	p.custom_minimum_size = Vector2(width, 0)
-	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.97), Look.EDGE, 24))
+	p.add_theme_stylebox_override("panel", Look.sheet(16))
 	add_child(p)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 14)
 	p.add_child(_box)
-	_box.add_child(Look.text(Label.new(), heading, 36))
+	_box.add_child(Look.stamp(Label.new(), heading, 34))
 	return _box
 
 
@@ -60,7 +60,7 @@ func _rich(t: String, fs: int, w := 0.0) -> RichTextLabel:
 func _foot(note: String) -> HBoxContainer:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 14)
-	var l := Look.text(Label.new(), note, 17, Look.DIM)
+	var l := Look.text(Label.new(), note, 17, Look.SOFT)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(l)
@@ -84,7 +84,7 @@ func show_choice() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		v.add_child(row)
-		var l := Look.text(Label.new(), "正在进行：%s，%s" % [old.info["name"], _where(old)], 19, Look.GOLD)
+		var l := Look.text(Label.new(), "正在进行：%s，%s" % [old.info["name"], _where(old)], 19, Look.MARK)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		_right(_button(row, "solo_resume", "接着打%s" % old.info["name"], func() -> void: show_division(old)), 300)
@@ -103,21 +103,21 @@ func _card(f: Dictionary, old: Solo) -> Control:
 	var german: bool = f["german"]
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Look.box(Color("23201a"), Look.GOLD if german else Color("5d5238"), 14))
+	p.add_theme_stylebox_override("panel", Look.marked(12) if german else Look.slip(14))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	p.add_child(box)
-	box.add_child(Look.text(Label.new(), "德械师" if german else "中央军", 17, Look.GOLD if german else Look.DIM))
+	box.add_child(Look.text(Label.new(), "德械师" if german else "中央军", 17, Look.MARK if german else Look.SOFT))
 	box.add_child(Look.text(Label.new(), f["name"], 27))
-	box.add_child(Look.text(Label.new(), f["chief"], 17, Look.DIM))
-	var r := _rich("%s\n[font_size=13][color=#8f866f]来源：%s【%s】[/color][/font_size]" % [f["text"], f["src"], f["tag"]], 16, 400)
+	box.add_child(Look.text(Label.new(), f["chief"], 17, Look.SOFT))
+	var r := _rich("%s\n[font_size=13][color=#5d4f37]来源：%s【%s】[/color][/font_size]" % [f["text"], f["src"], f["tag"]], 16, 400)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(r)
 	var where: Array[String] = []
 	for b: String in DATES:
 		var n: String = Session.about(b)["name"]
-		where.append(n if (f["units"] as Dictionary).has(b) else "[color=#5d5644]%s（历史经过）[/color]" % n)
-	box.add_child(_rich("[color=#c9a24a]打哪几场[/color]　" + "、".join(where), 15, 400))
+		where.append(n if (f["units"] as Dictionary).has(b) else "[color=#8c7d60]%s（历史经过）[/color]" % n)
+	box.add_child(_rich("[color=#6b440c]打哪几场[/color]　" + "、".join(where), 15, 400))
 	var b := Look.main(Look.button("带领" + f["name"], 44, 19))
 	b.pressed.connect(func() -> void:
 		if old and old.started() and old.key != f["key"] and Time.get_ticks_msec() > _sure_until:
@@ -143,11 +143,11 @@ func _where(c: Solo) -> String:
 func show_division(c: Solo) -> void:
 	var next := c.next_battle()
 	var v := _sheet(1760, "%s的淞沪会战" % c.info["name"] if next != "" else "%s打完了淞沪会战" % c.info["name"])
-	v.add_child(_rich("[color=#c9a24a]%s　%s[/color]　%s" % ["德械师" if c.info["german"] else "中央军", c.info["chief"], c.info["text"]], 17, 1700))
+	v.add_child(_rich("[color=#6b440c]%s　%s[/color]　%s" % ["德械师" if c.info["german"] else "中央军", c.info["chief"], c.info["text"]], 17, 1700))
 	v.add_child(_heads(c.info))
-	var rows: Array = [["[color=#c9a24a]战役[/color]", "[color=#c9a24a]你的%s[/color]" % c.info["name"], "[color=#c9a24a]1937年的%s[/color]" % c.info["name"]]]
+	var rows: Array = [["[color=#6b440c]战役[/color]", "[color=#6b440c]你的%s[/color]" % c.info["name"], "[color=#6b440c]1937年的%s[/color]" % c.info["name"]]]
 	for b in c.order:
-		rows.append(["[font_size=20]%d　%s[/font_size]\n[color=#8f866f]%s[/color]" % [c.number(b), Session.about(b)["name"], DATES.get(b, "")], _yours(c, b), _real(c, b)])
+		rows.append(["[font_size=20]%d　%s[/font_size]\n[color=#5d4f37]%s[/color]" % [c.number(b), Session.about(b)["name"], DATES.get(b, "")], _yours(c, b), _real(c, b)])
 	var t := "[table=3]"
 	for row: Array in rows:
 		for i in 3:
@@ -204,7 +204,7 @@ func _heads(f: Dictionary) -> HBoxContainer:
 		var lines: Array = []
 		for q: Dictionary in e[1]:
 			lines.append("%s %s（%s）%s" % [Session.about(q["battle"])["name"], q["post"], Portraits.days(q), "【推定】" if q.get("tag", "") == "推定" else ""])
-		h.add_child(_rich("[font_size=21]%s[/font_size]　[color=#8f866f]%s[/color]\n[font_size=14]%s[/font_size]\n[font_size=12][color=#c9a24a]%s[/color]　[color=#8f866f]来源：%s[/color][/font_size]" % [
+		h.add_child(_rich("[font_size=21]%s[/font_size]　[color=#5d4f37]%s[/color]\n[font_size=14]%s[/font_size]\n[font_size=12][color=#6b440c]%s[/color]　[color=#5d4f37]来源：%s[/color][/font_size]" % [
 				who["name"], who["life"], "\n".join(lines), Portraits.caption(who["id"]), who["src"]], 15, 470))
 		row.add_child(h)
 	return row
@@ -238,10 +238,10 @@ func _saved(c: Solo, battle: String) -> String:
 
 func _yours(c: Solo, b: String) -> String:
 	if not c.done.has(b):
-		return "[color=#5d5644]还没打[/color]" if c.present(b) else "[color=#5d5644]不在这一场，放历史经过[/color]"
+		return "[color=#8c7d60]还没打[/color]" if c.present(b) else "[color=#8c7d60]不在这一场，放历史经过[/color]"
 	var d: Dictionary = c.done[b]
 	if d["result"] == Solo.ELSEWHERE:
-		return "[color=#8f866f]不在这一场[/color]"
+		return "[color=#5d4f37]不在这一场[/color]"
 	var r := c.kept(b)
 	var t: String = ResultPage.NAMES.get(d["result"], "")
 	return t + ("。" + c.deeds_line(r) if not r.is_empty() else "。这一场没有赶上")
@@ -250,26 +250,26 @@ func _yours(c: Solo, b: String) -> String:
 func _real(c: Solo, b: String) -> String:
 	if not c.present(b):
 		var e := c.elsewhere(b)
-		return "%s\n[font_size=13][color=#8f866f]%s【%s】[/color][/font_size]" % [e["text"], "来源：" + e["src"] if e["src"] != "" else "", e["tag"]]
+		return "%s\n[font_size=13][color=#5d4f37]%s【%s】[/color][/font_size]" % [e["text"], "来源：" + e["src"] if e["src"] != "" else "", e["tag"]]
 	var all := Stories.of(b)
 	var s: Dictionary = all.get(c.own(b)[0], {})
 	if s.is_empty():
-		return "[color=#8f866f]还没有查到【待核实】[/color]"
-	return "%s\n[font_size=13][color=#8f866f]来源：%s【%s】[/color][/font_size]" % [s["end"] if s.get("end", "") != "" else s["story"], s["src"], s["tag"]]
+		return "[color=#5d4f37]还没有查到【待核实】[/color]"
+	return "%s\n[font_size=13][color=#5d4f37]来源：%s【%s】[/color][/font_size]" % [s["end"] if s.get("end", "") != "" else s["story"], s["src"], s["tag"]]
 
 
 func _summary(c: Solo) -> String:
 	var t := c.totals()
 	if int(t["fought"]) == 0:
-		return "[color=#c9a24a]总结[/color]　这个师一场也没有打。"
-	var s := "[color=#c9a24a]总结[/color]　你带着%s打了%d场。各场开战时兵力合计%d点，打完还剩%d点，保住%d%%。" % [c.info["name"], t["fought"], t["start"], t["end"], roundi(float(t["end"]) / maxi(1, int(t["start"])) * 100)]
+		return "[color=#6b440c]总结[/color]　这个师一场也没有打。"
+	var s := "[color=#6b440c]总结[/color]　你带着%s打了%d场。各场开战时兵力合计%d点，打完还剩%d点，保住%d%%。" % [c.info["name"], t["fought"], t["start"], t["end"], roundi(float(t["end"]) / maxi(1, int(t["start"])) * 100)]
 	if not (t["took"] as Array).is_empty():
 		s += "攻占过%s。" % "、".join(t["took"])
 	if int(t["kills"]) > 0:
 		s += "消灭日军%d个部队。" % int(t["kills"])
 	if int(t["lost"]) > 0:
 		s += "%d个部队被打光。" % int(t["lost"])
-	return s + "\n[font_size=15][color=#8f866f]右边一栏是这个师在1937年的真实经过。游戏里的走向和兵力只是推演，不表示历史会因此改变。[/color][/font_size]"
+	return s + "\n[font_size=15][color=#5d4f37]右边一栏是这个师在1937年的真实经过。游戏里的走向和兵力只是推演，不表示历史会因此改变。[/color][/font_size]"
 
 
 # ---- used by the history film when the division was not in the battle
@@ -279,7 +279,7 @@ static func elsewhere_label(c: Solo, battle: String, width: float) -> RichTextLa
 	var e := c.elsewhere(battle)
 	var r := Look.rich(RichTextLabel.new(), 16)
 	r.custom_minimum_size.x = width
-	r.text = "[color=#c9a24a]%s不在这一场[/color]　%s\n[font_size=13][color=#8f866f]%s【%s】[/color][/font_size]" % [c.info["name"], e["text"], "来源：" + e["src"] if e["src"] != "" else "", e["tag"]]
+	r.text = "[color=#6b440c]%s不在这一场[/color]　%s\n[font_size=13][color=#5d4f37]%s【%s】[/color][/font_size]" % [c.info["name"], e["text"], "来源：" + e["src"] if e["src"] != "" else "", e["tag"]]
 	return r
 
 

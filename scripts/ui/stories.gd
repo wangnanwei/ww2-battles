@@ -17,10 +17,10 @@ static func text(all: Dictionary, u: BattleUnit, fs := 17) -> String:
 	if u == null or not all.has(u.id):
 		return ""
 	var s: Dictionary = all[u.id]
-	var t := "\n\n[font_size=%d][color=#c9a24a]1937年的经过[/color]\n%s" % [fs, s["story"]]
+	var t := "\n\n[font_size=%d][color=#6b440c]1937年的经过[/color]\n%s" % [fs, s["story"]]
 	if s.get("end", "") != "":
-		t += "\n[color=#c9a24a]结局[/color]　%s" % s["end"]
-	return t + "[/font_size]\n[font_size=14][color=#8f866f]来源：%s【%s】[/color][/font_size]" % [s["src"], s["tag"]]
+		t += "\n[color=#6b440c]结局[/color]　%s" % s["end"]
+	return t + "[/font_size]\n[font_size=14][color=#5d4f37]来源：%s【%s】[/color][/font_size]" % [s["src"], s["tag"]]
 
 
 ## The card that tells, when a unit leaves the field in a game, how the real one left it.
@@ -29,5 +29,5 @@ static func farewell(all: Dictionary, units: Array[BattleUnit]) -> String:
 	for u in units:
 		var s: Dictionary = all[u.id]
 		var how := "这一局里被打散了" if u.strength <= 0 else "这一局里撤出了战场"
-		t += "\n\n[color=#c9a24a]%s[/color]　%s　[color=#b8aa84]%s[/color]\n[color=#b8aa84]历史上[/color]　%s\n[font_size=14][color=#8f866f]来源：%s【%s】[/color][/font_size]" % [u.name, u.full, how, s["end"], s["src"], s["tag"]]
+		t += "\n\n[color=#6b440c]%s[/color]　%s　[color=#4f412a]%s[/color]\n[color=#4f412a]历史上[/color]　%s\n[font_size=14][color=#5d4f37]来源：%s【%s】[/color][/font_size]" % [u.name, u.full, how, s["end"], s["src"], s["tag"]]
 	return t

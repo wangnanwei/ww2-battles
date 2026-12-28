@@ -169,5 +169,5 @@ func roster(battle: String, change: Dictionary) -> Array[String]:
 		if b.is_empty():
 			continue
 		var n := int(change.get(f["units"][battle][0], 0))
-		out.append("%s　%s：%s。%s" % [f["name"], short[b["battle"]], deeds_line(b), "兵力不变" if n == 0 else "[color=%s]兵力%+d[/color]" % ["#8fb7d6" if n > 0 else "#e8a090", n]])
+		out.append("%s　%s：%s。%s" % [f["name"], short[b["battle"]], deeds_line(b), "兵力不变" if n == 0 else "[color=%s]兵力%+d[/color]" % ["#1b467a" if n > 0 else "#98281a", n]])
 	return out

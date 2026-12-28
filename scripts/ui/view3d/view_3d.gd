@@ -48,6 +48,7 @@ var _pushed := Vector3(-1, -1, -1)   ## the 2D view as this view last set it: x,
 var _push_due := 0                   ## when to tell the 2D map where this view is (ms), 0 never
 var _pushing := false
 var _look_key := []                  ## the light: turn, phase, rain
+var _was_night: Variant = null        ## the light last shown, to play a dusk or a dawn when it changes
 var _shake := 0.0
 var _env := Environment.new()
 var _sky := ProceduralSkyMaterial.new()
@@ -530,24 +531,47 @@ func _light() -> void:
 		light = Color(0.6, 0.7, 1.0)
 		energy = 0.38
 		ambient = Color(0.2, 0.25, 0.4)
+		if rain > 0.0:            # a rainy night: darker and bluer, as on the 2D map
+			horizon = horizon.lerp(Color(0.07, 0.1, 0.17), rain)
+			energy = lerpf(energy, 0.26, rain)
+			ambient = ambient.lerp(Color(0.15, 0.19, 0.32), rain)
 	elif rain > 0.0:
 		top = top.lerp(Color(0.42, 0.45, 0.48), rain)
 		horizon = horizon.lerp(Color(0.6, 0.62, 0.62), rain)
 		energy = lerpf(energy, 0.42, rain)
 		ambient = ambient.lerp(Color(0.6, 0.62, 0.64), rain)
-	_sky.sky_top_color = top
-	_sky.sky_horizon_color = horizon
-	_sky.ground_horizon_color = horizon
-	_sky.ground_bottom_color = horizon.darkened(0.5)
 	_sky.sun_curve = 0.1
-	_env.ambient_light_color = ambient
 	_env.ambient_light_energy = 1.0
-	_env.fog_light_color = horizon
 	_env.fog_density = _fog()
-	var t := create_tween().set_parallel()
-	t.tween_property(sun, "light_color", light, 0.5)
-	t.tween_property(sun, "light_energy", energy, 0.5)
-	sun.rotation = Vector3(deg_to_rad(-30.0 if night else -44.0), deg_to_rad(40.0 if night else -40.0), 0)      # the moon from the south-east
+	var first: bool = _was_night == null
+	var turn: bool = on and screen.settings.motion and not first and _was_night != night
+	_was_night = night
+	var aim := Vector3(deg_to_rad(-30.0 if night else -44.0), deg_to_rad(40.0 if night else -40.0), 0)      # the moon from the south-east
+	if first:
+		sun.rotation = aim
+	var t := create_tween()
+	var d := 0.0 if first else 0.5
+	if turn:                  # dusk or dawn first, as the 2D map plays it (scripts/ui/day_light.gd)
+		var a := DayLight.TURN_TIME * 0.35
+		d = DayLight.TURN_TIME - a
+		var low := Color(1.0, 0.58, 0.32) if night else Color(1.0, 0.88, 0.66)
+		var glow := Color(0.86, 0.5, 0.32) if night else Color(0.86, 0.78, 0.6)
+		t.tween_property(sun, "light_color", low, a)
+		t.parallel().tween_property(sun, "light_energy", 0.62, a)
+		t.parallel().tween_property(sun, "rotation", Vector3(deg_to_rad(-9.0), deg_to_rad(-80.0 if night else 80.0), 0), a)      # low in the west, or in the east
+		t.parallel().tween_property(_sky, "sky_horizon_color", glow, a)
+		t.parallel().tween_property(_sky, "ground_horizon_color", glow, a)
+		t.parallel().tween_property(_env, "fog_light_color", glow, a)
+		t.parallel().tween_property(_env, "ambient_light_color", ambient.lerp(glow, 0.4), a)
+	t.tween_property(sun, "light_color", light, d)
+	t.parallel().tween_property(sun, "light_energy", energy, d)
+	t.parallel().tween_property(sun, "rotation", aim, d)
+	t.parallel().tween_property(_sky, "sky_top_color", top, d)
+	t.parallel().tween_property(_sky, "sky_horizon_color", horizon, d)
+	t.parallel().tween_property(_sky, "ground_horizon_color", horizon, d)
+	t.parallel().tween_property(_sky, "ground_bottom_color", horizon.darkened(0.5), d)
+	t.parallel().tween_property(_env, "fog_light_color", horizon, d)
+	t.parallel().tween_property(_env, "ambient_light_color", ambient, d)
 
 
 # ---- what the battle does: the same events the 2D map plays (ActionShow), shown in 3D at the same time

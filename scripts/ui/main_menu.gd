@@ -9,6 +9,8 @@ var _cam := MapCamera.new()
 var _ui := CanvasLayer.new()
 var _theme := Look.theme()
 var _menu := VBoxContainer.new()
+var _menu_sheet := PanelContainer.new()     ## the title and the buttons, on a sheet pinned to the map
+var _frame := MapSheet.new()                 ## the margin, grid and legend of the map sheet: scripts/ui/map_sheet.gd
 var _page: Control
 var _buttons: Dictionary[String, Button] = {}
 var _time := 0.0
@@ -55,39 +57,39 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	_time += dt
 	_cam.set_view(_size * 0.5 + Vector2(sin(_time * 0.05) * 1300.0, cos(_time * 0.037) * 900.0), 0.34)
+	_frame.follow(_cam.position, _cam.zoom.x)
 
 
+## The slowly moving map below, printed like an old staff map (scripts/staff_map.gdshader), in its sheet's frame.
 func _backdrop() -> void:
 	var r := ColorRect.new()
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/grade.gdshader")
+	m.shader = load("res://scripts/staff_map.gdshader")
+	m.set_shader_parameter("paper", ImageTexture.create_from_image(Look.paper()))
+	m.set_shader_parameter("tile", float(Look.TILE))
 	r.material = m
 	_ui.add_child(r)
-	var g := Gradient.new()
-	g.set_color(0, Color(0.06, 0.055, 0.045, 0.96))
-	g.set_color(1, Color(0.06, 0.055, 0.045, 0.45))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	var shade := TextureRect.new()
-	shade.texture = t
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	_ui.add_child(shade)
+	_ui.add_child(_frame)
 
 
 func _title() -> void:
-	_menu.theme = _theme
-	_menu.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	_menu.offset_left = 130
-	_menu.offset_right = 610
+	_menu_sheet.theme = _theme
+	_menu_sheet.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_menu_sheet.offset_left = 96
+	_menu_sheet.offset_right = 660
+	_menu_sheet.offset_top = 56
+	_menu_sheet.offset_bottom = -56
+	_menu_sheet.add_theme_stylebox_override("panel", Look.sheet(28))
+	_ui.add_child(_menu_sheet)
 	_menu.alignment = BoxContainer.ALIGNMENT_CENTER
-	_menu.add_theme_constant_override("separation", 12)
-	_ui.add_child(_menu)
-	_menu.add_child(Look.text(Label.new(), _texts["title"], 104))
-	_menu.add_child(Look.text(Label.new(), _texts["sub"], 30, Look.DIM))
+	_menu.add_theme_constant_override("separation", 9)
+	_menu_sheet.add_child(_menu)
+	_menu.add_child(Look.stamp(Label.new(), "作战要图", 22))
+	_menu.add_child(Look.text(Label.new(), _texts["title"], 88))
+	_menu.add_child(Look.text(Label.new(), _texts["sub"], 28, Look.SOFT))
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 34
+	gap.custom_minimum_size.y = 18
 	_menu.add_child(gap)
 	Look.main(_button(_menu, "new", "新战役", _new_battle))
 	_button(_menu, "solo", "单支部队：只带一个师", _solo)
@@ -107,15 +109,15 @@ func _title() -> void:
 	_button(_menu, "heroes", "将领与英烈", func() -> void: _open(_heroes_page()))
 	_button(_menu, "settings", "设置", func() -> void: _open(_settings_page()))
 	_button(_menu, "quit", "退出", func() -> void: _quit())
-	var foot := Look.text(Label.new(), "这是有大量军人和平民死伤的真实战争。史实、推定和玩法设计的区别，见“史料”。", 16, Look.FAINT)
+	var foot := Look.text(Label.new(), "这是有大量军人和平民死伤的真实战争。史实、推定和玩法设计的区别，见“史料”。", 16, Look.PALE)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	foot.custom_minimum_size = Vector2(480, 80)
+	foot.custom_minimum_size = Vector2(480, 56)
 	foot.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_menu.add_child(foot)
 
 
 func _button(to: Control, id: String, s: String, what: Callable) -> Button:
-	var b := Look.button(s, 58, 23)
+	var b := Look.button(s, 52, 22)
 	b.pressed.connect(what)
 	_buttons[id] = b
 	to.add_child(b)
@@ -160,7 +162,7 @@ func _quit() -> void:
 func _open(p: Control) -> void:
 	_close()
 	_page = p
-	_menu.visible = false
+	_menu_sheet.visible = false
 	_ui.add_child(p)
 
 
@@ -168,7 +170,7 @@ func _close() -> void:
 	if _page:
 		_page.queue_free()
 		_page = null
-	_menu.visible = true
+	_menu_sheet.visible = true
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -183,13 +185,13 @@ func _sheet(size: Vector2, heading: String) -> Array:
 	back.theme = _theme
 	var p := PanelContainer.new()
 	p.custom_minimum_size = size
-	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.97), Look.EDGE, 34))
+	p.add_theme_stylebox_override("panel", Look.sheet(26))
 	back.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 18)
 	p.add_child(v)
 	if heading != "":
-		v.add_child(Look.text(Label.new(), heading, 36))
+		v.add_child(Look.stamp(Label.new(), heading, 34))
 	return [back, v]
 
 
@@ -246,7 +248,7 @@ static func _best_line(level: Dictionary) -> String:
 
 func _short_page() -> Control:
 	var a := _sheet(Vector2(1500, 0), "短关卡：十分钟一局")
-	var why := Look.text(Label.new(), "几个连守一座城、一栋楼，回合少、目标清楚。每一关有三个目标，做到一个得一颗星，记下最好的成绩。打完可以看历史上真实的经过。", 19, Look.DIM)
+	var why := Look.text(Label.new(), "几个连守一座城、一栋楼，回合少、目标清楚。每一关有三个目标，做到一个得一颗星，记下最好的成绩。打完可以看历史上真实的经过。", 19, Look.SOFT)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = 1400
 	a[1].add_child(why)
@@ -258,8 +260,8 @@ func _short_page() -> Control:
 		var met: Array = Stars.best(d["id"]).get("met", [])          # the goals of the best game are filled in
 		var goals := ""
 		for i in d["goals"].size():
-			goals += "\n%s %s" % ["[color=#e8c060]★[/color]" if i < met.size() and met[i] else "☆", d["goals"][i]["text"]]
-		var c := _card(d["card"]["date"], d["title"], _best_line(d), d["card"]["text"] + "\n\n[color=#c9a24a]星级目标[/color]" + goals, d["card"]["facts"], "开始：" + d["title"], e["id"] == "baoshan", "short_" + e["id"], func() -> void:
+			goals += "\n%s %s" % ["[color=#7a5000]★[/color]" if i < met.size() and met[i] else "☆", d["goals"][i]["text"]]
+		var c := _card(d["card"]["date"], d["title"], _best_line(d), d["card"]["text"] + "\n\n[color=#6b440c]星级目标[/color]" + goals, d["card"]["facts"], "开始：" + d["title"], e["id"] == "baoshan", "short_" + e["id"], func() -> void:
 			Session.short = e["data"]
 			get_tree().change_scene_to_file(Session.LAST))
 		row.add_child(c)
@@ -324,10 +326,10 @@ func _campaign_page() -> Control:
 		r.custom_minimum_size.x = WIDE[i]
 		r.text = t
 		grid.add_child(r)
-	cell.call("[color=#c9a24a]部队[/color]", 0)
+	cell.call("[color=#6b440c]部队[/color]", 0)
 	for i in c.order.size():
-		cell.call("[color=#c9a24a]%d　%s[/color]" % [i + 1, c.short[c.order[i]]], i + 1)
-	cell.call("[color=#c9a24a]%s[/color]" % ("下一场：" + c.short[next] if next != "" else ""), 5)
+		cell.call("[color=#6b440c]%d　%s[/color]" % [i + 1, c.short[c.order[i]]], i + 1)
+	cell.call("[color=#6b440c]%s[/color]" % ("下一场：" + c.short[next] if next != "" else ""), 5)
 	var rows := 0
 	for f: Dictionary in c.formations:
 		var any: bool = next != "" and f["units"].has(next) and not c.before(f, next).is_empty()
@@ -339,13 +341,13 @@ func _campaign_page() -> Control:
 		cell.call("[font_size=19]%s[/font_size]" % f["name"], 0)
 		for i in c.order.size():
 			var r: Dictionary = c.done.get(c.order[i], {}).get("kept", {}).get(f["key"], {})
-			cell.call(c.deeds_line(r) if not r.is_empty() else "[color=#5d5644]还没打[/color]" if f["units"].has(c.order[i]) and not c.done.has(c.order[i]) else "", i + 1)
+			cell.call(c.deeds_line(r) if not r.is_empty() else "[color=#8c7d60]还没打[/color]" if f["units"].has(c.order[i]) and not c.done.has(c.order[i]) else "", i + 1)
 		var n: Variant = change.get(f["units"].get(next, [""])[0]) if next != "" else null
-		cell.call("" if n == null else ("兵力不变" if n == 0 else "[color=%s]兵力%+d[/color]" % ["#8fb7d6" if n > 0 else "#e8a090", n]), 5)
+		cell.call("" if n == null else ("兵力不变" if n == 0 else "[color=%s]兵力%+d[/color]" % ["#1b467a" if n > 0 else "#98281a", n]), 5)
 	if rows > 0:
 		a[1].add_child(grid)
 	else:
-		a[1].add_child(Look.text(Label.new(), "还没有打完一场。", 20, Look.DIM))
+		a[1].add_child(Look.text(Label.new(), "还没有打完一场。", 20, Look.SOFT))
 	var reviews := Review.links(c, func(to: Control, id: String, s: String, what: Callable) -> Button:
 		var b := _button(to, id, s, what)
 		b.custom_minimum_size.y = 44
@@ -354,7 +356,7 @@ func _campaign_page() -> Control:
 	if reviews.get_child_count() > 0:
 		a[1].add_child(reviews)
 	var note := Look.rich(RichTextLabel.new(), 16)
-	note.text = "[color=#8f866f]保住：这一场结束时，这个师还剩多少兵力。下一场的兵力按它比历史上多保住还是少保住来定【玩法】：照历史打法，兵力和单独打时一样。番号的对应来自各场的部队资料【史实】。[/color]"
+	note.text = "[color=#5d4f37]保住：这一场结束时，这个师还剩多少兵力。下一场的兵力按它比历史上多保住还是少保住来定【玩法】：照历史打法，兵力和单独打时一样。番号的对应来自各场的部队资料【史实】。[/color]"
 	a[1].add_child(note)
 	var foot := _foot("会战打完了。" if next == "" else "下一场：第%d场 %s" % [c.number(next), Session.about(next)["name"]], func() -> void: _open(_battle_page()))
 	var go := Look.main(Look.button("开始第%d场" % c.number(next) if next != "" else "看总结：会战的三个月", 50, 20))
@@ -385,7 +387,7 @@ func _choice_page() -> Control:
 		if not lines.is_empty():
 			var r := Look.rich(RichTextLabel.new(), 18)
 			r.custom_minimum_size.x = 1400
-			r.text = "[color=#c9a24a]从前面几场带来的部队[/color]\n" + "\n".join(lines)
+			r.text = "[color=#6b440c]从前面几场带来的部队[/color]\n" + "\n".join(lines)
 			a[1].add_child(r)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
@@ -459,7 +461,7 @@ func _choice_page() -> Control:
 func _foot(note: String, back: Callable) -> Control:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 20)
-	var l := Look.text(Label.new(), note, 18, Look.DIM)
+	var l := Look.text(Label.new(), note, 18, Look.SOFT)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(l)
 	var b := Look.button("返回", 46, 19)
@@ -474,18 +476,18 @@ func _foot(note: String, back: Callable) -> Control:
 func _card(kind: String, heading: String, sub: String, text: String, facts: Array, yes: String, gold: bool, id: String, what: Callable, low := false) -> Control:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Look.box(Color("23201a"), Look.GOLD if gold else Color("5d5238"), 20 if low else 28))
+	p.add_theme_stylebox_override("panel", Look.marked(20 if low else 26) if gold else Look.slip(20 if low else 28))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8 if low else 14)
 	p.add_child(box)
-	box.add_child(Look.text(Label.new(), kind, 19, Look.GOLD if gold else Look.DIM))
+	box.add_child(Look.text(Label.new(), kind, 19, Look.MARK if gold else Look.SOFT))
 	box.add_child(Look.text(Label.new(), heading, 40))
 	if sub != "":
-		box.add_child(Look.text(Label.new(), sub, 21, Look.DIM))
+		box.add_child(Look.text(Label.new(), sub, 21, Look.SOFT))
 	var r := Look.rich(RichTextLabel.new(), 20)
 	r.custom_minimum_size = Vector2(510 if low else 600, 0 if low else 250)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	r.text = text + "\n\n" + "\n".join(facts.map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
+	r.text = text + "\n\n" + "\n".join(facts.map(func(s: String) -> String: return "[color=#6b440c]·[/color] " + s))
 	box.add_child(r)
 	var b := Look.main(Look.button(yes, 54))
 	b.pressed.connect(what)
@@ -533,7 +535,7 @@ func _history_page() -> Control:
 ## The commanders and the fallen of the four battles, a column for each battle and one for those beyond the maps.
 func _heroes_page() -> Control:
 	var a := _sheet(Vector2(1700, 0), "将领与英烈")
-	var why := Look.text(Label.new(), "淞沪会战中阵亡、殉国或负伤的中国将领和军官，以及几处著名的坚守。只收有出处的话；没有出处的，宁可不写。点名字，看他们的事迹。在战役里，这些人所在的部队被打光时，也会出现这一页。名字旁边的头像是用代码画的示意像，不是照片，也不是本人的相貌。", 18, Look.DIM)
+	var why := Look.text(Label.new(), "淞沪会战中阵亡、殉国或负伤的中国将领和军官，以及几处著名的坚守。只收有出处的话；没有出处的，宁可不写。点名字，看他们的事迹。在战役里，这些人所在的部队被打光时，也会出现这一页。名字旁边的头像是用代码画的示意像，不是照片，也不是本人的相貌。", 18, Look.SOFT)
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why.custom_minimum_size.x = 1600
 	a[1].add_child(why)
@@ -549,15 +551,15 @@ func _heroes_page() -> Control:
 		v.add_theme_constant_override("separation", 8)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cols.add_child(v)
-		v.add_child(Look.text(Label.new(), g[1], 24, Look.GOLD))
-		v.add_child(Look.text(Label.new(), g[2], 16, Look.FAINT))
+		v.add_child(Look.text(Label.new(), g[1], 24, Look.MARK))
+		v.add_child(Look.text(Label.new(), g[2], 16, Look.PALE))
 		for h: Dictionary in Heroes.all():
 			if h["battle"] != g[0]:
 				continue
 			var b := Look.button("%s　%s\n%s" % [h["name"], h["fate"], String(h["date"]).trim_prefix("1937年")], 68, 18)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			for k in ["normal", "hover", "pressed", "hover_pressed"]:
-				var sb: StyleBoxFlat = b.get_theme_stylebox(k).duplicate()
+				var sb: StyleBox = b.get_theme_stylebox(k).duplicate()
 				sb.content_margin_left = 16
 				b.add_theme_stylebox_override(k, sb)
 			var who := Portraits.of_hero(h["id"])         # his head beside his name (示意像, or the player's photo)
@@ -597,7 +599,7 @@ func _remember(h: Dictionary) -> void:
 
 
 static func refs(list: Array) -> String:
-	return "[font_size=16][color=#8f866f]" + "".join(list.map(func(n: float) -> String: return "[lb]%d[rb]" % int(n))) + "[/color][/font_size]"
+	return "[font_size=16][color=#5d4f37]" + "".join(list.map(func(n: float) -> String: return "[lb]%d[rb]" % int(n))) + "[/color][/font_size]"
 
 
 func _cells(rows: Array, widths: Array) -> String:
@@ -610,7 +612,7 @@ func _cells(rows: Array, widths: Array) -> String:
 
 func _history_text(i: int) -> String:
 	var h := _history
-	var head := func(s: String) -> String: return "[color=#c9a24a]%s[/color]" % s
+	var head := func(s: String) -> String: return "[color=#6b440c]%s[/color]" % s
 	match i:
 		0:
 			return _cells((h["timeline"] as Array).map(func(e: Array) -> Array: return [head.call(e[0]), e[1] + " " + refs(e[2])]), [2, 9])
@@ -624,10 +626,10 @@ func _history_text(i: int) -> String:
 		3:
 			return _cells((h["tags"] as Array).map(func(e: Array) -> Array: return [head.call("【%s】" % e[0]), e[1]]), [2, 9])
 		4:
-			return "这些还没有查到可靠资料。游戏里凡是用到的地方，都标了【待核实】或【推定】。\n\n" + "\n".join((h["unknown"] as Array).map(func(s: String) -> String: return "[color=#c9a24a]·[/color] " + s))
+			return "这些还没有查到可靠资料。游戏里凡是用到的地方，都标了【待核实】或【推定】。\n\n" + "\n".join((h["unknown"] as Array).map(func(s: String) -> String: return "[color=#6b440c]·[/color] " + s))
 	var t := "点网址会在浏览器里打开。\n"
 	var n := 0
 	for s: Array in h["sources"]:
 		n += 1
-		t += "\n[color=#c9a24a][lb]%d[rb][/color] %s\n[font_size=16][color=#8fb7d6][url=%s]%s[/url][/color]%s[/font_size]" % [n, s[0], s[1], s[1], "　[color=#8f866f]%s[/color]" % s[2] if s[2] != "" else ""]
+		t += "\n[color=#6b440c][lb]%d[rb][/color] %s\n[font_size=16][color=#1b467a][url=%s]%s[/url][/color]%s[/font_size]" % [n, s[0], s[1], s[1], "　[color=#5d4f37]%s[/color]" % s[2] if s[2] != "" else ""]
 	return t

@@ -129,4 +129,4 @@ static func bbcode(id: String, width: int) -> String:
 	if h > most:
 		w = roundi(width * float(most) / h)
 		h = most
-	return "[center][img=%dx%d]%s[/img][/center]\n[font_size=15][color=#9a9280]%s[/color][/font_size]\n\n" % [w, h, img_path(id), caption(id)]
+	return "[center][img=%dx%d]%s[/img][/center]\n[font_size=15][color=#5d4f37]%s[/color][/font_size]\n\n" % [w, h, img_path(id), caption(id)]

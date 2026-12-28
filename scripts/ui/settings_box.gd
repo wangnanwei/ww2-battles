@@ -10,12 +10,12 @@ var ok := Look.button("完成", 42)
 
 func _init(s: GameSettings) -> void:
 	theme = Look.theme()
-	add_theme_stylebox_override("panel", Look.box(Look.INK, Look.EDGE, 20))
+	add_theme_stylebox_override("panel", Look.sheet(12))
 	custom_minimum_size.x = 480
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	add_child(v)
-	v.add_child(Look.text(Label.new(), "设置", 26))
+	v.add_child(Look.stamp(Label.new(), "设置", 26))
 	_choice(v, "战斗动画", GameSettings.SPEEDS, s, "speed")
 	_choice(v, "背景音乐", GameSettings.MUSIC, s, "music")
 	_choice(v, "历史解说", GameSettings.NARRATION, s, "narration")
