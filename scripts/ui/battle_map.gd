@@ -266,6 +266,7 @@ func select(u: BattleUnit) -> void:
 	over.route.clear()
 	_reach = {}
 	_mode = ""
+	hud.planning = false
 	_forget()
 	if u and u.side == BattleState.PLAYER and (friend == null or friend.commands(u)):
 		if state.phase == BattleState.Phase.DEPLOY:
@@ -279,7 +280,7 @@ func select(u: BattleUnit) -> void:
 			for o in state.targets(u):
 				over.marks[o.cell] = "hit"
 	over.ways = _ways()
-	hud.describe(_unit_text(u) + SoloPlay.unit_line(self, u) + TacticsUI.unit_line(self, u) if u else _hint())
+	hud.describe(_unit_text(u) + SoloPlay.unit_line(self, u) + TacticsUI.unit_line(self, u) + PlanUI.unit_line(self, u) if u else _hint())
 	hud.update(_selected(), false)
 	over.queue_redraw()
 	stepped.emit("select")
@@ -442,6 +443,8 @@ func _special(u: BattleUnit, c: Vector2i) -> void:
 			_do((state as RetreatState).fall_back(u, c), u)
 		"storm", "raid":
 			TacticsUI.target(self, u, c, _mode)
+		"plan":
+			PlanUI.special(self, c)
 
 
 func _move(u: BattleUnit, c: Vector2i) -> void:
@@ -561,6 +564,8 @@ func _news(e: Dictionary, won: PackedStringArray = []) -> void:
 			t.append("那里已经有日军地雷，没有埋成" if e["met"] else "地雷埋好了，还剩 %d 处" % state.mines_left)
 		"sweep":
 			t.append("地雷已排除")
+		"reserve":
+			t.append(PlanUI.news(self, e))
 	if e.has("tactic"):          # bundled grenades, a night raid, holding to the death: scripts/ui/tactics_ui.gd
 		t.append(TacticsUI.news(self, e))
 	if state.phase == BattleState.Phase.PLAY:
@@ -650,10 +655,10 @@ func _on_button(what: String) -> void:
 		"settings_ok":
 			hud.show_settings(false)
 		"restore":
-			state.restore_deployment()
+			state.reset_plan()
 			select(null)
 			_refresh()
-			hud.toast("已恢复历史部署")
+			hud.toast("已回到历史上的位置：部队放回1937年的部署，战前修的工事拆掉，预备队取消")
 		"start":
 			state.start()
 			chronicle = Chronicle.new()
@@ -696,6 +701,8 @@ func _on_button(what: String) -> void:
 			_march()
 		"storm", "raid", "stand":
 			TacticsUI.press(self, what)
+		"plan_work", "plan_reserve", "reserve":      # the plan before the battle: scripts/ui/plan_ui.gd
+			PlanUI.press(self, what)
 		"push":
 			if Time.get_ticks_msec() > _push_until:      # there is only one, so it takes two clicks
 				_push_until = Time.get_ticks_msec() + 5000
@@ -878,10 +885,12 @@ func _show_day(come: Array[BattleUnit], gone: Array[BattleUnit] = []) -> void:
 		t += "\n\n[color=#6b440c]从前面几场带来的部队[/color]"
 		for line: String in _vet_lines():
 			t += "\n" + line
-	if not come.is_empty():
+	var new := come.filter(func(u: BattleUnit) -> bool: return not state.is_reserve(u))
+	if not new.is_empty():
 		t += "\n\n[color=#6b440c]到达战场[/color]"
-		for u in come:
+		for u: BattleUnit in new:
 			t += "\n%s　%s%s" % ["中国军队" if u.side == "CN" else "日军", u.full, "，在江边上岸" if u.fresh else ""]
+	t += PlanUI.day_line(self, come)
 	if not gone.is_empty():
 		t += "\n\n" + Stories.farewell(stories, gone).replace("[font_size=30]退出战场[/font_size]", "[color=#6b440c]退出战场[/color]")
 	hud.show_card(t)
@@ -1085,9 +1094,9 @@ func _hint() -> String:
 		BattleState.Phase.DEPLOY:
 			if hud.only_map():
 				return "[color=#4f412a]点一个格子，看它的地形。[/color]"
-			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home):
-				return "[color=#4f412a]部队的位置已经调整过。按“恢复历史部署”可以放回去。[/color]"
-			return "[color=#4f412a]%s可以直接开始，也可以先调整。[/color]" % state.texts["deploy"][state.variant["id"]]
+			if state.side_units(BattleState.PLAYER).any(func(u: BattleUnit) -> bool: return u.cell != u.home) or not state.planned.is_empty() or not state.reserve.is_empty():
+				return "[color=#1b467a]布阵已经调整过。按“回到历史上的位置”，可以全部放回1937年的样子。[/color]\n" + PlanUI.hint(state)
+			return "%s\n[font_size=15][color=#5d4f37]%s[/color][/font_size]" % [PlanUI.hint(state), state.texts["deploy"][state.variant["id"]]]
 		BattleState.Phase.ENEMY:
 			return "[color=#4f412a]日军正在行动。[/color]"
 		BattleState.Phase.OVER:

@@ -35,6 +35,8 @@ var _grid_lines := PackedVector2Array()                ## map coordinates, worke
 var _hatch := PackedVector2Array()
 var _shut := PackedVector2Array()                      ## forbidden cells as triangles
 var _border := PackedVector2Array()
+var _zone_lines := PackedVector2Array()               ## edge of the zone where the player places units before the battle
+var _zone_for := ""
 var _flags: Dictionary[String, Texture2D] = {"CN": preload("res://assets/flag_cn.png"), "JP": preload("res://assets/flag_jp.png")}
 
 
@@ -53,7 +55,7 @@ func _draw() -> void:
 	var view := cam.visible_rect()
 	var xf := Transform2D(0, Vector2(z, z), 0, -view.position * z)
 	_under.position = xf.origin
-	var key := [z, show_grid, marks.hash()]
+	var key := [z, show_grid, marks.hash(), state != null and state.phase == BattleState.Phase.DEPLOY]
 	if key != _under_key or not _under_view.encloses(view.intersection(Rect2(Vector2.ZERO, map.size))):
 		_under_key = key
 		_under_view = view.grow(map.hex)      # moving the view by less than a cell only shifts it
@@ -81,9 +83,11 @@ func _draw() -> void:
 			_far_places(xf, view, z)
 		_units(xf, view, z, used)
 		_intent_plates(xf, z, used)
+		_reserve_signs(xf, view, z)
 		return
 	_units(xf, view, z, used)
 	_intent_plates(xf, z, used)
+	_reserve_signs(xf, view, z)
 	if show_names:
 		_places(xf, view, z, used)
 
@@ -387,6 +391,8 @@ func _paint_under() -> void:
 	var z := cam.zoom.x
 	var xf := Transform2D(0, Vector2(z, z), 0, Vector2.ZERO)
 	_forbidden(xf, z)
+	if state and state.phase == BattleState.Phase.DEPLOY and not state.units.is_empty():
+		_zone(xf, z)
 	if show_grid:
 		_under.draw_multiline(xf * _grid_lines, Color(0.16, 0.13, 0.07, 0.42 if z > 0.3 else 0.3), 1.6 if z > 0.3 else 1.0)
 	_marks(xf, _under_view, z)
@@ -735,6 +741,9 @@ func _marks(xf: Transform2D, view: Rect2, z: float) -> void:
 		if marks[c] == "hit" or marks[c] == "work":
 			_aim(xf, c, z, marks[c] == "hit")
 			continue
+		if marks[c] == "unwork":
+			_unwork(xf, c, z)
+			continue
 		var stop := marks[c] == "stop"
 		var col := Color("d9a441") if stop else Color("8fb7d6")
 		var k := xf * map.corners(c)
@@ -742,9 +751,9 @@ func _marks(xf: Transform2D, view: Rect2, z: float) -> void:
 		var inner := PackedVector2Array()
 		for q in k:
 			inner.append(m + (q - m) * 0.94)
-		_under.draw_colored_polygon(inner, Color(col, 0.13 if marks[c] == "place" else 0.24))
+		_under.draw_colored_polygon(inner, Color(col, 0.2 if marks[c] == "place" else 0.24))
 		inner.append(inner[0])
-		_under.draw_polyline(inner, Color(col, 0.35 if marks[c] == "place" else 0.8), 1.5, true)
+		_under.draw_polyline(inner, Color(col, 0.55 if marks[c] == "place" else 0.8), 1.5, true)
 		if marks[c] != "place" or z > 0.3:
 			var r := clampf(z * 14.0, 2.5, 6.0)
 			if stop:
@@ -1028,3 +1037,87 @@ func _wall_icon(o: Vector2, r: float) -> void:
 		for j in 2:
 			var x := o.x - r + j * r * 1.05 + (r * 0.3 if i == 1 else 0.0)
 			draw_rect(Rect2(Vector2(x, y), Vector2(r * 0.9, r * 0.56)), c)
+
+
+# ---- the plan before the battle: scripts/ui/plan_ui.gd
+
+## The edge of the zone where the player's units may be placed: a dashed line in the colour of the Chinese side.
+func _zone(xf: Transform2D, z: float) -> void:
+	if _zone_for != state.battle:
+		_zone_for = state.battle
+		_zone_lines.clear()
+		var zone := state.plan_zone()
+		for c in zone:
+			var k := map.corners(c)
+			var y := c.y
+			var dirs: Array[Vector2i] = [Vector2i((y & 1), 1), Vector2i((y & 1) - 1, 1), Vector2i(-1, 0), Vector2i((y & 1) - 1, -1), Vector2i((y & 1), -1), Vector2i(1, 0)]
+			for i in 6:
+				if not zone.has(c + dirs[i]):
+					_zone_lines.append(k[i])
+					_zone_lines.append(k[(i + 1) % 6])
+	var box := _under_view.grow(map.radius)
+	var w := 4.0 if z > 0.3 else 3.0
+	for i in range(0, _zone_lines.size(), 2):
+		if box.has_point(_zone_lines[i]):
+			var a := xf * _zone_lines[i]
+			var b := xf * _zone_lines[i + 1]
+			_under.draw_line(a, b, Color(0.06, 0.08, 0.1, 0.55), w + 3.0, true)
+			_under.draw_dashed_line(a, b, Color("9cc4e4"), w, 12.0, true, true)
+
+
+## A work put down before the battle that can be taken away again: a dashed frame and a cross.
+func _unwork(xf: Transform2D, c: Vector2i, z: float) -> void:
+	var col := Color("9cc4e4")
+	var m := xf * map.center(c)
+	var k := xf * map.corners(c)
+	for i in 6:
+		_under.draw_dashed_line(m + (k[i] - m) * 0.93, m + (k[(i + 1) % 6] - m) * 0.93, col, 3.0, 8.0, true, true)
+	var r := maxf(map.hex * z * 0.16, 7.0)
+	for d: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+		_under.draw_line(m - d * r, m + d * r, DARK, 6.0, true)
+		_under.draw_line(m - d * r, m + d * r, col, 3.0, true)
+
+
+## Before the battle a plate over each unit kept back and a sign on each work put down (the sandbags show only close
+## up); while the reserve waits, its place of assembly on the map.
+func _reserve_signs(xf: Transform2D, view: Rect2, z: float) -> void:
+	if state == null:
+		return
+	var fs := 15 if z < 0.5 else 18
+	if state.phase == BattleState.Phase.DEPLOY:
+		for c in state.planned:
+			if view.grow(200).has_point(map.center(c)):
+				_work_sign(xf * (map.center(c) + Vector2(0, map.radius * 0.55)), fs, PlanUI.work_name(state))
+	if state.reserve.is_empty():
+		return
+	for id: String in state.reserve:
+		var u := state.unit(id)
+		var at := HexMap.NONE
+		var t := "预备队"
+		if state.phase == BattleState.Phase.DEPLOY and u.on_map():
+			at = u.cell
+		elif state.in_reserve(u):
+			at = state.reserve[id]
+			t = "预备队集结地　%s" % u.short
+			var m := xf * map.center(at)
+			var k := xf * map.corners(at)
+			for i in 6:
+				draw_dashed_line(m + (k[i] - m) * 0.9, m + (k[(i + 1) % 6] - m) * 0.9, Color("9cc4e4"), 3.0, 10.0, true, true)
+		if at == HexMap.NONE or not view.grow(200).has_point(map.center(at)):
+			continue
+		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18
+		var top := xf * (map.center(at) - Vector2(0, map.radius * 0.92))
+		var box := Rect2(top - Vector2(w * 0.5, fs + 10), Vector2(w, fs + 10))
+		draw_rect(box, Color(0.1, 0.095, 0.085, 0.94))
+		draw_rect(box, Color("9cc4e4"), false, 2.0)
+		draw_string(font, box.position + Vector2(9, fs * 0.5 + 5 + fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("cfe0ec"))
+
+
+func _work_sign(at: Vector2, fs: int, t: String) -> void:
+	var h := fs + 8.0
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + h + 12
+	var box := Rect2(at - Vector2(w * 0.5, h * 0.5), Vector2(w, h))
+	draw_rect(box, Color("5b574e"))
+	draw_rect(box, Color("9cc4e4"), false, 2.0)
+	_wall_icon(box.position + Vector2(h * 0.55, h * 0.5), h * 0.26)
+	draw_string(font, box.position + Vector2(h + 4, h * 0.5 + fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f1ebdc"))

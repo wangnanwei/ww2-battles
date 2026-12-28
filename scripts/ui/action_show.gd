@@ -209,6 +209,10 @@ func play(e: Dictionary, follow := false) -> void:
 		"regroup":
 			layer.refresh()
 			await _look(e["at"])
+		"reserve":              # the reserve comes up: scripts/ui/plan_ui.gd
+			layer.refresh()
+			if e["at"] != HexMap.NONE:
+				await _look(e["at"])
 		"build", "lay", "sweep":
 			fx.puff(layer.spot(e["at"]) / S, Vector2(0, -20), 10, 46, 0.9, Color(0.5, 0.45, 0.36, 0.6))
 			await _wait(0.35)

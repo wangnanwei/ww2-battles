@@ -85,6 +85,7 @@ static func load_battle(folder: String, p_seed := 0, course := "history") -> Bat
 		s.units.append(BattleUnit.from_data(u))
 	s._armies(folder.get_base_dir() + "/armies.json")
 	s._tactics_from(folder.get_base_dir() + "/skills.json")
+	s._plan_from(folder.get_base_dir() + "/plan.json")
 	s.choices.read(folder)
 	return s if s.use_variant(course) else null
 
@@ -162,6 +163,7 @@ func use_variant(id: String) -> bool:
 	shift = int(variant["shift"])
 	mines_left = int(_rules["player_mines"])
 	_reset_tactics()
+	_reset_plan()
 	log.clear()
 	marks.clear()
 	held.clear()
@@ -397,6 +399,7 @@ func restore_deployment() -> void:
 
 
 func start() -> void:
+	_hold_reserve()
 	phase = Phase.PLAY
 	_undo.clear()
 	var spots: Array = (_rules["mine_spots"] as Array).duplicate()
@@ -883,6 +886,7 @@ func finish_enemy() -> Array[BattleUnit]:
 			come.append(u)
 	phase = Phase.PLAY
 	_refresh(PLAYER)
+	come.append_array(_reserve_due())
 	choices.begin_turn(self)
 	return come
 
@@ -903,8 +907,13 @@ func _entry(u: BattleUnit) -> Vector2i:
 
 ## Nearest cell to its entry where the unit may stand.
 func _free_cell(u: BattleUnit) -> Vector2i:
-	var seen: Dictionary[Vector2i, bool] = {u.home: true}
-	var queue: Array[Vector2i] = [u.home]
+	return _free_near(u, u.home)
+
+
+## Nearest cell to `from` where the unit may stand: free, not beside the enemy, no enemy mine.
+func _free_near(u: BattleUnit, from: Vector2i) -> Vector2i:
+	var seen: Dictionary[Vector2i, bool] = {from: true}
+	var queue: Array[Vector2i] = [from]
 	while not queue.is_empty():
 		var c: Vector2i = queue.pop_front()
 		var m: Dictionary = mines.get(c, {})
@@ -1064,7 +1073,7 @@ func to_dict() -> Dictionary:
 	return {"version": 2, "battle": battle, "marks": marks.duplicate(), "held": held.duplicate(), "variant": variant["id"], "log": log.duplicate(true), "turn": turn, "phase": phase, "level": level, "owners": owners.duplicate(), "units": list, "forts": f, "mines": m, "shelled": h,
 		"numbers": [mines_left, guns_left, ships_left] + n, "result": result, "reason": reason, "seed": str(rng.seed), "rng": str(rng.state),
 		"tactics": {"left": tactic_left.duplicate(), "standing": standing.duplicate()},
-		"choices": choices.to_dict()}
+		"choices": choices.to_dict(), "plan": _plan_dict()}
 
 
 ## Can this be a position of this battle? Files may be damaged or changed by hand, and a bad one must leave everything as it is.
@@ -1113,6 +1122,8 @@ func _fits(d: Dictionary) -> bool:
 			if not _row(r, k[1]) or not map.has_cell(_cell(r)):
 				return false
 	if not d.get("log", []) is Array or d.has("tactics") and not _tactics_fit(d["tactics"]) or (d.has("choices") and not choices.fits(self, d["choices"])):
+		return false
+	if d.has("plan") and not _plan_fits(d["plan"]):
 		return false
 	for e: Variant in d.get("log", []):
 		if not e is Dictionary or not _row([e.get("turn"), e.get("k"), e.get("id"), e.get("side")], "nsss"):
@@ -1181,6 +1192,7 @@ func from_dict(d: Dictionary) -> bool:
 	rng.seed = (d["seed"] as String).to_int()
 	rng.state = (d["rng"] as String).to_int()
 	_tactics_load(d)
+	_plan_load(d.get("plan", {}))
 	choices.restore(self, d.get("choices"))
 	return true
 
@@ -1350,3 +1362,266 @@ func _tactics_load(d: Dictionary) -> void:
 		tactic_left[id] = int(k["left"][id])
 	for id: String in k.get("standing", {}):
 		standing[id] = int(k["standing"][id])
+
+
+# ---- the plan before the battle: battles/plan.json
+# Before the start the player may put a few works of the battle's own kind (barricades in the city, trenches in the
+# country) in the zone where the units are placed, and keep one or two units back as the reserve. A reserve unit is
+# off the map when the battle starts, out of the first blows; once per battle, from a given turn on, it is brought up
+# to where it stood at the start (the nearest free cell there) with more movement in that turn; at the start of the
+# last turn given it comes up by itself. When the player keeps nobody back and builds nothing, every number comes out
+# as before. The computer and the test bots use none of it.
+
+var plan: Dictionary = {}             ## this battle's numbers: works, reserve, dash, from, by; empty when it offers none
+var planned: Array[Vector2i] = []     ## works the player put down before the start, in the order they were put
+var reserve: Dictionary[String, Vector2i] = {}     ## unit id -> where it waits (its cell at the start); NONE before the start
+var reserve_turn := 0                 ## turn in which the reserve was brought up, 0 while it has not been
+
+
+func _plan_from(path: String) -> void:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	plan = d["battles"].get(battle, {}) if d is Dictionary and d.get("battles") is Dictionary else {}
+	_reset_plan()
+
+
+func _reset_plan() -> void:
+	planned.clear()
+	reserve.clear()
+	reserve_turn = 0
+
+
+func works_budget() -> int:
+	return int(plan.get("works", 0))
+
+
+func works_left() -> int:
+	return works_budget() - planned.size()
+
+
+func reserve_most() -> int:
+	return int(plan.get("reserve", 0))
+
+
+## May the player place this unit before the battle? Units of a fixed historical post and those that arrive later
+## may not.
+func plannable(u: BattleUnit) -> bool:
+	return u != null and u.side == PLAYER and u.turn <= 1 and u.on_map() and u.zone != "." and "".join(_zones).contains(u.zone) \
+		and not deploy_cells(u).is_empty()
+
+
+## All cells of the zones where the player places units, for drawing the zone's edge and for the works.
+func plan_zone() -> Dictionary[Vector2i, bool]:
+	var out: Dictionary[Vector2i, bool] = {}
+	var ok: Dictionary[String, bool] = {}
+	for u in units:
+		if plannable(u):
+			ok[u.zone] = true
+	for y in mini(map.rows, _zones.size()):
+		for x in map.cols:
+			if ok.has(_zones[y][x]):
+				out[Vector2i(x, y)] = true
+	return out
+
+
+## Ground on which this battle's works can be made.
+func _may_work_on(_c: Vector2i) -> bool:
+	return true
+
+
+## Where a work can still be put before the start: in the zone, on ground that takes one, not beside the enemy, none
+## there yet.
+func work_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if phase != Phase.DEPLOY or works_left() <= 0:
+		return out
+	var probe := BattleUnit.new()        # an ordinary battalion on foot, to ask whether it could stand there
+	for c in plan_zone():
+		var o := unit_at(c)
+		if not forts.has(c) and can_enter(c, probe) and _may_work_on(c) and not near_enemy(c, PLAYER) and (o == null or o.side == PLAYER):
+			out.append(c)
+	return out
+
+
+## The works of this battle: a barricade of sandbags in the streets.
+func _put_work(c: Vector2i) -> void:
+	forts[c] = {"hp": BARRICADE, "max": BARRICADE, "side": PLAYER, "kind": "barricade", "name": "街垒"}
+
+
+func place_work(c: Vector2i) -> bool:
+	if not c in work_cells():
+		return false
+	_put_work(c)
+	planned.append(c)
+	return true
+
+
+## Takes back a work put down before the start.
+func remove_work(c: Vector2i) -> bool:
+	if phase != Phase.DEPLOY or not c in planned:
+		return false
+	planned.erase(c)
+	forts.erase(c)
+	return true
+
+
+## Why the unit cannot be kept back now, as a key of "why_not" in battles/plan.json; "" when it can.
+func reserve_pick_why(u: BattleUnit) -> String:
+	if reserve_most() <= 0:
+		return "absent"
+	if phase != Phase.DEPLOY:
+		return "not_now"
+	if not plannable(u) or u.kind != "infantry":
+		return "fixed"
+	if not reserve.has(u.id) and reserve.size() >= reserve_most():
+		return "full"
+	return ""
+
+
+## Marks the unit as the reserve, or takes the mark away again.
+func toggle_reserve(u: BattleUnit) -> bool:
+	if reserve_pick_why(u) != "":
+		return false
+	if reserve.has(u.id):
+		reserve.erase(u.id)
+	else:
+		reserve[u.id] = HexMap.NONE
+	return true
+
+
+func is_reserve(u: BattleUnit) -> bool:
+	return u != null and reserve.has(u.id)
+
+
+## Kept back and not yet brought up.
+func in_reserve(u: BattleUnit) -> bool:
+	return is_reserve(u) and phase != Phase.DEPLOY and reserve_turn == 0 and not u.on_map() and not u.arrived
+
+
+func held_reserve() -> Array[BattleUnit]:
+	return units.filter(func(u: BattleUnit) -> bool: return in_reserve(u))
+
+
+## Puts everything back as it was in 1937: the units' places, no works of the player's own, nobody kept back.
+func reset_plan() -> void:
+	if phase != Phase.DEPLOY:
+		return
+	for c in planned:
+		forts.erase(c)
+	_reset_plan()
+	restore_deployment()
+
+
+## At the start: the reserve leaves the map and waits where it stood.
+func _hold_reserve() -> void:
+	for id: String in reserve.keys():
+		var u := unit(id)
+		if not plannable(u):
+			reserve.erase(id)
+			continue
+		reserve[id] = u.cell
+		_by_cell.erase(u.cell)
+		u.cell = HexMap.NONE
+		u.arrived = false
+
+
+## Why the reserve cannot be brought up now, as a key of "why_not"; "" when it can.
+func reserve_why() -> String:
+	if reserve_most() <= 0:
+		return "absent"
+	if held_reserve().is_empty():
+		return "used" if reserve_turn > 0 else "none"
+	if phase != Phase.PLAY:
+		return "not_now"
+	if turn < reserve_from():
+		return "early"
+	return ""
+
+
+## The first turn in which the reserve may be brought up.
+func reserve_from() -> int:
+	return int(plan.get("from", 2))
+
+
+## The turn at whose start a reserve that still waits comes up by itself.
+func reserve_by() -> int:
+	return int(plan.get("by", turns))
+
+
+## Brings the whole reserve up to where it waits, with more movement in this turn.
+## Event: {k = "reserve", ids, cells, at}. Empty if not allowed.
+func commit_reserve() -> Dictionary:
+	if reserve_why() != "":
+		return {}
+	_undo.clear()
+	var came := _bring_reserve()
+	var e := {"k": "reserve", "ids": [] as Array[String], "cells": [] as Array[Vector2i], "at": HexMap.NONE}
+	for u in came:
+		(e["ids"] as Array[String]).append(u.id)
+		(e["cells"] as Array[Vector2i]).append(u.cell)
+	if not came.is_empty():
+		e["at"] = came[0].cell
+	_check_end()
+	return e
+
+
+func _bring_reserve() -> Array[BattleUnit]:
+	var came: Array[BattleUnit] = []
+	for u in held_reserve():
+		var c := _free_near(u, reserve[u.id])
+		if c == HexMap.NONE:
+			continue
+		u.cell = c
+		u.arrived = true
+		_by_cell[c] = u
+		u.acted = false
+		u.moved = false
+		u.tired = false
+		u.left = full_move(u) + int(plan.get("dash", 0))
+		_take(u)
+		came.append(u)
+	reserve_turn = turn
+	return came
+
+
+## At the start of the player's turn: a reserve that has waited until the last turn given comes up by itself.
+func _reserve_due() -> Array[BattleUnit]:
+	if held_reserve().is_empty() or turn < reserve_by():
+		return []
+	return _bring_reserve()
+
+
+func _plan_dict() -> Dictionary:
+	var w := []
+	for c in planned:
+		w.append([c.x, c.y])
+	var r := {}
+	for id: String in reserve:
+		r[id] = [reserve[id].x, reserve[id].y]
+	return {"works": w, "reserve": r, "turn": reserve_turn}
+
+
+func _plan_fits(p: Variant) -> bool:
+	if not p is Dictionary or not p.get("works") is Array or not p.get("reserve") is Dictionary or not _row([p.get("turn")], "n"):
+		return false
+	for r: Variant in p["works"]:
+		if not _row(r, "nn") or not map.has_cell(_cell(r)):
+			return false
+	for id: Variant in p["reserve"]:
+		var u := unit(str(id))
+		if u == null or u.side != PLAYER or not _row(p["reserve"][id], "nn"):
+			return false
+	return true
+
+
+## Games saved before there was a plan have none.
+func _plan_load(p: Variant) -> void:
+	_reset_plan()
+	if not p is Dictionary or p.is_empty():
+		return
+	for r: Array in p["works"]:
+		var c := _cell(r)
+		if not c in planned:
+			planned.append(c)
+	for id: String in p["reserve"]:
+		reserve[id] = _cell(p["reserve"][id])
+	reserve_turn = int(p["turn"])

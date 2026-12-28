@@ -592,7 +592,7 @@ func _on_event(e: Dictionary, _follow: bool) -> void:
 			_shells(e)
 		"build", "lay", "sweep", "repair", "blow":
 			fx.dust(ground.point(st.map.center(e["at"])))
-		"regroup":
+		"regroup", "reserve":
 			troops.sync(true)
 
 
