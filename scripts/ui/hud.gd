@@ -161,6 +161,9 @@ func _side_panel() -> void:
 	_deploy.add_child(rp)
 	_button(rp, "plan_work", "战前修街垒", 34).toggle_mode = true
 	_button(rp, "plan_reserve", "留作预备队", 34)
+	for k: String in ["plan_work", "plan_reserve"]:     # the counts in the labels must not make the panel wider
+		_buttons[k].add_theme_font_size_override("font_size", 15)
+		_buttons[k].text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Look.rich(_plan_text, 15)
 	_plan_text.custom_minimum_size.x = WIDTH - 40
 	_deploy.add_child(_plan_text)

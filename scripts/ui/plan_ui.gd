@@ -60,8 +60,8 @@ static func panel_text(s: BattleState) -> String:
 
 static func work_button(s: BattleState, on: bool) -> String:
 	if on:
-		return "修好了（还能修%d）" % s.works_left()
-	return "战前修%s（还能修%d）" % [work_name(s), s.works_left()]
+		return "修好了（剩%d处）" % s.works_left()
+	return "修%s（剩%d处）" % [work_name(s), s.works_left()]
 
 
 static func reserve_button(s: BattleState, u: BattleUnit) -> String:
